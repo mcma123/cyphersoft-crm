@@ -52,7 +52,6 @@ test("maps Zoho lead aliases and migration values", () => {
       lastContactDate: "2026-09-17",
       numberOfTimesContacted: 0,
       organizationType: undefined,
-      terms: undefined,
       streetAddress: undefined,
       state: undefined,
       dataSource: undefined,
@@ -109,7 +108,6 @@ test("maps organization-oriented lead sheets and permits a blank organization na
       lastContactDate: "2026-09-01",
       numberOfTimesContacted: 0,
       organizationType: undefined,
-      terms: undefined,
       streetAddress: undefined,
       state: undefined,
       dataSource: undefined,
@@ -129,7 +127,7 @@ test("maps the organization CRM pipeline headings and temperature status", () =>
     Role: "Deputy",
     Phone: "011 472 3524",
     Email: "m.jooste@lasalle.co.za",
-    Type: "Independent",
+    Type: "Pty Ltd",
     Status: "Hot",
     "Deal Value (R)": "R71,299.14",
     "First Contact": "2025-09-12",
@@ -142,7 +140,7 @@ test("maps the organization CRM pipeline headings and temperature status", () =>
   assert.equal(mapped.company, "La Salle College");
   assert.equal(mapped.contactName, "Martin Jooste");
   assert.equal(mapped.title, "Deputy");
-  assert.equal(mapped.organizationType, "Private");
+  assert.equal(mapped.organizationType, "Private company");
   assert.equal(mapped.rating, "Hot");
   assert.equal(mapped.leadStatus, undefined);
   assert.equal(mapped.annualRevenue, 71299.14);
@@ -151,24 +149,23 @@ test("maps the organization CRM pipeline headings and temperature status", () =>
   assert.equal(mapped.description, "Had unexpected Capex in March");
 });
 
-test("maps terms and lead address columns", () => {
+test("maps lead address columns and ignores the retired Terms column", () => {
   const mapped = mapLeadImportRow({
     Terms: "FOURTH TERM",
     "Street Address": "12 Main Road",
     State: "Gauteng",
   });
 
-  assert.equal(mapped.terms, "Fourth term");
+  assert.equal("terms" in mapped, false);
   assert.equal(mapped.streetAddress, "12 Main Road");
   assert.equal(mapped.state, "Gauteng");
-  assert.equal(mapLeadImportRow({ Terms: "Second term" }).terms, undefined);
 });
 
 test("maps pipeline outcomes and ignores unknown status and type values", () => {
   assert.equal(mapLeadImportRow({ Status: "Won" }).leadStatus, "Converted");
   assert.equal(mapLeadImportRow({ Status: "Lost" }).leadStatus, "Disqualified");
 
-  const unknown = mapLeadImportRow({ Status: "Namibia", Type: "Teacher" });
+  const unknown = mapLeadImportRow({ Status: "Namibia", Type: "Guild" });
   assert.equal(unknown.leadStatus, undefined);
   assert.equal(unknown.rating, undefined);
   assert.equal(unknown.organizationType, undefined);

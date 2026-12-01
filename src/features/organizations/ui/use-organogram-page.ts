@@ -17,7 +17,7 @@ type OrganogramResult = {
     name: string;
     type: string;
     region: string;
-    learnerCount: number;
+    employeeCount: number;
     ownerName: string;
   };
   buckets: Array<{

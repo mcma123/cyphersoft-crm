@@ -508,7 +508,7 @@ export async function resolveOrganizationForDealDemo(
   const sourceLead = deal.sourceLeadId ? await ctx.db.get(deal.sourceLeadId) : null;
   const normalizedOrganizationType = sourceLead?.organizationType?.trim().toLowerCase() ?? "";
   const organizationType =
-    organizationTypes.find((type) => type.toLowerCase() === normalizedOrganizationType) ?? "Primary";
+    organizationTypes.find((type) => type.toLowerCase() === normalizedOrganizationType) ?? "Private company";
   const organizationId = await ctx.db.insert("crm_organizations", {
     name: normalizeRequiredText(deal.account, "Deal account"),
     type: organizationType,
@@ -518,9 +518,7 @@ export async function resolveOrganizationForDealDemo(
     website: "",
     phone: sourceLead?.mobile?.trim() || sourceLead?.phone.trim() || "",
     email: deal.contactEmail.trim(),
-    sizeLabel: "",
-    learnerCount: 0,
-    gradeBands: [],
+    employeeCount: 0,
     currentSolutions: [],
     ownerUserId: actor._id,
     ownerName: actor.fullName,

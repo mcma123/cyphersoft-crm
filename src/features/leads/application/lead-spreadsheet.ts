@@ -119,23 +119,19 @@ function importedOrganizationType(row: Record<string, unknown>) {
 
   const workbookType = stringValue(rowValue(row, "Type")).toLowerCase();
   const typeAliases: Record<string, string> = {
-    primary: "Primary",
-    "high organization": "High Organization",
-    combined: "Combined",
-    independent: "Private",
-    "independent organization": "Private",
-    private: "Private",
-    public: "Public",
-    international: "International",
+    "private company": "Private company",
+    private: "Private company",
+    "pty ltd": "Private company",
+    "public company": "Public company",
+    public: "Public company",
+    "sole proprietor": "Sole proprietor",
+    partnership: "Partnership",
+    "non-profit": "Non-profit",
+    npo: "Non-profit",
+    government: "Government",
+    other: "Other",
   };
   return typeAliases[workbookType] || undefined;
-}
-
-function importedTerms(row: Record<string, unknown>) {
-  const value = stringValue(rowValue(row, "Terms")).toLowerCase();
-  if (value === "third term") return "Third term" as const;
-  if (value === "fourth term") return "Fourth term" as const;
-  return undefined;
 }
 
 export function mapLeadImportRow(row: Record<string, unknown>) {
@@ -179,7 +175,6 @@ export function mapLeadImportRow(row: Record<string, unknown>) {
       ) || undefined,
     numberOfTimesContacted: numberValue(rowValue(row, "No. of Times Contacted")),
     organizationType: importedOrganizationType(row),
-    terms: importedTerms(row),
     streetAddress: stringValue(rowValue(row, "Street Address")) || undefined,
     state: stringValue(rowValue(row, "State")) || undefined,
     dataSource: stringValue(rowValue(row, "Data Source")) || undefined,

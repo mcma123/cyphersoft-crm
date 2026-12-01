@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ClipboardPlus, Loader2, Mail, Phone, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { ORGANIZATION_TERMS } from "@/features/organizations/domain/organization";
 import { api } from "../../../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,7 +42,6 @@ const leadFields: FieldDef[] = [
   { name: "firstContactDate", label: "First Contact Date", type: "date" },
   { name: "numberOfTimesContacted", label: "No. of Times Contacted", type: "number" },
   { name: "organizationType", label: "Organization Type" },
-  { name: "terms", label: "Terms", type: "select", options: ORGANIZATION_TERMS },
   { name: "dataSource", label: "Data Source" },
   { name: "leadConversionTime", label: "Lead Conversion Time", type: "number" },
   { name: "overallSalesDuration", label: "Overall Sales Duration", type: "number" },
@@ -150,10 +148,9 @@ export function OrganizationEngagementSheet({
     email: recipientEmail,
     leadSource: "",
     leadStatus: "New",
-    industry: organization.industry ?? "Education",
+    industry: organization.industry ?? "",
     rating: "Unrated",
     organizationType: organization.type,
-    terms: organization.terms ?? "",
     dataSource: "Organization module",
   };
 
@@ -312,7 +309,6 @@ export function OrganizationEngagementSheet({
                   firstContactDate: values.firstContactDate || undefined,
                   numberOfTimesContacted: numberValue(values.numberOfTimesContacted),
                   organizationType: values.organizationType || undefined,
-                  terms: (values.terms || undefined) as "Third term" | "Fourth term" | undefined,
                   dataSource: values.dataSource || undefined,
                   leadConversionTime: values.leadConversionTime
                     ? numberValue(values.leadConversionTime)
@@ -452,7 +448,7 @@ export function OrganizationEngagementSheet({
             ["Location", organization.location],
             ["Region", organization.region],
             ["Industry", organization.industry],
-            ["Learners", organization.learnerCount.toLocaleString()],
+            ["Employees", organization.employeeCount.toLocaleString()],
             ["Touchpoints", organization.touchpoints.toLocaleString()],
             ["Total value", `R ${organization.totalValueZar.toLocaleString("en-ZA")}`],
           ].map(([label, value]) => (

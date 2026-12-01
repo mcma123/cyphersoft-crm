@@ -66,27 +66,23 @@ test("CSV and Excel header detection accepts the account migration shape", () =>
   assert.equal(mapOrganizationImportRow(parsed.rows[0]).name, account.name);
 });
 
-test("legacy organization headings remain supported", () => {
+test("plain organization headings are supported", () => {
   const mapped = mapOrganizationImportRow({
-    name: "Legacy Academy",
-    type: "Private",
+    name: "Legacy Holdings",
+    type: "Private company",
     status: "Engaged",
     location: "Sandton",
     region: "Gauteng",
-    learners: 850,
-    grades: "Grade 1, Grade 2",
+    employeeCount: 850,
     owner: "Julie",
-    Terms: "Third term",
   });
 
-  assert.equal(mapped.name, "Legacy Academy");
-  assert.equal(mapped.type, "Private");
+  assert.equal(mapped.name, "Legacy Holdings");
+  assert.equal(mapped.type, "Private company");
   assert.equal(mapped.location, "Sandton");
   assert.equal(mapped.region, "Gauteng");
-  assert.equal(mapped.learnerCount, 850);
-  assert.deepEqual(mapped.gradeBands, ["Grade 1", "Grade 2"]);
+  assert.equal(mapped.employeeCount, 850);
   assert.equal(mapped.ownerName, "Julie");
-  assert.equal(mapped.terms, "Third term");
 });
 
 test("duplicate account rows are removed across the complete import file", () => {

@@ -35,8 +35,6 @@ import {
   demoTypes,
   influenceLevels,
   preferredCommunicationMethods,
-  organizationTerms,
-  organizationTermValidator,
   taskPriorities,
   taskStatuses,
   taskTypes,
@@ -85,12 +83,13 @@ import {
 } from "./ownerSelection.lib";
 
 const organizationTypes = [
-  "Primary",
-  "High Organization",
-  "Combined",
-  "Private",
-  "Public",
-  "International",
+  "Private company",
+  "Public company",
+  "Sole proprietor",
+  "Partnership",
+  "Non-profit",
+  "Government",
+  "Other",
 ] as const;
 
 const organizationStatuses = ["Prospect", "Engaged", "Active customer", "At risk", "Lost"] as const;
@@ -100,7 +99,6 @@ const MAX_ORGANIZATION_ACTIVITY_NOTE_LENGTH = 10_000;
 
 type OrganizationType = (typeof organizationTypes)[number];
 type OrganizationStatus = (typeof organizationStatuses)[number];
-type OrganizationTerm = (typeof organizationTerms)[number];
 
 function isOrganizationType(value: string): value is OrganizationType {
   return organizationTypes.includes(value as OrganizationType);
@@ -108,11 +106,6 @@ function isOrganizationType(value: string): value is OrganizationType {
 
 function isOrganizationStatus(value: string): value is OrganizationStatus {
   return organizationStatuses.includes(value as OrganizationStatus);
-}
-
-function normalizeOrganizationTerm(value?: string): OrganizationTerm | undefined {
-  const normalized = value?.trim().toLowerCase();
-  return organizationTerms.find((term) => term.toLowerCase() === normalized);
 }
 
 function toOrganizationId(value: string) {
@@ -155,10 +148,10 @@ function normalizeOptionalStringArray(value: string[] | undefined) {
   return (value ?? []).map((item) => item.trim()).filter(Boolean);
 }
 
-function normalizeLearnerCount(value: number | undefined) {
+function normalizeEmployeeCount(value: number | undefined) {
   const normalized = value ?? 0;
   if (!Number.isFinite(normalized) || normalized < 0) {
-    throw new ConvexError("Learner count must be 0 or greater.");
+    throw new ConvexError("Employee count must be 0 or greater.");
   }
   return Math.round(normalized);
 }
@@ -184,7 +177,7 @@ function requireEnumValue<T extends readonly string[]>(
 
 function normalizeOrganizationType(value: string | undefined): OrganizationType {
   if (!value) {
-    return "Primary";
+    return "Private company";
   }
   if (!isOrganizationType(value)) {
     throw new ConvexError("Organization type is invalid.");
@@ -291,9 +284,7 @@ function mapOrganization(document: Doc<"crm_organizations">) {
     website: document.website || null,
     phone: document.phone || null,
     email: document.email || null,
-    sizeLabel: document.sizeLabel || null,
-    learnerCount: document.learnerCount,
-    gradeBands: document.gradeBands,
+    employeeCount: document.employeeCount,
     currentSolutions: document.currentSolutions,
     ownerUserId: document.ownerUserId ?? null,
     ownerName: document.ownerName,
@@ -308,7 +299,6 @@ function mapOrganization(document: Doc<"crm_organizations">) {
     industry: document.industry || null,
     city: document.city || null,
     employeeBand: document.employeeBand || null,
-    terms: document.terms ?? null,
     archivedAt: document.archivedAt ?? null,
     createdAt: document.createdAt,
     updatedAt: document.updatedAt,
@@ -456,7 +446,7 @@ export const listOrganizations = query({
         activeCustomers: filtered.filter((organization) => organization.status === "Active customer").length,
         engaged: filtered.filter((organization) => organization.status === "Engaged").length,
         atRisk: filtered.filter((organization) => organization.status === "At risk").length,
-        totalLearners: filtered.reduce((sum, organization) => sum + organization.learnerCount, 0),
+        totalEmployees: filtered.reduce((sum, organization) => sum + organization.employeeCount, 0),
       },
       filters: {
         regions: distinctRegions(activeOrganizations.map((organization) => organization.region)),
@@ -1062,9 +1052,7 @@ export const createOrganization = mutation({
     website: v.optional(v.string()),
     phone: v.optional(v.string()),
     email: v.optional(v.string()),
-    sizeLabel: v.optional(v.string()),
-    learnerCount: v.optional(v.number()),
-    gradeBands: v.optional(v.array(v.string())),
+    employeeCount: v.optional(v.number()),
     currentSolutions: v.optional(v.array(v.string())),
     ownerName: v.optional(v.string()),
     ownerUserId: v.optional(v.id("users")),
@@ -1079,7 +1067,6 @@ export const createOrganization = mutation({
     industry: v.optional(v.string()),
     city: v.optional(v.string()),
     employeeBand: v.optional(v.string()),
-    terms: v.optional(organizationTermValidator),
   },
   handler: async (ctx, args) => {
     const actor = await requireOrganizationEditor(ctx);
@@ -1103,9 +1090,7 @@ export const createOrganization = mutation({
       website: normalizeOptionalText(args.website),
       phone: normalizeOptionalText(args.phone),
       email: normalizeOptionalText(args.email),
-      sizeLabel: normalizeOptionalText(args.sizeLabel),
-      learnerCount: normalizeLearnerCount(args.learnerCount),
-      gradeBands: normalizeOptionalStringArray(args.gradeBands),
+      employeeCount: normalizeEmployeeCount(args.employeeCount),
       currentSolutions: normalizeOptionalStringArray(args.currentSolutions),
       ownerUserId: owner.ownerUserId,
       ownerName: owner.ownerName,
@@ -1120,7 +1105,6 @@ export const createOrganization = mutation({
       industry: normalizeOptionalText(args.industry),
       city: normalizeOptionalText(args.city),
       employeeBand: normalizeOptionalText(args.employeeBand),
-      terms: normalizeOrganizationTerm(args.terms),
       createdAt: now,
       updatedAt: now,
       createdByUserId: actor._id,
@@ -1214,9 +1198,7 @@ export const ensureSeedData = mutation({
           website: organization.website,
           phone: organization.phone,
           email: organization.email,
-          sizeLabel: organization.size,
-          learnerCount: organization.learners,
-          gradeBands: organization.grades,
+          employeeCount: organization.employees,
           currentSolutions: organization.currentSolutions,
           ownerUserId: ownerUserId ?? undefined,
           ownerName: organization.owner,
@@ -1502,9 +1484,7 @@ export const importOrganizations = mutation({
         website: v.string(),
         phone: v.string(),
         email: v.string(),
-        sizeLabel: v.string(),
-        learnerCount: v.number(),
-        gradeBands: v.array(v.string()),
+        employeeCount: v.number(),
         currentSolutions: v.array(v.string()),
         ownerName: v.string(),
         notes: v.string(),
@@ -1518,7 +1498,6 @@ export const importOrganizations = mutation({
         industry: v.string(),
         city: v.string(),
         employeeBand: v.string(),
-        terms: v.optional(organizationTermValidator),
       }),
     ),
   },
@@ -1595,10 +1574,6 @@ export const importOrganizations = mutation({
         const nextOwnerUserId = importedOwner?.ownerUserId ?? existing.ownerUserId;
         await ctx.db.patch(existing._id, {
           website: existing.website || website,
-          sizeLabel:
-            existing.sizeLabel ||
-            normalizeOptionalText(row.sizeLabel) ||
-            normalizeOptionalText(row.employeeBand),
           ownerUserId: nextOwnerUserId ?? undefined,
           ownerName: nextOwnerName,
           notes: existing.notes || normalizeOptionalText(row.notes),
@@ -1611,7 +1586,6 @@ export const importOrganizations = mutation({
           industry: normalizeOptionalText(row.industry),
           city: normalizeOptionalText(row.city),
           employeeBand: normalizeOptionalText(row.employeeBand),
-          terms: existing.terms ?? normalizeOrganizationTerm(row.terms),
           updatedAt: now,
           updatedByUserId: actor._id,
         });
@@ -1639,9 +1613,7 @@ export const importOrganizations = mutation({
         website,
         phone: normalizeOptionalText(row.phone),
         email: normalizeOptionalText(row.email),
-        sizeLabel: normalizeOptionalText(row.sizeLabel) || normalizeOptionalText(row.employeeBand),
-        learnerCount: normalizeLearnerCount(row.learnerCount),
-        gradeBands: normalizeOptionalStringArray(row.gradeBands),
+        employeeCount: normalizeEmployeeCount(row.employeeCount),
         currentSolutions: normalizeOptionalStringArray(row.currentSolutions),
         ownerUserId: ownerUserId ?? undefined,
         ownerName,
@@ -1656,7 +1628,6 @@ export const importOrganizations = mutation({
         industry: normalizeOptionalText(row.industry),
         city: normalizeOptionalText(row.city),
         employeeBand: normalizeOptionalText(row.employeeBand),
-        terms: normalizeOrganizationTerm(row.terms),
         createdAt: now,
         updatedAt: now,
         createdByUserId: actor._id,
@@ -1787,9 +1758,7 @@ export const updateOrganization = mutation({
     website: v.optional(v.string()),
     phone: v.optional(v.string()),
     email: v.optional(v.string()),
-    sizeLabel: v.optional(v.string()),
-    learnerCount: v.optional(v.number()),
-    gradeBands: v.optional(v.array(v.string())),
+    employeeCount: v.optional(v.number()),
     currentSolutions: v.optional(v.array(v.string())),
     ownerName: v.optional(v.string()),
     ownerUserId: v.optional(v.id("users")),
@@ -1804,7 +1773,6 @@ export const updateOrganization = mutation({
     industry: v.optional(v.string()),
     city: v.optional(v.string()),
     employeeBand: v.optional(v.string()),
-    terms: v.optional(organizationTermValidator),
   },
   handler: async (ctx, args) => {
     const actor = await requireOrganizationEditor(ctx);
@@ -1834,9 +1802,7 @@ export const updateOrganization = mutation({
       website: normalizeOptionalText(args.website),
       phone: normalizeOptionalText(args.phone),
       email: normalizeOptionalText(args.email),
-      sizeLabel: normalizeOptionalText(args.sizeLabel),
-      learnerCount: normalizeLearnerCount(args.learnerCount),
-      gradeBands: normalizeOptionalStringArray(args.gradeBands),
+      employeeCount: normalizeEmployeeCount(args.employeeCount),
       currentSolutions: normalizeOptionalStringArray(args.currentSolutions),
       ownerUserId: owner.ownerUserId,
       ownerName: owner.ownerName,
@@ -1851,7 +1817,6 @@ export const updateOrganization = mutation({
       industry: normalizeOptionalText(args.industry),
       city: normalizeOptionalText(args.city),
       employeeBand: normalizeOptionalText(args.employeeBand),
-      terms: normalizeOrganizationTerm(args.terms),
       updatedAt: new Date().toISOString(),
       updatedByUserId: actor._id,
     });
@@ -2034,9 +1999,7 @@ async function applyOrganizationFieldUpdate(
         ? { status: update.value as OrganizationStatus }
         : field === "type"
           ? { type: update.value as OrganizationType }
-          : field === "terms"
-            ? { terms: normalizeOrganizationTerm(update.value) }
-            : { [field]: update.value };
+          : { [field]: update.value };
     await ctx.db.patch(organizationId, { ...patch, updatedAt: now, updatedByUserId: actor._id });
     await appendOrganizationAudit(ctx, {
       actorUserId: actor._id,
@@ -2067,7 +2030,6 @@ export const bulkUpdateOrganizationFields = mutation({
       const normalized = normalizeOrganizationBulkUpdate(item.field, item.value, {
         statuses: organizationStatuses,
         types: organizationTypes,
-        terms: organizationTerms,
       });
       if (!normalized.ok) throw new ConvexError(normalized.error);
       return { field: normalized.field, value: normalized.value };

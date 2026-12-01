@@ -36,9 +36,6 @@ export async function saveDealLead(ctx: MutationCtx, actor: Doc<"users">, input:
   }
   const ownerName = owner?.fullName ?? existing?.leadOwner ?? existing?.ownerName ?? actor.fullName;
   const details = { ...existing, ...input.leadDetails };
-  if (details.terms && !["Third term", "Fourth term"].includes(details.terms)) {
-    throw new ConvexError("Select Three Term or Four Term.");
-  }
   const number = (key: "numberOfTimesContacted" | "leadConversionTime" | "overallSalesDuration") => {
     const raw = details[key];
     if (raw === undefined || raw === "") return undefined;
@@ -53,7 +50,6 @@ export async function saveDealLead(ctx: MutationCtx, actor: Doc<"users">, input:
     leadOwner: ownerName,
     // An existing Lead's Description is read-only "Lead source details"; only a new Lead takes it.
     description: existing ? existing.description : input.description, leadSource: input.leadSource,
-    terms: (details.terms || undefined) as "Third term" | "Fourth term" | undefined,
     numberOfTimesContacted: number("numberOfTimesContacted"),
     leadConversionTime: number("leadConversionTime"), overallSalesDuration: number("overallSalesDuration"),
   }, actor.fullName, { requireContactDetails: !deal });

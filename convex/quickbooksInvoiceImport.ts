@@ -105,16 +105,14 @@ export const importPaidInvoices = internalMutation({
           match?._id ??
           (await ctx.db.insert("crm_organizations", {
             name: source.newOrganization.name,
-            type: "Primary",
+            type: "Private company",
             status: "Active customer",
             location: source.newOrganization.location,
             region: "Unspecified",
             website: "",
             phone: "",
             email: "",
-            sizeLabel: "",
-            learnerCount: 0,
-            gradeBands: [],
+            employeeCount: 0,
             currentSolutions: [],
             ownerUserId: owner._id,
             ownerName: owner.fullName,

@@ -117,16 +117,6 @@ export function LeadBulkUpdateDialog({
     }
     result.push(
       {
-        key: "terms",
-        label: "Terms",
-        type: "select",
-        options: [
-          { value: "Third term", label: "Three Term" },
-          { value: "Fourth term", label: "Four Term" },
-          { value: CLEAR, label: "Not set (clear)" },
-        ],
-      },
-      {
         key: "lossReason",
         label: LEAD_BULK_UPDATE_LABELS.lossReason,
         type: "select",

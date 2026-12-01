@@ -13,48 +13,38 @@ export function normalizeContactIdentityText(value?: string) {
 export function inferContactPosition(title?: string, department?: string) {
   const value = normalizeContactIdentityText([title, department].filter(Boolean).join(" "));
 
-  if (/\b(deputy|vice)\b.*\b(principal|headmaster|head)\b/.test(value)) {
-    return "Deputy Principal" as const;
+  if (/\b(ceo|chief executive|managing director|md|general manager)\b/.test(value)) {
+    return "CEO/Managing Director" as const;
   }
-  if (/\b(principal|headmaster|executive head|campus head)\b/.test(value)) {
-    return "Principal" as const;
-  }
-  if (
-    /\b(hod|departmental head|head of department|head of academics|head of curriculum|phase head|pre primary head)\b/.test(
-      value,
-    )
-  ) {
-    return "Head of Department" as const;
-  }
-  if (
-    /\b(finance|financial|admin|administrator|reception|receptionist|secretary|bursar)\b/.test(
-      value,
-    )
-  ) {
-    return "Finance/Admin Officer" as const;
-  }
-  if (/\b(procurement|purchasing|buyer)\b/.test(value)) {
-    return "Procurement Officer" as const;
-  }
-  if (
-    /\b(it coordinator|it manager|head of it|digital learning|information technology|it office)\b/.test(
-      value,
-    )
-  ) {
-    return "IT Coordinator" as const;
-  }
-  if (
-    /\b(teacher|educator|teaching|coding|robotics|computer applications technology|cat)\b/.test(
-      value,
-    )
-  ) {
-    return "Teacher" as const;
-  }
-  if (/\b(board|governor|trustee)\b/.test(value)) {
-    return "Organization Board Member" as const;
-  }
-  if (/\b(owner|director|founder)\b/.test(value)) {
+  if (/\b(owner|founder|co founder|proprietor|partner)\b/.test(value)) {
     return "Owner/Director" as const;
+  }
+  if (/\b(director|chief|cfo|cto|coo|cio|cmo|vp|vice president|head of)\b/.test(value)) {
+    return "Director" as const;
+  }
+  if (/\b(finance|financial|accountant|accounts|bookkeeper|controller|treasury)\b/.test(value)) {
+    return "Finance" as const;
+  }
+  if (/\b(procurement|purchasing|buyer|sourcing)\b/.test(value)) {
+    return "Procurement" as const;
+  }
+  if (/\b(it|information technology|systems|developer|engineer|technical)\b/.test(value)) {
+    return "IT" as const;
+  }
+  if (/\b(operations|ops|logistics|admin|administrator|office)\b/.test(value)) {
+    return "Operations" as const;
+  }
+  if (/\b(sales|business development|account executive|account manager)\b/.test(value)) {
+    return "Sales" as const;
+  }
+  if (/\b(marketing|brand|communications|digital)\b/.test(value)) {
+    return "Marketing" as const;
+  }
+  if (/\b(team lead|team leader|supervisor|coordinator)\b/.test(value)) {
+    return "Team Lead" as const;
+  }
+  if (/\b(manager|head)\b/.test(value)) {
+    return "Manager" as const;
   }
   return "Other" as const;
 }

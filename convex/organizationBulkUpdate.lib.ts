@@ -1,6 +1,6 @@
 // Allowlisted fields for the Organizations multi-field "Bulk update" (dependency-free; also used by tests and the browser).
 
-export const ORGANIZATION_BULK_UPDATE_FIELDS = ["owner", "status", "region", "type", "terms", "city", "nextFollowUpAt"] as const;
+export const ORGANIZATION_BULK_UPDATE_FIELDS = ["owner", "status", "region", "type", "city", "nextFollowUpAt"] as const;
 export type OrganizationBulkUpdateField = (typeof ORGANIZATION_BULK_UPDATE_FIELDS)[number];
 
 export const ORGANIZATION_BULK_UPDATE_LABELS: Record<OrganizationBulkUpdateField, string> = {
@@ -8,7 +8,6 @@ export const ORGANIZATION_BULK_UPDATE_LABELS: Record<OrganizationBulkUpdateField
   status: "Status",
   region: "Region",
   type: "Type",
-  terms: "Terms",
   city: "City",
   nextFollowUpAt: "Next follow-up date",
 };
@@ -23,7 +22,6 @@ export function isOrganizationBulkUpdateField(value: string): value is Organizat
 export type OrganizationBulkUpdateOptions = {
   statuses: readonly string[];
   types: readonly string[];
-  terms: readonly string[];
 };
 
 export type NormalizedOrganizationBulkUpdate = { field: OrganizationBulkUpdateField; value: string };
@@ -35,7 +33,7 @@ function isIsoDate(value: string) {
 }
 
 // Validates and canonicalizes a bulk value. Owner values are user ids, validated against users by the caller.
-// Terms, city, and next follow-up date accept "" to clear the value.
+// City and next follow-up date accept "" to clear the value.
 export function normalizeOrganizationBulkUpdate(
   field: string,
   value: string,
@@ -45,11 +43,6 @@ export function normalizeOrganizationBulkUpdate(
   const trimmed = value.trim().replace(/\s+/g, " ");
   const pick = (list: readonly string[]) => list.find((item) => item.toLowerCase() === trimmed.toLowerCase());
   switch (field) {
-    case "terms": {
-      if (!trimmed) return { ok: true, field, value: "" };
-      const term = pick(options.terms);
-      return term ? { ok: true, field, value: term } : { ok: false, error: "Choose a valid organization term." };
-    }
     case "city":
       return trimmed.length > MAX_ORGANIZATION_BULK_TEXT_LENGTH
         ? { ok: false, error: `City must be ${MAX_ORGANIZATION_BULK_TEXT_LENGTH} characters or fewer.` }

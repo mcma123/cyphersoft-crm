@@ -5,15 +5,17 @@ export const CONTACT_ROLES = [
 ] as const;
 
 export const CONTACT_POSITIONS = [
-  "Principal",
-  "Deputy Principal",
-  "Head of Department",
-  "Finance/Admin Officer",
-  "Procurement Officer",
-  "IT Coordinator",
-  "Teacher",
-  "Organization Board Member",
+  "CEO/Managing Director",
   "Owner/Director",
+  "Director",
+  "Manager",
+  "Team Lead",
+  "Finance",
+  "Procurement",
+  "IT",
+  "Operations",
+  "Sales",
+  "Marketing",
   "Other",
 ] as const;
 

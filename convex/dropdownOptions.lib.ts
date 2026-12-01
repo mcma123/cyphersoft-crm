@@ -119,7 +119,6 @@ export const SYSTEM_DROPDOWNS: ReadonlyArray<{ label: string; modules: string; r
   { label: "Task status, type and priority", modules: "Tasks", reason: "Done completes tasks; Follow-up drives automatic follow-up tasks and calendar entries." },
   { label: "Demo type, status and outcome", modules: "Demos", reason: "Online creates Meet/Zoom links; completion rules and demo counters depend on status." },
   { label: "Organization type and status", modules: "Organizations, Leads", reason: "Stored as fixed values; summaries and new-organization defaults depend on them." },
-  { label: "Terms", modules: "Organizations, Leads", reason: "Stored as fixed values (Three Term / Four Term)." },
   { label: "Contact role, position, decision role and influence", modules: "Contacts, Organogram", reason: "Drive organogram grouping and decision-maker counts." },
   { label: "Product stock mode and status, quote status", modules: "Products, Quotes", reason: "Drive stock deduction and quote approval rules." },
 ];

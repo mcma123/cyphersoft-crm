@@ -16,9 +16,7 @@ export function mapOrganizationDoc(document: {
   website: string;
   phone: string;
   email: string;
-  sizeLabel: string;
-  learnerCount: number;
-  gradeBands: string[];
+  employeeCount: number;
   currentSolutions: string[];
   ownerUserId?: string;
   ownerName: string;
@@ -33,7 +31,6 @@ export function mapOrganizationDoc(document: {
   industry?: string;
   city?: string;
   employeeBand?: string;
-  terms?: "Third term" | "Fourth term";
 }) {
   return {
     id: document._id,
@@ -45,9 +42,7 @@ export function mapOrganizationDoc(document: {
     website: document.website || null,
     phone: document.phone || null,
     email: document.email || null,
-    sizeLabel: document.sizeLabel || null,
-    learnerCount: document.learnerCount,
-    gradeBands: document.gradeBands,
+    employeeCount: document.employeeCount,
     currentSolutions: document.currentSolutions,
     ownerUserId: document.ownerUserId ?? null,
     ownerName: document.ownerName,
@@ -62,7 +57,6 @@ export function mapOrganizationDoc(document: {
     industry: document.industry || null,
     city: document.city || null,
     employeeBand: document.employeeBand || null,
-    terms: document.terms ?? null,
   } satisfies Organization;
 }
 

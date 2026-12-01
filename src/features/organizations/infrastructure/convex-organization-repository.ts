@@ -49,7 +49,6 @@ export class ConvexOrganizationRepository implements OrganizationRepository {
       website: record.website ?? "",
       phone: record.phone ?? "",
       email: record.email ?? "",
-      sizeLabel: record.sizeLabel ?? "",
       ownerUserId: optionalUserId(record.ownerUserId),
       notes: record.notes ?? "",
       lastContactAt: record.lastContactAt ?? "",
@@ -58,7 +57,6 @@ export class ConvexOrganizationRepository implements OrganizationRepository {
       industry: record.industry ?? "",
       city: record.city ?? "",
       employeeBand: record.employeeBand ?? "",
-      terms: record.terms ?? undefined,
       createdByUserId: record.createdByUserId as Id<"users">,
       updatedByUserId: record.updatedByUserId as Id<"users">,
     });
@@ -80,7 +78,6 @@ export class ConvexOrganizationRepository implements OrganizationRepository {
       website: record.website ?? "",
       phone: record.phone ?? "",
       email: record.email ?? "",
-      sizeLabel: record.sizeLabel ?? "",
       ownerUserId: optionalUserId(record.ownerUserId),
       notes: record.notes ?? "",
       lastContactAt: record.lastContactAt ?? "",
@@ -89,7 +86,6 @@ export class ConvexOrganizationRepository implements OrganizationRepository {
       industry: record.industry ?? "",
       city: record.city ?? "",
       employeeBand: record.employeeBand ?? "",
-      terms: record.terms ?? undefined,
       updatedByUserId: record.updatedByUserId as Id<"users">,
     });
     const updated = await database.get(toOrganizationId(organizationId));

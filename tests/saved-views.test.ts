@@ -70,9 +70,9 @@ test("module view normalizers keep a valid sortKey/sortDir", () => {
   assert.deepEqual(tasks.options, { scope: "all", archiveScope: "active", sortKey: "priority", sortDir: "asc" });
   assert.deepEqual(taskViewSort(tasks), { key: "priority", dir: "asc" });
 
-  const organizations = normalizeOrganizationViewConfiguration({ options: { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" } });
-  assert.deepEqual(organizations.options, { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" });
-  assert.deepEqual(organizationViewSort(organizations), { key: "learnerCount", dir: "desc" });
+  const organizations = normalizeOrganizationViewConfiguration({ options: { archiveScope: "archived", sortKey: "employeeCount", sortDir: "desc" } });
+  assert.deepEqual(organizations.options, { archiveScope: "archived", sortKey: "employeeCount", sortDir: "desc" });
+  assert.deepEqual(organizationViewSort(organizations), { key: "employeeCount", dir: "desc" });
 
   const contacts = normalizeContactViewConfiguration({ options: { sortKey: "lastName" } });
   assert.deepEqual(contactViewSort(contacts), { key: "lastName", dir: "asc" });
@@ -93,7 +93,7 @@ test("invalid or default sorts fall back and are not stored", () => {
   assert.deepEqual(organizations.options, { archiveScope: "active" });
   assert.deepEqual(organizationViewSort(organizations), { key: "updatedAt", dir: "desc" });
 
-  assert.deepEqual(demoViewSort(normalizeDemoViewConfiguration({ options: { sortKey: "learnerCount" } })), {
+  assert.deepEqual(demoViewSort(normalizeDemoViewConfiguration({ options: { sortKey: "employeeCount" } })), {
     key: "scheduled",
     dir: "asc",
   });
@@ -122,7 +122,7 @@ test("task priority and organization accessors order records as labelled", () =>
     sortRecords(tasks, { key: "priority", dir: "desc" }, TASK_SORT_OPTIONS, TASK_SORT_ACCESSORS).map((task) => task.id),
     ["b", "c", "a"],
   );
-  const organization = { name: "x", learnerCount: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01" };
+  const organization = { name: "x", employeeCount: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01" };
   const organizations = [
     { _id: "1", ...organization, nextFollowUpAt: "" },
     { _id: "2", ...organization, nextFollowUpAt: "2026-03-01" },

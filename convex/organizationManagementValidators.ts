@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 
 export const organizationTypes = [
-  "Primary",
-  "High Organization",
-  "Combined",
-  "Private",
-  "Public",
-  "International",
+  "Private company",
+  "Public company",
+  "Sole proprietor",
+  "Partnership",
+  "Non-profit",
+  "Government",
+  "Other",
 ] as const;
 
 export const organizationStatuses = [
@@ -17,8 +18,6 @@ export const organizationStatuses = [
   "Lost",
 ] as const;
 
-export const organizationTerms = ["Third term", "Fourth term"] as const;
-
 export const contactRoles = [
   "Organization stakeholder",
   "Account stakeholder",
@@ -26,15 +25,17 @@ export const contactRoles = [
 ] as const;
 
 export const contactPositions = [
-  "Principal",
-  "Deputy Principal",
-  "Head of Department",
-  "Finance/Admin Officer",
-  "Procurement Officer",
-  "IT Coordinator",
-  "Teacher",
-  "Organization Board Member",
+  "CEO/Managing Director",
   "Owner/Director",
+  "Director",
+  "Manager",
+  "Team Lead",
+  "Finance",
+  "Procurement",
+  "IT",
+  "Operations",
+  "Sales",
+  "Marketing",
   "Other",
 ] as const;
 
@@ -98,12 +99,13 @@ export const calendarLocationModes = ["Video", "Onsite", "Phone", "Unspecified"]
 export const calendarConferenceProviders = ["google_meet", "zoom"] as const;
 
 export const organizationTypeValidator = v.union(
-  v.literal("Primary"),
-  v.literal("High Organization"),
-  v.literal("Combined"),
-  v.literal("Private"),
-  v.literal("Public"),
-  v.literal("International"),
+  v.literal("Private company"),
+  v.literal("Public company"),
+  v.literal("Sole proprietor"),
+  v.literal("Partnership"),
+  v.literal("Non-profit"),
+  v.literal("Government"),
+  v.literal("Other"),
 );
 
 export const organizationStatusValidator = v.union(
@@ -114,8 +116,6 @@ export const organizationStatusValidator = v.union(
   v.literal("Lost"),
 );
 
-export const organizationTermValidator = v.union(v.literal("Third term"), v.literal("Fourth term"));
-
 export const contactRoleValidator = v.union(
   v.literal("Organization stakeholder"),
   v.literal("Account stakeholder"),
@@ -123,15 +123,17 @@ export const contactRoleValidator = v.union(
 );
 
 export const contactPositionValidator = v.union(
-  v.literal("Principal"),
-  v.literal("Deputy Principal"),
-  v.literal("Head of Department"),
-  v.literal("Finance/Admin Officer"),
-  v.literal("Procurement Officer"),
-  v.literal("IT Coordinator"),
-  v.literal("Teacher"),
-  v.literal("Organization Board Member"),
+  v.literal("CEO/Managing Director"),
   v.literal("Owner/Director"),
+  v.literal("Director"),
+  v.literal("Manager"),
+  v.literal("Team Lead"),
+  v.literal("Finance"),
+  v.literal("Procurement"),
+  v.literal("IT"),
+  v.literal("Operations"),
+  v.literal("Sales"),
+  v.literal("Marketing"),
   v.literal("Other"),
 );
 

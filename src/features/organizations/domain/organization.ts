@@ -1,10 +1,11 @@
 export const ORGANIZATION_TYPES = [
-  "Primary",
-  "High Organization",
-  "Combined",
-  "Private",
-  "Public",
-  "International",
+  "Private company",
+  "Public company",
+  "Sole proprietor",
+  "Partnership",
+  "Non-profit",
+  "Government",
+  "Other",
 ] as const;
 
 export const ORGANIZATION_STATUSES = [
@@ -15,11 +16,8 @@ export const ORGANIZATION_STATUSES = [
   "Lost",
 ] as const;
 
-export const ORGANIZATION_TERMS = ["Third term", "Fourth term"] as const;
-
 export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
 export type OrganizationStatus = (typeof ORGANIZATION_STATUSES)[number];
-export type OrganizationTerm = (typeof ORGANIZATION_TERMS)[number];
 
 export type Organization = {
   id: string;
@@ -31,9 +29,7 @@ export type Organization = {
   website: string | null;
   phone: string | null;
   email: string | null;
-  sizeLabel: string | null;
-  learnerCount: number;
-  gradeBands: string[];
+  employeeCount: number;
   currentSolutions: string[];
   ownerUserId: string | null;
   ownerName: string;
@@ -48,7 +44,6 @@ export type Organization = {
   industry: string | null;
   city: string | null;
   employeeBand: string | null;
-  terms: OrganizationTerm | null;
   archivedAt?: string | null;
 };
 
@@ -61,9 +56,7 @@ export type UpsertOrganizationCommand = {
   website?: string;
   phone?: string;
   email?: string;
-  sizeLabel?: string;
-  learnerCount?: string;
-  gradeBands?: string[];
+  employeeCount?: string;
   currentSolutions?: string[];
   ownerName?: string;
   notes?: string;
@@ -77,7 +70,6 @@ export type UpsertOrganizationCommand = {
   industry?: string;
   city?: string;
   employeeBand?: string;
-  terms?: OrganizationTerm;
 };
 
 export function isOrganizationType(value: string): value is OrganizationType {
@@ -89,7 +81,7 @@ export function isOrganizationStatus(value: string): value is OrganizationStatus
 }
 
 export function normalizeOrganizationType(value?: string): OrganizationType {
-  return value && isOrganizationType(value) ? value : "Primary";
+  return value && isOrganizationType(value) ? value : "Private company";
 }
 
 export function normalizeOrganizationStatus(value?: string): OrganizationStatus {

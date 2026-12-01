@@ -77,7 +77,6 @@ import {
 } from "@/features/leads/application/bulk-opportunity-classification";
 import type { LeadFilter } from "@/features/leads/application/filter-leads";
 import { allLeadViewColumns } from "@/features/leads/application/lead-views";
-import { formatLeadTerm } from "@/features/leads/domain";
 import { parseLeadPageSize } from "@/features/leads/application/lead-pagination";
 import {
   leadImportAcceptedHeaders,
@@ -112,7 +111,6 @@ import {
 import { LeadTaskAction } from "@/features/tasks/ui";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSession } from "@/lib/use-session";
-import { ORGANIZATION_TERMS } from "@/features/organizations/domain/organization";
 import { toast } from "sonner";
 import { showArchiveErrorToast } from "@/lib/archive-error-toast";
 import { kanbanColumnClassName, useKanbanDrag } from "@/components/kanban-drag";
@@ -183,7 +181,6 @@ const leadFormFields: ReadonlyArray<{
   { name: "firstContactDate", label: "First Contact Date", type: "date" },
   { name: "numberOfTimesContacted", label: "No. of Times Contacted", type: "number" },
   { name: "organizationType", label: "Organization Type" },
-  { name: "terms", label: "Terms", options: ORGANIZATION_TERMS },
   { name: "streetAddress", label: "Street Address" },
   { name: "state", label: "Region" },
   { name: "leadConversionTime", label: "Lead Conversion Time", type: "number" },
@@ -1480,7 +1477,7 @@ function LeadDialog({
                     <SelectContent>
                       {(field.name === "leadSource" ? (leadSourceOptions ?? field.options) : field.options).map((option) => (
                         <SelectItem key={option} value={option}>
-                          {field.name === "terms" ? formatLeadTerm(option) : option}
+                          {option}
                         </SelectItem>
                       ))}
                     </SelectContent>

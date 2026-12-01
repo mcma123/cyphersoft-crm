@@ -41,7 +41,6 @@ type MergeableLead = {
   lastContactDate?: string;
   numberOfTimesContacted?: number;
   organizationType?: string;
-  terms?: "Third term" | "Fourth term";
   streetAddress?: string;
   state?: string;
   dataSource?: string;
@@ -141,10 +140,6 @@ export function safeLeadImportPatch(
     if (!normalizedText(existing[field]) && nextValue) {
       patch[field] = nextValue;
     }
-  }
-
-  if (!existing.terms && incoming.terms) {
-    patch.terms = incoming.terms;
   }
 
   const existingSource = normalizedText(existing.leadSource) || normalizedText(existing.source);

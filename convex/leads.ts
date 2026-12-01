@@ -88,7 +88,7 @@ import {
   matchesNextFollowUp,
   nextFollowUpOptions,
 } from "./leadFollowUp.lib";
-import { organizationTerms, organizationTermValidator, organizationTypes } from "./organizationManagementValidators";
+import { organizationTypes } from "./organizationManagementValidators";
 import { forecastProbabilityValidator } from "./forecastShared";
 import { normalizeLossReason } from "./lossReasons.lib";
 import { canonicalLeadSource, normalizeLeadSource } from "./leadSources.lib";
@@ -270,7 +270,6 @@ const leadFieldValidators = {
   lastContactDate: v.optional(v.string()),
   numberOfTimesContacted: v.optional(v.number()),
   organizationType: v.optional(v.string()),
-  terms: v.optional(organizationTermValidator),
   streetAddress: v.optional(v.string()),
   state: v.optional(v.string()),
   dataSource: v.optional(v.string()),
@@ -303,7 +302,6 @@ type LeadInput = {
   lastContactDate?: string;
   numberOfTimesContacted?: number;
   organizationType?: string;
-  terms?: (typeof organizationTerms)[number];
   streetAddress?: string;
   state?: string;
   dataSource?: string;
@@ -693,7 +691,6 @@ export async function canonicalizeLeadInput(
     lastContactDate: normalizeOptionalText(input.lastContactDate),
     numberOfTimesContacted,
     organizationType: normalizeOptionalText(input.organizationType),
-    terms: input.terms,
     streetAddress: normalizeOptionalText(input.streetAddress),
     state: normalizeOptionalText(input.state),
     dataSource: normalizeOptionalText(input.dataSource),
@@ -817,7 +814,7 @@ async function inferOrganizationIdForLead(
 
 function organizationTypeFromLead(value: string | undefined) {
   const normalized = value?.trim().toLowerCase() ?? "";
-  return organizationTypes.find((type) => type.toLowerCase() === normalized) ?? "Primary";
+  return organizationTypes.find((type) => type.toLowerCase() === normalized) ?? "Private company";
 }
 
 // `checkPermission: false` is for system bookings (public booking links) with no signed-in user.
@@ -853,16 +850,13 @@ export async function resolveOrganizationForLeadDemo(
   const organizationId = await ctx.db.insert("crm_organizations", {
     name: normalizeRequiredText(lead.company || lead.name, "Lead company"),
     type: organizationTypeFromLead(lead.organizationType),
-    terms: lead.terms,
     status: "Prospect",
     location: "Not provided",
     region: "Not provided",
     website: "",
     phone: lead.mobile?.trim() || lead.phone.trim(),
     email: lead.email.trim(),
-    sizeLabel: "",
-    learnerCount: 0,
-    gradeBands: [],
+    employeeCount: 0,
     currentSolutions: [],
     ownerUserId: actor._id,
     ownerName: actor.fullName,
@@ -959,7 +953,6 @@ function mapLead(document: {
   lastContactDate?: string;
   numberOfTimesContacted?: number;
   organizationType?: string;
-  terms?: (typeof organizationTerms)[number];
   streetAddress?: string;
   state?: string;
   dataSource?: string;
@@ -1009,7 +1002,6 @@ function mapLead(document: {
     lastContactDate: document.lastContactDate ?? "",
     numberOfTimesContacted: document.numberOfTimesContacted ?? document.notes.length,
     organizationType: document.organizationType ?? "",
-    terms: document.terms ?? "",
     streetAddress: document.streetAddress ?? "",
     state: document.state ?? "",
     dataSource: document.dataSource ?? "Legacy CRM",
@@ -3179,9 +3171,6 @@ async function applyLeadFieldUpdate(
       }
       case "organization":
         if (lead.organizationId !== organizationId) patch.organizationId = organizationId;
-        break;
-      case "terms":
-        if (lead.terms !== value) patch.terms = value as (typeof organizationTerms)[number] | undefined;
         break;
       case "rating": {
         // Same default and score derivation as lead saves (canonicalizeLeadInput): blank means Unrated.

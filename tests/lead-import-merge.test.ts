@@ -36,7 +36,6 @@ test("safe merge fills missing operational fields without replacing existing val
       leadConversionTime: undefined,
       overallSalesDuration: undefined,
       lossReason: "",
-      terms: undefined,
       streetAddress: "",
       state: "",
     },
@@ -51,7 +50,6 @@ test("safe merge fills missing operational fields without replacing existing val
       leadConversionTime: 0,
       overallSalesDuration: 12,
       lossReason: "Competition",
-      terms: "Third term",
       streetAddress: "12 Main Road",
       state: "Gauteng",
     },
@@ -68,7 +66,6 @@ test("safe merge fills missing operational fields without replacing existing val
     leadConversionTime: 0,
     overallSalesDuration: 12,
     lossReason: "Competition",
-    terms: "Third term",
     streetAddress: "12 Main Road",
     state: "Gauteng",
   });

@@ -2236,16 +2236,14 @@ async function resolveImportedOrganization(
 
   const organizationId = await ctx.db.insert("crm_organizations", {
     name: organizationName,
-    type: "Primary",
+    type: "Private company",
     status: "Prospect",
     location: "Unspecified",
     region: "Unspecified",
     website: "",
     phone: "",
     email: "",
-    sizeLabel: "",
-    learnerCount: 0,
-    gradeBands: [],
+    employeeCount: 0,
     currentSolutions: [],
     ownerUserId: viewer._id,
     ownerName: viewer.fullName,

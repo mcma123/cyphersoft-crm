@@ -810,7 +810,7 @@ function CreateOrganizationDialog({
         <form className="space-y-3" onSubmit={handleSubmit}>
           {(
             [
-              ["name", "Organization name", "e.g. Greenside High Organization"],
+              ["name", "Organization name", "e.g. Acme Holdings (Pty) Ltd"],
               ["location", "Location", "Suburb, City"],
               ["region", "Region / Province", "e.g. Gauteng"],
             ] as const

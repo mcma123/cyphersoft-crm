@@ -12,7 +12,6 @@ export const organizationImportExpectedColumns = [
   "Website",
   "Company Size",
   "Notes",
-  "Terms",
 ] as const;
 
 export const organizationImportAcceptedHeaders = [
@@ -26,11 +25,8 @@ export const organizationImportAcceptedHeaders = [
   "phone",
   "email",
   "size",
-  "sizeLabel",
-  "learners",
-  "learnerCount",
-  "grades",
-  "gradeBands",
+  "employeeCount",
+  "employeeCount",
   "currentSolutions",
   "ownerName",
   "lastContactAt",
@@ -47,9 +43,7 @@ export type OrganizationImportRow = {
   website: string;
   phone: string;
   email: string;
-  sizeLabel: string;
-  learnerCount: number;
-  gradeBands: string[];
+  employeeCount: number;
   currentSolutions: string[];
   ownerName: string;
   notes: string;
@@ -63,7 +57,6 @@ export type OrganizationImportRow = {
   industry: string;
   city: string;
   employeeBand: string;
-  terms?: OrganizationTerm;
 };
 
 function normalizeHeader(value: string) {
@@ -108,11 +101,6 @@ function list(value: unknown) {
     .filter(Boolean);
 }
 
-function organizationTerm(value: unknown): OrganizationTerm | undefined {
-  const normalized = text(value).toLowerCase();
-  return ORGANIZATION_TERMS.find((term) => term.toLowerCase() === normalized);
-}
-
 export function mapOrganizationImportRow(row: Record<string, unknown>): OrganizationImportRow {
   const value = rowReader(row);
   const city = text(value("City", "city"));
@@ -127,9 +115,7 @@ export function mapOrganizationImportRow(row: Record<string, unknown>): Organiza
     website: text(value("Website", "website")),
     phone: text(value("phone")),
     email: text(value("email")),
-    sizeLabel: text(value("size", "sizeLabel")) || employeeBand,
-    learnerCount: number(value("learners", "learnerCount")),
-    gradeBands: list(value("grades", "gradeBands")),
+    employeeCount: number(value("Employee Count", "employeeCount")),
     currentSolutions: list(value("currentSolutions")),
     ownerName: text(value("Owner", "owner", "ownerName")),
     notes: text(value("Notes", "notes")),
@@ -143,7 +129,6 @@ export function mapOrganizationImportRow(row: Record<string, unknown>): Organiza
     industry: text(value("Industry", "industry")),
     city,
     employeeBand,
-    terms: organizationTerm(value("Terms", "terms")),
   };
 }
 
@@ -194,4 +179,3 @@ export function deduplicateOrganizationImportRows(rows: readonly OrganizationImp
 
   return { rows: uniqueRows, duplicates };
 }
-import { ORGANIZATION_TERMS, type OrganizationTerm } from "../domain/organization.ts";

@@ -2,7 +2,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dealLeadFields, type DealLeadDetails, type DealLeadField } from "../domain/deal-lead-fields";
-import { formatLeadTerm } from "@/features/leads/domain";
 
 export function DealLeadFields({ values, onChange, disabled, errors = {}, prefix }: {
   values: DealLeadDetails;
@@ -18,7 +17,7 @@ export function DealLeadFields({ values, onChange, disabled, errors = {}, prefix
         <Select value={values[field.name] ?? ""} onValueChange={value => onChange(field.name, value)} disabled={disabled}>
           <SelectTrigger id={`${prefix}-${field.name}`}><SelectValue placeholder={`Select ${field.label.toLowerCase()}`} /></SelectTrigger>
           <SelectContent>{field.options.map(option => (
-            <SelectItem key={option} value={option}>{field.name === "terms" ? formatLeadTerm(option) : option}</SelectItem>
+            <SelectItem key={option} value={option}>{option}</SelectItem>
           ))}</SelectContent>
         </Select>
       ) : "readOnly" in field ? (

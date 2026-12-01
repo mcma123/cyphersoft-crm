@@ -54,7 +54,6 @@ export function leadPayload(values: Record<string, string>) {
     firstContactDate: values.firstContactDate?.trim() || undefined,
     numberOfTimesContacted: numberValue(values.numberOfTimesContacted),
     organizationType: values.organizationType?.trim() || undefined,
-    terms: (values.terms?.trim() || undefined) as "Third term" | "Fourth term" | undefined,
     streetAddress: values.streetAddress?.trim() || undefined,
     state: values.state?.trim() || undefined,
     dataSource: values.dataSource?.trim() || undefined,

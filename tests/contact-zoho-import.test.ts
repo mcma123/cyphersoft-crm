@@ -92,9 +92,14 @@ test("falls back to first and last name and normalizes boolean and Excel timesta
 });
 
 test("infers canonical positions from job title and department", () => {
-  assert.equal(inferContactPosition("Deputy Headmaster"), "Deputy Principal");
-  assert.equal(inferContactPosition("Head of Academics"), "Head of Department");
-  assert.equal(inferContactPosition("Bursar"), "Finance/Admin Officer");
+  assert.equal(inferContactPosition("Chief Executive Officer"), "CEO/Managing Director");
+  assert.equal(inferContactPosition("Co-Founder"), "Owner/Director");
+  assert.equal(inferContactPosition("Head of Sales"), "Director");
+  assert.equal(inferContactPosition("Financial Accountant"), "Finance");
+  assert.equal(inferContactPosition("Purchasing Officer"), "Procurement");
+  assert.equal(inferContactPosition("Account Manager", "Sales"), "Sales");
+  assert.equal(inferContactPosition("Office Manager"), "Operations");
+  assert.equal(inferContactPosition("Project Manager"), "Manager");
   assert.equal(inferContactPosition("Mr"), "Other");
 });
 

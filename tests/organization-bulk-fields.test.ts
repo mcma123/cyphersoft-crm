@@ -9,12 +9,11 @@ import { combineBulkOutcomes, BulkOutcomes, uniqueBulkFieldUpdates } from "../co
 
 const options = {
   statuses: ["Prospect", "Engaged", "Active customer", "At risk", "Lost"],
-  types: ["Primary", "High Organization", "Combined", "Private", "Public", "International"],
-  terms: ["Third term", "Fourth term"],
+  types: ["Private company", "Public company", "Sole proprietor", "Partnership", "Non-profit", "Government", "Other"],
 };
 
 test("only the allowlisted organization fields can be bulk updated", () => {
-  assert.deepEqual([...ORGANIZATION_BULK_UPDATE_FIELDS], ["owner", "status", "region", "type", "terms", "city", "nextFollowUpAt"]);
+  assert.deepEqual([...ORGANIZATION_BULK_UPDATE_FIELDS], ["owner", "status", "region", "type", "city", "nextFollowUpAt"]);
   assert.equal(isOrganizationBulkUpdateField("owner"), true);
   assert.equal(isOrganizationBulkUpdateField("nextFollowUpAt"), true);
   assert.equal(isOrganizationBulkUpdateField("name"), false);
@@ -39,15 +38,13 @@ test("statuses canonicalize, regions trim, and empty required values are rejecte
 });
 
 test("type is a required canonical organization type", () => {
-  assert.deepEqual(normalizeOrganizationBulkUpdate("type", "high organization", options), { ok: true, field: "type", value: "High Organization" });
+  assert.deepEqual(normalizeOrganizationBulkUpdate("type", "non-PROFIT", options), { ok: true, field: "type", value: "Non-profit" });
   assert.equal(normalizeOrganizationBulkUpdate("type", "University", options).ok, false);
   assert.equal(normalizeOrganizationBulkUpdate("type", "", options).ok, false);
 });
 
-test("terms, city, and next follow-up date accept empty to clear", () => {
-  assert.deepEqual(normalizeOrganizationBulkUpdate("terms", "fourth TERM", options), { ok: true, field: "terms", value: "Fourth term" });
-  assert.deepEqual(normalizeOrganizationBulkUpdate("terms", "", options), { ok: true, field: "terms", value: "" });
-  assert.equal(normalizeOrganizationBulkUpdate("terms", "First term", options).ok, false);
+test("city and next follow-up date accept empty to clear", () => {
+  assert.equal(isOrganizationBulkUpdateField("terms"), false);
   assert.deepEqual(normalizeOrganizationBulkUpdate("city", "  Cape   Town ", options), { ok: true, field: "city", value: "Cape Town" });
   assert.deepEqual(normalizeOrganizationBulkUpdate("city", " ", options), { ok: true, field: "city", value: "" });
   assert.equal(normalizeOrganizationBulkUpdate("city", "x".repeat(101), options).ok, false);

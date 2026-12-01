@@ -107,7 +107,7 @@ export function OrganogramPage() {
                   <h2 className="text-lg font-semibold">{page.organogram.organization.name}</h2>
                   <p className="text-xs text-muted-foreground">
                     {page.organogram.organization.type} - {page.organogram.organization.region} -{" "}
-                    {page.organogram.organization.learnerCount.toLocaleString()} learners
+                    {page.organogram.organization.employeeCount.toLocaleString()} employees
                   </p>
                 </div>
                 <Badge variant="outline">Owner: {page.organogram.organization.ownerName}</Badge>

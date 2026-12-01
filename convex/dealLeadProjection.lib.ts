@@ -1,7 +1,7 @@
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 
-export const sharedDealLeadKeys = ["firstName", "lastName", "title", "phone", "mobile", "leadStatus", "rating", "firstContactDate", "lastContactDate", "numberOfTimesContacted", "organizationType", "terms", "streetAddress", "state", "leadConversionTime", "overallSalesDuration"] as const;
+export const sharedDealLeadKeys = ["firstName", "lastName", "title", "phone", "mobile", "leadStatus", "rating", "firstContactDate", "lastContactDate", "numberOfTimesContacted", "organizationType", "streetAddress", "state", "leadConversionTime", "overallSalesDuration"] as const;
 
 export function leadDetailsForDeal(lead?: Doc<"crm_leads"> | null) {
   return Object.fromEntries(sharedDealLeadKeys.map(key => [key, String(lead?.[key] ?? (key === "leadStatus" ? lead?.status ?? "" : ""))]));

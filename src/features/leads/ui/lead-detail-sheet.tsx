@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEMO_TYPES } from "@/features/demos/domain/demo";
-import { formatLeadTerm, getLeadWhatsAppUrl } from "@/features/leads/domain";
+import { getLeadWhatsAppUrl } from "@/features/leads/domain";
 import {
   Select,
   SelectContent,
@@ -26,7 +26,6 @@ import { useSession } from "@/lib/use-session";
 import { Textarea } from "@/components/ui/textarea";
 import { LeadEmailDialog } from "./lead-email-dialog";
 import { LeadNotesSection } from "./lead-notes-section";
-import { ORGANIZATION_TERMS } from "@/features/organizations/domain/organization";
 import { useLeadActivityHistory, useLeadOpportunity, type useLeadsPage } from "./use-leads-page";
 import { LOSS_REASONS, lossReasonOptions } from "../../../../convex/lossReasons.lib";
 import { LEAD_SOURCES, leadSourceOptions } from "../../../../convex/leadSources.lib";
@@ -79,7 +78,6 @@ const leadEditFields: ReadonlyArray<{
   { name: "firstContactDate", label: "First Contact Date", type: "date" },
   { name: "lastContactDate", label: "Last Contact Date", readOnly: true },
   { name: "organizationType", label: "Organization Type" },
-  { name: "terms", label: "Terms", options: ORGANIZATION_TERMS },
   { name: "streetAddress", label: "Street Address" },
   { name: "state", label: "Region" },
   { name: "dataSource", label: "Data Source" },
@@ -165,7 +163,6 @@ function editValuesForLead(lead: LeadRow): Record<string, string> {
     firstContactDate: lead.firstContactDate,
     lastContactDate: lead.lastContactDate,
     organizationType: lead.organizationType,
-    terms: lead.terms,
     streetAddress: lead.streetAddress,
     state: lead.state,
     dataSource: lead.dataSource,
@@ -612,7 +609,7 @@ export function LeadDetailPanel({
                           : field.options
                       ).map((option) => (
                         <SelectItem key={option} value={option}>
-                          {field.name === "terms" ? formatLeadTerm(option) : option}
+                          {option}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -1,3 +1,4 @@
+import { contactPositions } from "./organizationManagementValidators";
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
 import { distinctRegions, matchesAnyRegion, pickedRegions, resolveRegion } from "./region.lib";
@@ -99,18 +100,6 @@ const contactMergeChoiceValidator = v.object({ field: v.string(), sourceId: v.id
 
 const contactRoles = ["Organization stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
 
-const contactPositions = [
-  "Principal",
-  "Deputy Principal",
-  "Head of Department",
-  "Finance/Admin Officer",
-  "Procurement Officer",
-  "IT Coordinator",
-  "Teacher",
-  "Organization Board Member",
-  "Owner/Director",
-  "Other",
-] as const;
 
 const decisionRoles = [
   "Final decision maker",
@@ -587,24 +576,24 @@ async function buildContactResults(
 }
 
 function getOrganogramBucketLabel(position: string) {
-  if (["Principal", "Deputy Principal"].includes(position)) {
-    return "Leadership";
+  if (["CEO/Managing Director", "Owner/Director", "Director"].includes(position)) {
+    return "Executive";
   }
 
-  if (["Head of Department", "Teacher"].includes(position)) {
-    return "HODs / Teaching";
+  if (["Manager", "Team Lead"].includes(position)) {
+    return "Management";
   }
 
-  if (["Finance/Admin Officer", "Procurement Officer"].includes(position)) {
-    return "Admin / Finance";
+  if (["Finance", "Procurement", "Operations"].includes(position)) {
+    return "Operations / Finance";
   }
 
-  if (position === "IT Coordinator") {
+  if (position === "IT") {
     return "IT";
   }
 
-  if (["Organization Board Member", "Owner/Director"].includes(position)) {
-    return "Board / Owner";
+  if (["Sales", "Marketing"].includes(position)) {
+    return "Sales / Marketing";
   }
 
   return "Other";
@@ -612,11 +601,11 @@ function getOrganogramBucketLabel(position: string) {
 
 function buildOrganogramBuckets(contacts: Doc<"crm_contacts">[]) {
   const order = [
-    "Leadership",
-    "HODs / Teaching",
-    "Admin / Finance",
+    "Executive",
+    "Management",
+    "Operations / Finance",
+    "Sales / Marketing",
     "IT",
-    "Board / Owner",
     "Other",
   ];
 
@@ -1722,7 +1711,7 @@ export const getOrganogram = query({
         name: organization.name,
         type: organization.type,
         region: organization.region,
-        learnerCount: organization.learnerCount,
+        employeeCount: organization.employeeCount,
         ownerName: organization.ownerName,
       },
       buckets: buildOrganogramBuckets(contacts),

@@ -9,9 +9,7 @@ export type CreateOrganizationRecord = {
   website: string | null;
   phone: string | null;
   email: string | null;
-  sizeLabel: string | null;
-  learnerCount: number;
-  gradeBands: string[];
+  employeeCount: number;
   currentSolutions: string[];
   ownerUserId: string | null;
   ownerName: string;
@@ -26,7 +24,6 @@ export type CreateOrganizationRecord = {
   industry: string | null;
   city: string | null;
   employeeBand: string | null;
-  terms: Organization["terms"];
   createdAt: string;
   updatedAt: string;
   createdByUserId: string;

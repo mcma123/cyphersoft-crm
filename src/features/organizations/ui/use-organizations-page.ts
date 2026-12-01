@@ -40,7 +40,7 @@ type OrganizationSummary = {
   activeCustomers: number;
   engaged: number;
   atRisk: number;
-  totalLearners: number;
+  totalEmployees: number;
 };
 
 type OrganizationFilters = {
@@ -233,7 +233,7 @@ export function useOrganizationsPage(linkedOrganizationId?: string) {
     activeCustomers: 0,
     engaged: 0,
     atRisk: 0,
-    totalLearners: 0,
+    totalEmployees: 0,
   };
   const totalCount = overview?.totalCount ?? 0;
 
@@ -498,9 +498,7 @@ function buildOrganizationPayload(values: Record<string, string>) {
     website: values.website || undefined,
     phone: values.phone || undefined,
     email: values.email || undefined,
-    sizeLabel: values.size || undefined,
-    learnerCount: nonNegativeNumber(values.learners),
-    gradeBands: splitList(values.grades ?? ""),
+    employeeCount: nonNegativeNumber(values.employees),
     currentSolutions: splitList(values.currentSolutions ?? ""),
     ...ownerPayload(values.owner),
     notes: values.notes || undefined,
@@ -514,6 +512,5 @@ function buildOrganizationPayload(values: Record<string, string>) {
     industry: values.industry || undefined,
     city: values.city || undefined,
     employeeBand: values.employeeBand || undefined,
-    terms: (values.terms || undefined) as "Third term" | "Fourth term" | undefined,
   };
 }

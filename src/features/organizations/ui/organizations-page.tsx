@@ -58,7 +58,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ORGANIZATION_STATUSES, ORGANIZATION_TERMS, ORGANIZATION_TYPES } from "@/features/organizations/domain/organization";
+import { ORGANIZATION_STATUSES, ORGANIZATION_TYPES } from "@/features/organizations/domain/organization";
 import type { Organization as OrganizationRecord } from "@/features/organizations/domain/organization";
 import {
   organizationImportAcceptedHeaders,
@@ -120,21 +120,19 @@ function getInitials(value: string) {
 }
 
 const baseOrganizationFormFields: FieldDef[] = [
-  { name: "name", label: "Organization name", required: true, placeholder: "e.g. Greenwood High Organization" },
+  { name: "name", label: "Organization name", required: true, placeholder: "e.g. Acme Holdings (Pty) Ltd" },
   { name: "contactName", label: "Primary contact", placeholder: "Contact name" },
   { name: "type", label: "Organization type", type: "select", required: true, options: ORGANIZATION_TYPES },
   { name: "status", label: "Status", type: "select", options: ORGANIZATION_STATUSES },
-  { name: "terms", label: "Terms", type: "select", options: ORGANIZATION_TERMS },
   { name: "location", label: "Location", placeholder: "Suburb, City", required: true },
   { name: "region", label: "Region / Province", placeholder: "e.g. Gauteng", required: true },
   { name: "city", label: "Account city", placeholder: "Johannesburg" },
-  { name: "industry", label: "Industry", placeholder: "Education" },
-  { name: "website", label: "Website", type: "url", placeholder: "organizationname.co.za" },
+  { name: "industry", label: "Industry", placeholder: "e.g. Manufacturing" },
+  { name: "website", label: "Website", type: "url", placeholder: "company.co.za" },
   { name: "phone", label: "Main phone", type: "tel", placeholder: "+27 ..." },
-  { name: "email", label: "Main email", type: "email", placeholder: "info@organization.co.za" },
-  { name: "size", label: "Organization size", placeholder: "e.g. Large (1200+ learners)" },
+  { name: "email", label: "Main email", type: "email", placeholder: "info@company.co.za" },
   { name: "employeeBand", label: "Company size", placeholder: "e.g. 50-200" },
-  { name: "learners", label: "Number of learners", type: "number" },
+  { name: "employees", label: "Number of employees", type: "number" },
   { name: "owner", label: "Account owner", type: "select", placeholder: "Select an owner" },
   { name: "lastContactAt", label: "Last contact", placeholder: "YYYY-MM-DD or source label" },
   { name: "nextFollowUpAt", label: "Next follow-up", type: "date" },
@@ -142,12 +140,6 @@ const baseOrganizationFormFields: FieldDef[] = [
   { name: "openDeals", label: "Open deals", type: "number" },
   { name: "touchpoints", label: "Touchpoints", type: "number" },
   { name: "totalValueZar", label: "Total value (ZAR)", type: "number" },
-  {
-    name: "grades",
-    label: "Grades offered",
-    placeholder: "Comma-separated grade bands",
-    colSpan: 2,
-  },
   {
     name: "currentSolutions",
     label: "Current product solutions",
@@ -181,10 +173,8 @@ function organizationFormValues(organization: OrganizationRecord, owners: Assign
     website: organization.website ?? "",
     phone: organization.phone ?? "",
     email: organization.email ?? "",
-    size: organization.sizeLabel ?? "",
     employeeBand: organization.employeeBand ?? "",
-    terms: organization.terms ?? "",
-    learners: String(organization.learnerCount),
+    employees: String(organization.employeeCount),
     owner: ownerSelectValue(owners, organization.ownerUserId, organization.ownerName),
     lastContactAt: organization.lastContactAt ?? "",
     nextFollowUpAt: organization.nextFollowUpAt ?? "",
@@ -192,14 +182,11 @@ function organizationFormValues(organization: OrganizationRecord, owners: Assign
     openDeals: String(organization.openDeals),
     touchpoints: String(organization.touchpoints),
     totalValueZar: String(organization.totalValueZar),
-    grades: organization.gradeBands.join(", "),
     currentSolutions: organization.currentSolutions.join(", "),
     notes: organization.notes ?? "",
   };
 }
 
-// Radix selects cannot hold an empty value, so "clear terms" uses a sentinel mapped to "" on apply.
-const NO_ORGANIZATION_TERM = "__none__";
 
 export function OrganizationsPage() {
   const linkedOrganizationId = OrganizationsRoute.useSearch().organization;
@@ -245,15 +232,6 @@ export function OrganizationsPage() {
       label: ORGANIZATION_BULK_UPDATE_LABELS.type,
       type: "select",
       options: ORGANIZATION_TYPES.map((type) => ({ value: type, label: type })),
-    },
-    {
-      key: "terms",
-      label: ORGANIZATION_BULK_UPDATE_LABELS.terms,
-      type: "select",
-      options: [
-        { value: NO_ORGANIZATION_TERM, label: "No term (clear)" },
-        ...ORGANIZATION_TERMS.map((term) => ({ value: term, label: term })),
-      ],
     },
     {
       key: "city",
@@ -471,9 +449,9 @@ export function OrganizationsPage() {
             <div className="mt-1 text-2xl font-semibold text-orange-600">{page.summary.atRisk}</div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-muted-foreground">Total learners</div>
+            <div className="text-xs text-muted-foreground">Total employees</div>
             <div className="mt-1 text-2xl font-semibold">
-              {page.summary.totalLearners.toLocaleString()}
+              {page.summary.totalEmployees.toLocaleString()}
             </div>
           </Card>
         </div>
@@ -890,9 +868,7 @@ export function OrganizationsPage() {
             try {
               const result = await page.handleBulkUpdateOrganizationFields(
                 Array.from(selectedOrganizationIds),
-                updates.map((update) =>
-                  update.field === "terms" && update.value === NO_ORGANIZATION_TERM ? { ...update, value: "" } : update,
-                ),
+                updates,
               );
               toast.success("Organizations updated", { description: bulkUpdateSummary(result) });
             } catch (error) {
@@ -1054,7 +1030,7 @@ function OrganizationDetail({
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          {organization.type} - {formatOptional(organization.sizeLabel)}
+          {organization.type} - {formatOptional(organization.employeeBand)}
         </p>
       </div>
 
@@ -1075,12 +1051,10 @@ function OrganizationDetail({
         />
         <DetailField label="City" value={organization.city} />
         <DetailField label="Region / province" value={organization.region} />
-        <DetailField label="Organization size" value={organization.sizeLabel} />
         <DetailField label="Company size" value={organization.employeeBand} />
-        <DetailField label="Terms" value={organization.terms} />
         <DetailField
-          label="Learners"
-          value={organization.learnerCount.toLocaleString()}
+          label="Employees"
+          value={organization.employeeCount.toLocaleString()}
           icon={<UsersIcon className="h-3.5 w-3.5" />}
         />
       </DetailSection>
@@ -1110,20 +1084,6 @@ function OrganizationDetail({
         />
       </DetailSection>
 
-      <div>
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Grades offered</div>
-        <div className="flex flex-wrap gap-1.5">
-          {organization.gradeBands.length ? (
-            organization.gradeBands.map((gradeBand) => (
-              <Badge key={gradeBand} variant="outline" className="text-xs">
-                {gradeBand}
-              </Badge>
-            ))
-          ) : (
-            <span className="text-xs text-muted-foreground">None recorded</span>
-          )}
-        </div>
-      </div>
 
       <div>
         <div className="mb-1.5 text-xs font-medium text-muted-foreground">Current solutions</div>

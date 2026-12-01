@@ -27,8 +27,7 @@ test("clearable fields accept empty values and validate the rest", () => {
   assert.equal(normalizeLeadBulkUpdate("nextAction", "Call").ok, false);
   assert.equal(normalizeLeadBulkUpdate("nextActionDate", "2026-10-20").ok, false);
   assert.deepEqual(normalizeLeadBulkUpdate("organization", ""), { ok: true, field: "organization", value: null });
-  assert.deepEqual(normalizeLeadBulkUpdate("terms", "Fourth term"), { ok: true, field: "terms", value: "Fourth term" });
-  assert.equal(normalizeLeadBulkUpdate("terms", "Four Term").ok, false);
+  assert.equal(normalizeLeadBulkUpdate("terms", "Fourth term").ok, false);
 });
 
 test("new descriptive fields: loss reason, rating, industry, organization type, state", () => {
@@ -49,7 +48,7 @@ test("new descriptive fields: loss reason, rating, industry, organization type, 
     assert.equal(normalizeLeadBulkUpdate(field, "x".repeat(101)).ok, false);
   }
 
-  assert.deepEqual(normalizeLeadBulkUpdate("organizationType", "High Organization"), { ok: true, field: "organizationType", value: "High Organization" });
+  assert.deepEqual(normalizeLeadBulkUpdate("organizationType", "Partnership"), { ok: true, field: "organizationType", value: "Partnership" });
   assert.deepEqual(normalizeLeadBulkUpdate("organizationType", ""), { ok: true, field: "organizationType", value: null });
   assert.equal(normalizeLeadBulkUpdate("organizationType", "University").ok, false);
 });

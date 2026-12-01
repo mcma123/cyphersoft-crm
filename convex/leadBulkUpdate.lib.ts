@@ -2,15 +2,15 @@
 // tests and the browser). Loss reasons are validated against LOSS_REASONS in convex/leads.ts.
 
 export const LEAD_BULK_STATUSES = ["New", "Working", "Qualified", "Disqualified", "Converted"] as const;
-export const LEAD_BULK_TERMS = ["Third term", "Fourth term"] as const;
 // Mirrors `organizationTypes` in organizationManagementValidators.ts (kept import-free; a test asserts they match).
 export const LEAD_BULK_ORGANIZATION_TYPES = [
-  "Primary",
-  "High Organization",
-  "Combined",
-  "Private",
-  "Public",
-  "International",
+  "Private company",
+  "Public company",
+  "Sole proprietor",
+  "Partnership",
+  "Non-profit",
+  "Government",
+  "Other",
 ] as const;
 // Forecast ladder steps (forecastShared.ts forecastProbabilities); a test asserts they match.
 // 80% (Proforma invoice) and 100% (Closed won) are never set by hand; they come from approving a
@@ -29,7 +29,6 @@ export const LEAD_BULK_UPDATE_FIELDS = [
   "owner",
   "source",
   "organization",
-  "terms",
   "lossReason",
   "rating",
   "industry",
@@ -48,7 +47,6 @@ export const LEAD_BULK_UPDATE_LABELS: Record<LeadBulkUpdateField, string> = {
   owner: "Lead owner",
   source: "Lead source",
   organization: "Organization",
-  terms: "Terms",
   lossReason: "Reason for loss",
   rating: "Rating",
   industry: "Industry",
@@ -89,11 +87,6 @@ export function normalizeLeadBulkUpdate(field: string, rawValue: string): LeadBu
         : { ok: true, field, value };
     case "organization":
       return { ok: true, field, value: value || null };
-    case "terms":
-      if (!value) return { ok: true, field, value: null };
-      return (LEAD_BULK_TERMS as readonly string[]).includes(value)
-        ? { ok: true, field, value }
-        : { ok: false, error: "Choose Three Term or Four Term." };
     case "lossReason":
       // Membership in LOSS_REASONS is checked by the mutation (normalizeLossReason).
       return value.length > MAX_LEAD_BULK_LOSS_REASON_LENGTH
