@@ -1,0 +1,23 @@
+import { cronJobs } from "convex/server";
+import { internal } from "./_generated/api";
+
+const crons = cronJobs();
+
+// New Google Ads lead-form sign-ups land in the bucket user's Leads (googleLeadForms.ts).
+crons.interval("google lead form sync", { minutes: 10 }, internal.googleIntelligenceActions.syncLeadForms, {});
+// New Meta lead ad sign-ups land there too, tagged Lead Source "Meta" (metaLeadForms.ts).
+crons.interval("meta lead form sync", { minutes: 10 }, internal.metaIntelligenceActions.syncMetaLeadForms, {});
+// Reminder emails to people who booked through a booking link: 24 hours and 30 minutes before.
+crons.interval("booking link meeting reminders", { minutes: 5 }, internal.bookingReminderActions.sendDueBookingReminders, {});
+// Reminder emails to salespeople about their own meetings and demos: 24 hours and 30 minutes before.
+crons.interval("salesperson meeting reminders", { minutes: 5 }, internal.meetingReminderEmailActions.sendDue, {});
+// Google Calendar -> CRM: guests added/removed, moved times, and cancellations on CRM meetings.
+crons.interval("google calendar sync", { minutes: 5 }, internal.calendarSync.syncGoogle, {});
+// Task reminder emails to the task owner at the reminder time (e.g. 5 minutes before a call).
+crons.interval("task reminders", { minutes: 1 }, internal.taskReminderEmailActions.sendDue, {});
+// One summary email of new lead-form leads to the sales team at 08:00 Johannesburg (06:00 UTC).
+crons.daily("new lead daily summary", { hourUTC: 6, minuteUTC: 0 }, internal.bucketAlertActions.sendDailyDigest, {});
+// WhatsApp > Responses: chats (and webhook receipts) older than 7 days are deleted.
+crons.interval("whatsapp chat cleanup", { hours: 1 }, internal.whatsappInbox.purgeOldChats, {});
+
+export default crons;

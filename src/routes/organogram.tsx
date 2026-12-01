@@ -1,0 +1,7 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { OrganogramPage } from "@/features/schools/ui/organogram-page";
+
+export const Route = createFileRoute("/organogram")({
+  head: () => ({ meta: [{ title: "Organogram - SYS CRM" }] }),
+  component: OrganogramPage,
+});

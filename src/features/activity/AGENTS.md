@@ -1,0 +1,46 @@
+# Purpose
+
+This slice owns manual daily activity logging and user/admin activity reporting.
+
+## Ownership
+
+- Owns activity metric definitions, activity aggregation adapters, and the activity UI
+
+## Local Contracts
+
+- `crm_activity_logs` is the sole source for Calls and Demo summary totals. Demo counts are automatic: scheduling a demo adds Demos booked and completing one (including impromptu and bulk-logged demos) adds Demos completed (`demosGiven`) on the demo's `completedDate`, via `convex/activityCounters.ts`. The daily log dialog edits Calls and notes only; `saveMyDailyLog` keeps existing demo counts. The Demos completed report lists completed demos as identified rows. Admin drill-downs may resolve linked Lead, School, and Deal activity entries, but must reconcile remaining counts as unspecified manual activity rather than replacing the saved total.
+- Calls and Demo reports also identify Contact-drawer activity (`crm_contact_activity_entries`). The Demos booked report lists demos booked on the Demos page or through booking links (no activity entry exists for those) from `crm_demos`, using their `demo.scheduled` audit `metadata.source` (`demos` / `booking-link`), the booking day (`createdAt` in the workspace time zone), and the credited user (salesperson, else the booker); demos already linked by an entry's `scheduledDemoId` are not repeated. Only what is left (old typed totals, deleted records) shows as unspecified manual activity.
+- Every active user may create or update only their own date-keyed activity log.
+- Only administrators may browse another user's dashboard or load the Activity user directory.
+- Every active user may open their own Activity metric reports, while only administrators may report on another user. Quote and Deal creation metrics are credited to `createdByUserId`, use the workspace-local selected date range, and show each record's current status or stage.
+- **Quotes approved** (`quotes_approved`) is separate from Quotes created: quotes credited to their creator (`createdByUserId`) whose `reviewStatus` is `approved` and whose `reviewedAt` falls in the workspace-local range (`crm_quotes.by_creator_reviewedAt`, rules `approvedQuotesInRange` in `convex/activityReporting.lib.ts`). A quote counts once, on its latest approval day; editing an approved quote moves it out until it is re-approved. Auto-approved manager quotes count; legacy PDF imports (`importSource` `legacy_pdf`, stamped approved at import) never count. Report rows show who approved and open the quote preview like Quotes created.
+- Emails sent comes from `crm_email_log` (`by_sender_dayKey`, the subject as sender, workspace-local `dayKey` in range) filtered by `isCustomerEmailSent` (`convex/activityReporting.lib.ts`): status sent only; approval and bucket-alert emails and automatic booking confirmations/reminders are excluded, while meeting invitations count. These customer emails are split by `splitCustomerEmails` into two cards, both counted per recipient: **Bulk Email Sent** (`bulk_emails_sent`: kinds `bulk` and `forecast_campaign`) and **Email Sent** (`emails_sent`: every other counted kind, i.e. one-to-one Lead/Deal/Contact/School, quote, invoice, demo-confirmation and invitation emails). Each report lists its emails with their type, and admins see them for any selected user.
+- WhatsApp has two cards per person, like email: **Bulk WhatsApp Sent** (`bulk_whatsapp_sent`): WhatsApp > Send messages from `crm_whatsapp_messages` (`by_actor_createdAt`) that WhatsApp accepted (sent/delivered/read/replied; failed, pending and test-mode skips never count), per recipient, on the day they went out (`sentAt`, else `createdAt`; rules `acceptedBulkWhatsAppsInRange` in `convex/activityReporting.lib.ts`); and **WhatsApp Sent** (`whatsapp_sent`): one-to-one Responses replies and templates from `crm_whatsapp_sent_log` (`by_user_sentAt`), a permanent row written by `whatsappInbox.markChatMessageSent` when Zernio accepts the message (chat messages themselves are purged after 7 days). Report rows are `recordType` "whatsapp"; lead rows open the lead's notes.
+- **System Sourced Demos** (`system_sourced_demos`) and **Rep Sourced Demos** (`rep_sourced_demos`) split the person's completed demos (`completedDemosInRange`: status Completed, `salespersonUserId`, `completedDate` in range — the Demos completed set) by lead source (`loadSourcedDemos` in `convex/activity.ts`: linked Lead's `preferredLeadSource`, else linked Deal's `leadSource`), classified by `demoSourceClass` (`convex/activityReporting.lib.ts`, case/punctuation-insensitive). System = Meta, Google ads, Website Lead, Email outreach (and legacy Facebook/Instagram); Rep = Cold call, Drop-off, Internal Referral, External Referral, Expo/Event. Demos with no or another source count in neither. Reports list each demo with its lead source, product and outcome (lead rows open the lead's notes); the Excel export has both columns after Demos completed.
+- **Meetings Booked** (`meetings_booked`): `crm_calendar_events` with `sourceType` "meeting" (Calendar > New meeting, team meetings, and Schedule Meeting on a Lead/Contact) the person created (`createdByUserId`), on the workspace-local booking day (`createdAt`), excluding cancelled ones (`bookedMeetingsInRange` in `convex/activityReporting.lib.ts`). A meeting entered afterwards with **Record past meeting** (`recordedHeldAt` set) counts on the day it took place instead and for its salesperson (`ownerUserId`), not whoever recorded it; its report row is Held with "Recorded afterwards" (plus "Recorded by <name>" when an admin entered it) and, when linked to a lead, carries `leadId`. Demo meetings (`sourceType` "demo") and booking-link bookings are demos, not meetings. Report rows (`recordType` "meeting") show the title, attendees, meeting time and provider, Held/Upcoming; the Excel export has a Meetings booked column.
+- **Meetings Completed** (`meetings_completed`, card after Meetings Booked): `crm_calendar_events` with `sourceType` "meeting" (not demos, busy blocks or tasks; not cancelled) owned by the person (`ownerUserId`, else `createdByUserId`) that are completed: **logged** afterwards with Record past meeting (counted on `recordedHeldAt`), or **held**, i.e. its end (`endAt`, else start + `durationMinutes`, else start + 1 hour) is before now (counted on its start). A meeting still in progress or later today is not counted until it ends. Rule: `completedMeetingsInRange` in `convex/activityReporting.lib.ts`; stored times are read with `calendarTimeMs` (UTC instants and workspace wall times alike). The report lists each meeting with status Held or Logged, grouped by those two; it shares one Calendar read with Meetings Booked. Meetings Booked's Held/Upcoming label now uses the same time reading (previously wall-time meetings were read as UTC). Excel column **Meetings completed** after Meetings booked.
+- Per-person totals come from `loadActivityTotals` in `convex/activity.ts`, shared by `getDashboard` and the admin-only `getTeamActivityReport({ dateFrom, dateTo })`. The latter backs the admin **Download Excel** button in the page header (`infrastructure/export-activity-report.ts`, SheetJS): it passes the person selected in the admin user bar (`userId`) and the page's current date range, and writes that one person's Calls made, Demos booked, Demos completed, System sourced demos, Rep sourced demos, Meetings booked, Meetings completed, Quotes created, Quotes approved, Deals created, Bulk email sent, Email sent, Bulk WhatsApp sent and WhatsApp sent (file `activity-report-<username>-<from>-to-<to>.xlsx`). Called without `userId` the query returns every person (active users, plus inactive users with activity in the range) and the file adds a Total row.
+- Report rows for an existing lead carry `leadId` (set by `leadLabel` in `convex/activity.ts`). In any metric report (e.g. Calls made) those rows are clickable and open `ui/lead-notes-dialog.tsx`, a read-only pop-up of the lead's notes (`leads.getLeadById` + `LeadNotesSection` with `canEdit={false}`). Quote rows in the Quotes created report (`recordType` "quote", `id` = quote id) instead open the quote preview at `/quotes?quote=<id>` (row click or the "View quote" link).
+- Activity notes are optional plain text and are never copied into audit-event data.
+- Lead-detail activity entries add count deltas to the authenticated user's workspace-day log. Their lead notes remain in lead history and do not replace the daily Activity note.
+- Deal-detail activity entries follow the same additive rule while retaining their notes and timeline only in Deal history.
+- A dated demo booking from a lead derives a single demos-booked increment server-side; the lead UI must not submit an arbitrary demos-booked count.
+- Route files should only bind `/activity` to this slice.
+
+## Work Guidance
+
+- Important files:
+  - `ui/activity-page.tsx`
+  - `ui/activity-log-dialog.tsx`
+  - `ui/use-activity-page.ts`
+  - `domain/activity.ts`
+- Backend persistence, validation, authorization, and aggregation live in `convex/activity.ts`.
+- Date-only activity keys use `YYYY-MM-DD`; future-log validation uses the workspace time zone.
+
+## Verification
+
+- `npx tsc --noEmit`
+
+## Child DOX Index
+
+- No deeper child DOX docs yet.

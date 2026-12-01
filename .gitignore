@@ -1,0 +1,50 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+.npm-cache
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+.vercel
+*.local
+.firecrawl/
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Local data exports and backups (never commit customer data)
+backups/
+output/
+refdocs/
+*.xlsx
+
+# Claude Code local settings
+.claude/settings.local.json

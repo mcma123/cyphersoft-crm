@@ -1,0 +1,141 @@
+// "Demo rescheduled" notices (demoRescheduleEmails.sendRescheduled): who gets one and what it says.
+// Import-free so Convex functions, the node action and tests share it.
+
+export type RescheduleRecipient = {
+  role: "customer" | "team" | "guest";
+  userId: string | null;
+  name: string;
+  email: string | null;
+};
+
+function normalize(email: string | null | undefined) {
+  const value = email?.trim().toLowerCase() ?? "";
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
+}
+
+/**
+ * The lead/customer, the team members on the demo (salesperson and people added), and outside
+ * guests, each address once. The person who made the change is left out; team members without an
+ * email are kept (logged as not notified).
+ */
+export function rescheduleRecipients(input: {
+  customer: { name: string; email: string | null } | null;
+  team: Array<{ userId: string; name: string; email: string | null }>;
+  guests: readonly string[];
+  changedByUserId: string;
+}): RescheduleRecipient[] {
+  const recipients: RescheduleRecipient[] = [];
+  const seenEmails = new Set<string>();
+  const seenUsers = new Set<string>();
+  const customerEmail = normalize(input.customer?.email);
+  if (input.customer && customerEmail) {
+    seenEmails.add(customerEmail);
+    recipients.push({ role: "customer", userId: null, name: input.customer.name, email: customerEmail });
+  }
+  for (const member of input.team) {
+    if (member.userId === input.changedByUserId || seenUsers.has(member.userId)) continue;
+    seenUsers.add(member.userId);
+    const email = normalize(member.email);
+    if (email && seenEmails.has(email)) continue;
+    if (email) seenEmails.add(email);
+    recipients.push({ role: "team", userId: member.userId, name: member.name, email });
+  }
+  for (const raw of input.guests) {
+    const email = normalize(raw);
+    if (!email || seenEmails.has(email)) continue;
+    seenEmails.add(email);
+    recipients.push({ role: "guest", userId: null, name: "", email });
+  }
+  return recipients;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function demoRescheduledEmail(input: {
+  /** "meeting_link": the demo didn't move; this sends its (new) online meeting link. */
+  purpose?: "rescheduled" | "meeting_link";
+  recipientName: string;
+  school: string;
+  productLabel: string;
+  demoType: string;
+  previousWhen: string | null;
+  when: string;
+  zone: string;
+  changedByName: string;
+  /** Online demo. */
+  online: boolean;
+  /** The demo's meeting link, when it has one. */
+  joinUrl?: string | null;
+  calendarAttached: boolean;
+  crmUrl?: string | null;
+}) {
+  const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
+  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const school = input.school.trim() || "your school";
+  const linkOnly = input.purpose === "meeting_link";
+  const subject = `${linkOnly ? "Online meeting link" : "Demo rescheduled"} - ${school}, ${input.when}`
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, 200);
+  const moved = linkOnly
+    ? `Here is the online meeting link for the ${school} demo on ${input.when} (${input.zone} time).`
+    : input.previousWhen
+    ? `The ${school} demo has been moved from ${input.previousWhen} to ${input.when} (${input.zone} time).`
+    : `The ${school} demo has been moved to ${input.when} (${input.zone} time).`;
+  const details = [
+    input.productLabel.trim() ? `Product: ${input.productLabel.trim()}` : "",
+    input.demoType.trim() ? `Demo type: ${input.demoType.trim()}` : "",
+    input.changedByName.trim() ? `Changed by: ${input.changedByName.trim()}` : "",
+  ].filter(Boolean);
+  const notes = [
+    input.joinUrl
+      ? `Join the meeting: ${input.joinUrl}`
+      : input.online
+        ? "The online meeting link will be sent to you separately."
+        : "",
+    input.calendarAttached ? "An updated calendar invitation is attached." : "",
+  ].filter(Boolean);
+  const text = [
+    greeting,
+    moved,
+    details.join("\n"),
+    ...notes,
+    input.crmUrl ? `View it in the CRM: ${input.crmUrl}` : "",
+    "Kind regards\nSUPPORT YOUR SCHOOL",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  const paragraph = (value: string) =>
+    `<p style="margin:0 0 12px">${escapeHtml(value).replace(/\n/g, "<br>")}</p>`;
+  const html =
+    paragraph(greeting) +
+    paragraph(moved) +
+    (details.length ? paragraph(details.join("\n")) : "") +
+    notes
+      .map((note) =>
+        input.joinUrl && note.endsWith(input.joinUrl)
+          ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.joinUrl)}" style="color:#2563eb">Join the meeting</a></p>`
+          : paragraph(note),
+      )
+      .join("") +
+    (input.crmUrl
+      ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.crmUrl)}" style="color:#2563eb">View it in the CRM</a></p>`
+      : "") +
+    paragraph("Kind regards\nSUPPORT YOUR SCHOOL");
+  return {
+    subject,
+    text,
+    html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827">${html}</div>`,
+  };
+}
+
+/** Log sourceRef and Resend idempotency key: one notice per person per reschedule. */
+export function demoRescheduledSourceRef(demoId: string, recipientKey: string, changeKey: string) {
+  return `demo_rescheduled:${demoId}:${recipientKey}:${changeKey}`;
+}
