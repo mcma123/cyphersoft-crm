@@ -77,6 +77,7 @@ import {
   normalizeLegacyImportKey,
 } from "./quoteImport.lib";
 import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
+import { isDemoSeedEnabled } from "./demoData.lib";
 
 const quoteStatuses = ["Draft", "Sent", "Accepted", "Declined"] as const;
 type QuoteStatus = (typeof quoteStatuses)[number];
@@ -201,35 +202,35 @@ function buildDefaultQuoteSenderSettings(
 
 const seedQuotes = [
   {
-    organizationName: "Kloof Junior Primary",
+    organizationName: "Highveld Precision Engineering",
     status: "Sent",
     totalZar: 127000,
     ownerName: "Barry",
     quoteDate: "2026-06-12",
   },
   {
-    organizationName: "Cliffview Primary",
+    organizationName: "Ridgeview Property Management",
     status: "Draft",
     totalZar: 25160,
     ownerName: "Barry",
     quoteDate: "2026-06-10",
   },
   {
-    organizationName: "Hillcrest Academy",
+    organizationName: "Lowveld Citrus Packers",
     status: "Accepted",
     totalZar: 11880,
     ownerName: "Barry",
     quoteDate: "2026-06-09",
   },
   {
-    organizationName: "Riverside College",
+    organizationName: "Cape Harbour Logistics",
     status: "Sent",
     totalZar: 24750,
     ownerName: "Andrew M.",
     quoteDate: "2026-06-12",
   },
   {
-    organizationName: "Westview College",
+    organizationName: "Jacaranda Construction Group",
     status: "Declined",
     totalZar: 50320,
     ownerName: "Andrew M.",
@@ -1206,6 +1207,9 @@ export const ensureSeedData = mutation({
   args: {},
   handler: async (ctx) => {
     const viewer = await requireQuoteEditor(ctx);
+    if (!isDemoSeedEnabled()) {
+      return { seeded: false };
+    }
     const existing = await ctx.db.query("crm_quotes").take(1);
     if (existing.length > 0) {
       return { seeded: false };

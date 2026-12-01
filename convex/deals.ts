@@ -77,6 +77,7 @@ import { isDealPipelineVisible } from "./dealVisibility.lib";
 import { dealLeadValidators, saveDealLead } from "./dealLeadDetails";
 import { leadDetailsForDeal, sharedDealProjection, syncLeadDealDetails } from "./dealLeadProjection.lib";
 import { externalDisplayName } from "./ownerMatching.lib";
+import { isDemoSeedEnabled } from "./demoData.lib";
 
 const dealStages = [
   "Uncontacted",
@@ -194,10 +195,10 @@ const salesImportColumns = [
 
 const seedDeals = [
   {
-    name: "Standard Bank - Core upgrade",
-    account: "Standard Bank",
-    contactName: "Barry Doyle",
-    contactEmail: "barry@example.com",
+    name: "Highveld Precision - Payroll Suite rollout",
+    account: "Highveld Precision Engineering",
+    contactName: "Naledi Khumalo",
+    contactEmail: "n.khumalo@highveld-precision.example.co.za",
     stage: "Quote Sent",
     status: "On Track",
     value: 980000,
@@ -206,10 +207,10 @@ const seedDeals = [
     ownerName: "Barry",
   },
   {
-    name: "Takealot - Analytics platform",
-    account: "Takealot Group",
-    contactName: "Andrew Smit",
-    contactEmail: "andrew@example.com",
+    name: "Cape Harbour - Fleet laptop refresh",
+    account: "Cape Harbour Logistics",
+    contactName: "Pieter Botha",
+    contactEmail: "p.botha@capeharbour.example.co.za",
     stage: "Contacted",
     status: "On Track",
     value: 412000,
@@ -218,10 +219,10 @@ const seedDeals = [
     ownerName: "Andrew",
   },
   {
-    name: "Discovery - Member portal",
-    account: "Discovery Health",
-    contactName: "Mike Dlamini",
-    contactEmail: "mike@example.com",
+    name: "Meridian Wealth - Managed backup & security",
+    account: "Meridian Wealth Partners",
+    contactName: "Zanele Dlamini",
+    contactEmail: "z.dlamini@meridianwealth.example.co.za",
     stage: "Approved",
     status: "On Track",
     value: 1240000,
@@ -230,10 +231,10 @@ const seedDeals = [
     ownerName: "Mike",
   },
   {
-    name: "Vodacom - Field ops rollout",
-    account: "Vodacom",
-    contactName: "Ntabiseng Mokoena",
-    contactEmail: "ntabiseng@example.com",
+    name: "Karoo Fresh - POS terminal rollout",
+    account: "Karoo Fresh Retail Group",
+    contactName: "Rajesh Naidoo",
+    contactEmail: "r.naidoo@karoofresh.example.co.za",
     stage: "Approved",
     status: "On Track",
     value: 720000,
@@ -242,10 +243,10 @@ const seedDeals = [
     ownerName: "Ntabiseng",
   },
   {
-    name: "Woolworths - Loyalty refresh",
-    account: "Woolworths",
-    contactName: "Julie Naidoo",
-    contactEmail: "julie@example.com",
+    name: "Thekwini Health - Payroll & premium support",
+    account: "Thekwini Health Partners",
+    contactName: "Emily Foster",
+    contactEmail: "e.foster@thekwinihealth.example.co.za",
     stage: "Quote Sent",
     status: "At Risk",
     value: 540000,
@@ -254,10 +255,10 @@ const seedDeals = [
     ownerName: "Julie",
   },
   {
-    name: "Capitec - Onboarding flow",
-    account: "Capitec Bank",
-    contactName: "Barry Doyle",
-    contactEmail: "barry@example.com",
+    name: "Highveld Precision - Plant network upgrade",
+    account: "Highveld Precision Engineering",
+    contactName: "Thandi Cele",
+    contactEmail: "t.cele@highveld-precision.example.co.za",
     stage: "Contacted",
     status: "On Track",
     value: 880000,
@@ -266,10 +267,10 @@ const seedDeals = [
     ownerName: "Barry",
   },
   {
-    name: "MTN - Dealer dashboard",
-    account: "MTN Group",
-    contactName: "Andrew Smit",
-    contactEmail: "andrew@example.com",
+    name: "Jacaranda Construction - Site office hardware",
+    account: "Jacaranda Construction Group",
+    contactName: "James van der Merwe",
+    contactEmail: "j.vdmerwe@jacarandaconstruction.example.co.za",
     stage: "Approved",
     status: "On Track",
     value: 1050000,
@@ -278,10 +279,10 @@ const seedDeals = [
     ownerName: "Andrew",
   },
   {
-    name: "Shoprite - POS integration",
-    account: "Shoprite Holdings",
-    contactName: "Mike Dlamini",
-    contactEmail: "mike@example.com",
+    name: "Bushveld Agri - Cloud backup onboarding",
+    account: "Bushveld Agri Supplies",
+    contactName: "Refilwe Maseko",
+    contactEmail: "r.maseko@bushveldagri.example.co.za",
     stage: "Closed Won",
     status: "Closed Won",
     value: 320000,
@@ -290,10 +291,10 @@ const seedDeals = [
     ownerName: "Mike",
   },
   {
-    name: "Nedbank - Mobile pilot",
-    account: "Standard Bank",
-    contactName: "Ntabiseng Mokoena",
-    contactEmail: "ntabiseng@example.com",
+    name: "FSRTA - Endpoint security pilot",
+    account: "Free State Regional Transport Authority",
+    contactName: "Tom Bekker",
+    contactEmail: "t.bekker@fsrta.example.gov.za",
     stage: "Approved",
     status: "On Track",
     value: 260000,
@@ -886,6 +887,9 @@ export const ensureSeedData = mutation({
   args: {},
   handler: async (ctx) => {
     const viewer = await requireDealEditor(ctx);
+    if (!isDemoSeedEnabled()) {
+      return { seeded: false };
+    }
     const bootstrapState = await ctx.db
       .query("crm_deal_bootstrap_state")
       .withIndex("by_key", (queryBuilder) => queryBuilder.eq("key", dealBootstrapKey))

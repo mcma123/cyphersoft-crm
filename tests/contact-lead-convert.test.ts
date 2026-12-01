@@ -37,14 +37,14 @@ test("names use stored first/last, else split the full name", () => {
 });
 
 test("maps a contact to lead fields with organization, region, and fixed defaults", () => {
-  const result = contactToLeadInput(contact, { organizationName: "Sunrise Primary", organizationRegion: "Gauteng" });
+  const result = contactToLeadInput(contact, { organizationName: "Sunrise Traders", organizationRegion: "Gauteng" });
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.input, {
     firstName: "Thandi",
     lastName: "Mokoena",
     contactName: "Thandi Mokoena",
-    company: "Sunrise Primary",
+    company: "Sunrise Traders",
     email: "thandi@organization.co.za",
     phone: "011 555 0100",
     mobile: "082 555 0100",

@@ -34,7 +34,7 @@ test("an edit names the note by its createdAt", () => {
 
 test("notes that mention WhatsApp count as contact", async () => {
   const { noteMentionsWhatsApp } = await import("../convex/leadActivity.lib.ts");
-  for (const text of ["WhatsApped the principal", "sent a whats app", "Whats-App message", "WHATSAPP"]) {
+  for (const text of ["WhatsApped the operations manager", "sent a whats app", "Whats-App message", "WHATSAPP"]) {
     assert.equal(noteMentionsWhatsApp(text), true, text);
   }
   for (const text of ["Called, wants a quote", "what's up", "app demo booked"]) {

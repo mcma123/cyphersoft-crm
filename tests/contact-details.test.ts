@@ -10,11 +10,11 @@ import {
 test("contact activity needs something to save and valid counts", () => {
   const base = { callsMade: 0, demosGiven: 0, note: "", hasDemoBooking: false };
   assert.equal(validateContactActivityInput(base).ok, false);
-  assert.deepEqual(validateContactActivityInput({ ...base, note: "  Spoke to the principal  " }), {
+  assert.deepEqual(validateContactActivityInput({ ...base, note: "  Spoke to the operations manager  " }), {
     ok: true,
     callsMade: 0,
     demosGiven: 0,
-    note: "Spoke to the principal",
+    note: "Spoke to the operations manager",
   });
   assert.equal(validateContactActivityInput({ ...base, hasDemoBooking: true }).ok, true);
   assert.equal(validateContactActivityInput({ ...base, callsMade: 2 }).ok, true);

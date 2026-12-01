@@ -12,7 +12,7 @@ import {
   parseMetaTime,
 } from "../convex/metaLeadForms.lib.ts";
 
-const ad = { id: "120200", name: "Term 4 lead ad", campaignName: "Organization fees campaign" };
+const ad = { id: "120200", name: "Q4 lead ad", campaignName: "Payroll suite campaign" };
 const lead = {
   id: "lead-1",
   created_time: "2026-10-26T08:12:33+0000",
@@ -21,10 +21,10 @@ const lead = {
     { name: "full_name", values: ["Thandi  Mokoena Dlamini"] },
     { name: "email", values: ["Thandi@Organization.co.za"] },
     { name: "phone_number", values: ["+27 82 555 0101"] },
-    { name: "company_name", values: ["Greenfield Primary"] },
+    { name: "company_name", values: ["Greenfield Logistics"] },
     { name: "city", values: ["Pretoria"] },
     { name: "province", values: ["Gauteng"] },
-    { name: "how_many_learners_do_you_have?", values: ["500+"] },
+    { name: "how_many_employees_do_you_have?", values: ["500+"] },
   ],
 };
 
@@ -38,11 +38,11 @@ test("maps a Meta lead row onto the shared lead-form submission", () => {
   assert.equal(submission.lastName, "Mokoena Dlamini");
   assert.equal(submission.email, "thandi@organization.co.za");
   assert.equal(submission.phone, "+27 82 555 0101");
-  assert.equal(submission.company, "Greenfield Primary");
+  assert.equal(submission.company, "Greenfield Logistics");
   assert.equal(submission.streetAddress, "Pretoria");
   assert.equal(submission.state, "Gauteng");
-  assert.equal(submission.campaignName, "Organization fees campaign");
-  assert.deepEqual(submission.answers, ["Ad: Term 4 lead ad", "How many learners do you have?: 500+"]);
+  assert.equal(submission.campaignName, "Payroll suite campaign");
+  assert.deepEqual(submission.answers, ["Ad: Q4 lead ad", "How many employees do you have?: 500+"]);
 });
 
 test("explicit first and last names win over full_name", () => {
@@ -84,8 +84,8 @@ test("lead access needs leads_retrieval", () => {
 
 test("description and duplicate note name Meta as the source", () => {
   const submission = mapMetaLead(lead, ad)!;
-  assert.match(leadFormDescription(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form · Organization fees campaign · submitted 26 Oct 2026/);
-  assert.match(leadFormNoteText(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form submission \(Organization fees campaign\)/);
+  assert.match(leadFormDescription(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form · Payroll suite campaign · submitted 26 Oct 2026/);
+  assert.match(leadFormNoteText(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form submission \(Payroll suite campaign\)/);
 });
 
 test("custom role, organization and province questions fill Title, Company and State", () => {
@@ -97,29 +97,29 @@ test("custom role, organization and province questions fill Title, Company and S
         { name: "full_name", values: ["Sophie Carnegie"] },
         { name: "email", values: ["sophie@example.com"] },
         { name: "which_province_is_your_organization_located_in?", values: ["kwazulu-natal"] },
-        { name: "what_role_do_you_fill_at_your_organization?", values: ["head_of_department_(hod)"] },
+        { name: "what_role_do_you_fill_at_your_organization?", values: ["chief_executive_officer_(ceo)"] },
         { name: "what_is_the_name_of_your_organization?", values: ["Carnegie House"] },
         { name: "what_is_your_organization's_estimated_budget_for_coding_and_robotics?", values: ["r5,000_–_r10,000"] },
-        { name: "what_would_you_like_your_organization's_app_to_help_with?", values: ["parent_communication_and_engagement", "tracking_teachers'_cptd_points"] },
+        { name: "what_would_you_like_help_with?", values: ["hr_and_payroll", "crm_and_erp_integration"] },
       ],
     },
     ad,
   );
   assert.ok(submission);
-  assert.equal(submission.title, "Head of Department (HOD)");
+  assert.equal(submission.title, "Chief Executive Officer (CEO)");
   assert.equal(submission.company, "Carnegie House");
   assert.equal(submission.state, "Kwazulu-natal");
   assert.deepEqual(submission.answers, [
-    "Ad: Term 4 lead ad",
+    "Ad: Q4 lead ad",
     "What is your organization's estimated budget for coding and robotics?: R5,000 – R10,000",
-    "What would you like your organization's app to help with?: Parent communication and engagement, Tracking teachers' CPTD points",
+    "What would you like help with?: HR and payroll, CRM and ERP integration",
   ]);
 });
 
 test("answer codes become readable text", () => {
   assert.equal(readableMetaAnswer("less_than_r5,000"), "Less than R5,000");
   assert.equal(readableMetaAnswer("next_academic_year"), "Next academic year");
-  assert.equal(readableMetaAnswer("deputy_principal", true), "Deputy Principal");
+  assert.equal(readableMetaAnswer("operations_manager", true), "Operations Manager");
   assert.equal(readableMetaAnswer("Primary Organization"), "Primary Organization");
   assert.equal(metaAnswerTarget("What is your role at the organization?"), "title");
   assert.equal(metaAnswerTarget("what_is_the_name_of_your_organization?"), "company");

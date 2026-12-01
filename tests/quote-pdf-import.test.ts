@@ -101,10 +101,10 @@ test("automatic import matching normalizes organization names and known product 
     legacyOrganizationNameScore("Kloof Senior Primary", "Kloof Junior Primary") < 0.8,
     "different organizations must not be merged by a weak partial match",
   );
-  assert.equal(legacyProductAliasSku("Cubroid Coding Block Full Package"), "CUBROID-KIT-01");
-  assert.equal(legacyProductAliasSku("mTiny Discover Kit"), "MTINY-KIT-01");
-  assert.equal(legacyProductAliasSku("Curriculum for mTiny"), "MTINY-GUIDE-01");
-  assert.equal(legacyProductAliasSku("mBot2"), "MBOT2-KIT-01");
+  assert.equal(legacyProductAliasSku("Payroll Suite – Annual Licence"), "PAY-SUITE-ANL");
+  assert.equal(legacyProductAliasSku("Cloud Backup 1TB"), "BKP-CLOUD-1TB");
+  assert.equal(legacyProductAliasSku("Premium Support Plan"), "SUP-PREM-12M");
+  assert.equal(legacyProductAliasSku("Onboarding Workshop"), "SVC-ONB-HALF");
   assert.equal(
     legacyProductSkuSeed("Mission Guide ages 4-7"),
     legacyProductSkuSeed("Mission Guide ages 4-7"),

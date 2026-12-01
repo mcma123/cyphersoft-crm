@@ -62,17 +62,17 @@ export const DROPDOWN_FIELD_DEFS: Record<DropdownField, DropdownFieldDef> = {
     modules: "Leads, Deals",
     description: "Why a lead or deal was lost.",
     defaults: [
-      "Do not offer C&R as a subject",
+      "Price too high",
       "Lost to competitor",
       "Budget constraints",
-      "Moved to next year budget",
-      "Declined by Head Office",
-      "AI training is done internally/Microsoft/Department/other",
-      "Have purchased with us",
+      "Timing / no decision made",
+      "Chose an in-house solution",
+      "Not a fit for our offering",
+      "Already a customer",
       "Not interested - do not contact requested",
-      "Company looking to partner with SYS",
-      "Potential Foundation recipient",
+      "No response / lost contact",
       "Incorrect contact details/call blocked",
+      "Other",
     ],
     locked: [],
   },
@@ -105,10 +105,9 @@ export const DROPDOWN_FIELD_DEFS: Record<DropdownField, DropdownFieldDef> = {
     label: "Product Interested",
     modules: "Leads",
     description:
-      "Products a lead is interested in (one or more). Filled in automatically from the lead's description; salespeople can pick more, including Active products from the Products module, and add new options from the lead.",
-    // Keep in step with PRODUCT_INTEREST_OPTIONS (leadProductInterest.lib.ts), which the auto-fill writes.
-    defaults: ["Cubroid Coding Blocks", "Customised Organization App", "Coding & Robotics"],
-    locked: ["Cubroid Coding Blocks", "Customised Organization App", "Coding & Robotics"],
+      "Products a lead is interested in (one or more). Filled in automatically when the lead's description or tag names one of these options or an Active product; salespeople can pick more and add new options from the lead.",
+    defaults: [],
+    locked: [],
   },
 };
 

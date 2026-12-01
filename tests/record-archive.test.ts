@@ -53,8 +53,8 @@ test("ownership refusals name the blocked records, their owners, and what to do"
   const { ownershipRefusalMessage } = await import("../convex/recordArchive.lib.ts");
   const noun = { singular: "deal", plural: "deals" };
   assert.equal(
-    ownershipRefusalMessage({ noun, archived: true, selectedCount: 5, blocked: [{ label: "Sunrise Primary", owner: "Jane Doe" }, { label: "Hill High", owner: "" }] }),
-    'Nothing was archived. 2 of the 5 selected deals belong to someone else: "Sunrise Primary" (owner: Jane Doe), "Hill High" (no owner set). Sales users can only archive deals they own. Deselect them and try again, or ask a sales manager or administrator to archive them.',
+    ownershipRefusalMessage({ noun, archived: true, selectedCount: 5, blocked: [{ label: "Sunrise Traders", owner: "Jane Doe" }, { label: "Hill Holdings", owner: "" }] }),
+    'Nothing was archived. 2 of the 5 selected deals belong to someone else: "Sunrise Traders" (owner: Jane Doe), "Hill Holdings" (no owner set). Sales users can only archive deals they own. Deselect them and try again, or ask a sales manager or administrator to archive them.',
   );
   assert.match(
     ownershipRefusalMessage({ noun, archived: false, selectedCount: 1, blocked: [{ label: "Sunrise", owner: "Jane" }] }),

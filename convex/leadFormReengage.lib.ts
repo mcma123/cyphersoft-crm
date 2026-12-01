@@ -21,7 +21,7 @@ export function reengagedLeadStatus<S extends string>(status: S): S | "New" {
 
 /**
  * The Tag a new lead-form Lead gets: the listed tag whose name appears in the campaign name
- * ("SYS – Customised Organization Apps – November 2026" -> "Organization Apps"); the longest match wins, and no
+ * ("Acme – Cloud Backup Bundle – November 2026" -> "Cloud Backup"); the longest match wins, and no
  * match means no tag.
  */
 export function campaignTag(campaignName: string, tagOptions: readonly string[]) {

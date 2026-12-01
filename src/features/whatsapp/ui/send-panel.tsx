@@ -130,7 +130,7 @@ export function WhatsAppSendPanel() {
         send.template,
         renderTemplateParams(send.mapping, {
           name: sample?.name ?? "Thandi Nkosi",
-          company: sample?.company ?? "Sunrise Primary",
+          company: sample?.company ?? "Sunrise Traders",
           senderName: preview?.senderName ?? "You",
           bookingLink: "https://crm.example.com/book/…",
         }),

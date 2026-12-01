@@ -30,9 +30,9 @@ test("a 'Town, PROVINCE' value is split and unknown values are kept", () => {
 });
 
 test("the campaign picks the longest matching tag", () => {
-  const tags = ["Campaign", "Organization Apps", "Cubroid", "cubrod"];
-  assert.equal(campaignTag("SYS – Customised Organization Apps – November 2026", tags), "Organization Apps");
-  assert.equal(campaignTag("SYS – Cubroid Coding Blocks – Leads", tags), "Cubroid");
-  assert.equal(campaignTag("New LeadSYS | Customised Organization Apps | Lead Generations campaign", tags), "Organization Apps");
-  assert.equal(campaignTag("SYS – Engino", tags), undefined);
+  const tags = ["Campaign", "Cloud Backup", "Payroll", "payrol"];
+  assert.equal(campaignTag("Acme – Cloud Backup Bundle – November 2026", tags), "Cloud Backup");
+  assert.equal(campaignTag("Acme – Payroll Suite – Leads", tags), "Payroll");
+  assert.equal(campaignTag("New LeadAcme | Cloud Backup Bundle | Lead Generations campaign", tags), "Cloud Backup");
+  assert.equal(campaignTag("Acme – Webinar", tags), undefined);
 });

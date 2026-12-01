@@ -2,17 +2,17 @@
 // is managed in Settings > Dropdown fields (`crm_dropdown_options`, field "lossReason"); LOSS_REASONS
 // is its default and must match DROPDOWN_FIELD_DEFS.lossReason.defaults.
 export const LOSS_REASONS = [
-  "Do not offer C&R as a subject",
+  "Price too high",
   "Lost to competitor",
   "Budget constraints",
-  "Moved to next year budget",
-  "Declined by Head Office",
-  "AI training is done internally/Microsoft/Department/other",
-  "Have purchased with us",
+  "Timing / no decision made",
+  "Chose an in-house solution",
+  "Not a fit for our offering",
+  "Already a customer",
   "Not interested - do not contact requested",
-  "Company looking to partner with SYS",
-  "Potential Foundation recipient",
+  "No response / lost contact",
   "Incorrect contact details/call blocked",
+  "Other",
 ] as const;
 
 export type LossReason = (typeof LOSS_REASONS)[number];

@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { isDemoSeedEnabled } from "./demoData.lib";
 
 const projectStatusValidator = v.union(
   v.literal("Planned"),
@@ -11,8 +12,8 @@ const projectStatusValidator = v.union(
 
 const seedProjects = [
   {
-    title: "Cubroid AI LMS - build phase + testing",
-    client: "Internal",
+    title: "Cape Harbour Logistics - tracking portal build + testing",
+    client: "Cape Harbour Logistics",
     plannedHours: 32,
     hourlyRate: 650,
     status: "In Progress" as const,
@@ -98,6 +99,9 @@ export const ensureSeedData = mutation({
   args: {},
   handler: async (ctx) => {
     const viewer = await requireDevWorkViewer(ctx);
+    if (!isDemoSeedEnabled()) {
+      return { seeded: false };
+    }
     const existing = await ctx.db.query("dev_work_projects").take(1);
     if (existing.length > 0) {
       return { seeded: false };

@@ -1,52 +1,33 @@
-// Lead "Product Interested": which product a lead asked about, read from its description (lead-form
-// text) and tag. Import-free so Convex functions, the browser and node tests share it.
+// Lead "Product Interested": which configured products a lead asked about, read from its description
+// (lead-form text) and tag. Import-free so Convex functions, the browser and node tests share it.
 
-export const PRODUCT_INTEREST_OPTIONS = [
-  "Cubroid Coding Blocks",
-  "Customised Organization App",
-  "Coding & Robotics",
-] as const;
+const interestKey = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
 
-export type ProductInterest = (typeof PRODUCT_INTEREST_OPTIONS)[number];
-
-// First match wins. Cubroid lead forms also say "AI Coding", so Cubroid is checked before the
-// general Coding & Robotics rule.
-const RULES: ReadonlyArray<{ product: ProductInterest; text: RegExp; tag: RegExp }> = [
-  {
-    product: "Cubroid Coding Blocks",
-    text: /cubroid|coding\s*blocks?/i,
-    tag: /^cubroid/i,
-  },
-  {
-    product: "Customised Organization App",
-    text: /customi[sz]ed\s+organization\s+apps?|organization'?s?\s+apps?\b|app\s+to\s+help\s+with|parent\s+communication|fee\s+management|permission\s+slips|events\s+and\s+organization\s+calendars|\bcptd\b/i,
-    tag: /organization\s*apps?/i,
-  },
-  {
-    product: "Coding & Robotics",
-    text: /robotic|\bmtiny\b|coding\s+club|coding\s*(?:and|&)\s*robotics/i,
-    tag: /coding\s*(?:and|&)\s*robotics|robotic/i,
-  },
-];
-
-/** The product a lead is interested in, from its description, else its tag; "" when none is named. */
-export function productInterestFromText(description: string | null | undefined, tag?: string | null): string {
-  const text = String(description ?? "");
-  for (const rule of RULES) {
-    if (rule.text.test(text)) return rule.product;
-  }
-  const tagText = String(tag ?? "").trim();
-  if (tagText) {
-    for (const rule of RULES) {
-      if (rule.tag.test(tagText)) return rule.product;
-    }
+/**
+ * The configured product a lead is interested in, read from its description, else its tag: the
+ * longest option whose name appears in the text (case/spacing-insensitive). "" when none is named or
+ * no options are configured. Options are the managed "Product Interested" list plus Active catalogue
+ * products (dropdownOptions.loadProductInterestOptions).
+ */
+export function productInterestFromText(
+  description: string | null | undefined,
+  tag: string | null | undefined,
+  options: readonly string[],
+): string {
+  const candidates = options
+    .map((option) => ({ option: option.replace(/\s+/g, " ").trim(), key: interestKey(option) }))
+    .filter((candidate) => candidate.key.length > 0)
+    .sort((a, b) => b.key.length - a.key.length);
+  for (const source of [description, tag]) {
+    const text = interestKey(String(source ?? ""));
+    if (!text) continue;
+    const match = candidates.find((candidate) => text.includes(candidate.key));
+    if (match) return match.option;
   }
   return "";
 }
 
 export const MAX_PRODUCT_INTERESTS = 20;
-
-const interestKey = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
 
 /**
  * Every product a lead is interested in: `productsInterested`, else the legacy single

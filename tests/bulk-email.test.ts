@@ -24,7 +24,7 @@ function resolved(sourceId: string, email: string, name = "Thandi Mokoena"): Res
   return {
     sourceId,
     sourceLabel: `Task ${sourceId}`,
-    outcome: { kind: "resolved", email, name, company: "Sunrise Primary", target: { type: "lead", id: `lead-${sourceId}` } },
+    outcome: { kind: "resolved", email, name, company: "Sunrise Traders", target: { type: "lead", id: `lead-${sourceId}` } },
   };
 }
 
@@ -71,10 +71,10 @@ test("organization recipient resolution prefers primary contacts and skips opted
 });
 
 test("templates personalize each recipient with safe fallbacks", () => {
-  const values = { firstName: "Thandi", name: "Thandi Mokoena", company: "Sunrise Primary", senderName: "Sam Sales" };
+  const values = { firstName: "Thandi", name: "Thandi Mokoena", company: "Sunrise Traders", senderName: "Sam Sales" };
   assert.equal(
     renderBulkEmailTemplate("Hi {{first_name}} at {{ company }}, from {{SENDER_NAME}} ({{unknown}})", values),
-    "Hi Thandi at Sunrise Primary, from Sam Sales ({{unknown}})",
+    "Hi Thandi at Sunrise Traders, from Sam Sales ({{unknown}})",
   );
   assert.equal(
     renderBulkEmailTemplate("Hi {{first_name}} / {{name}} / {{company}}", { firstName: "", name: "", company: "", senderName: "" }),

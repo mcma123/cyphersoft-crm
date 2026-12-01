@@ -16,7 +16,7 @@ export function contactCountAfterCall(
 }
 
 /**
- * A note that says the lead was WhatsApped ("WhatsApped the principal", "sent a whats app") counts
+ * A note that says the lead was WhatsApped ("WhatsApped the operations manager", "sent a whats app") counts
  * as contact: it sets Last Contact Date and moves an uncontacted lead to 10%.
  */
 export function noteMentionsWhatsApp(text: string) {

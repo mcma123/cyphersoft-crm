@@ -81,6 +81,7 @@ import {
   resolveImportedOwner,
   resolveOwnerSelection,
 } from "./ownerSelection.lib";
+import { isDemoSeedEnabled } from "./demoData.lib";
 
 const organizationTypes = [
   "Private company",
@@ -1136,6 +1137,19 @@ export const ensureSeedData = mutation({
   args: {},
   handler: async (ctx) => {
     const actor = await requireOrganizationEditor(ctx);
+    if (!isDemoSeedEnabled()) {
+      return {
+        seeded: false,
+        skipped: true,
+        reason: "Demo data is turned off (set SEED_DEMO_DATA=true to load it).",
+        createdOrganizations: 0,
+        createdContacts: 0,
+        createdDecisionProcesses: 0,
+        createdTasks: 0,
+        createdDemos: 0,
+        createdCalendarEvents: 0,
+      };
+    }
     const now = new Date().toISOString();
 
     const [

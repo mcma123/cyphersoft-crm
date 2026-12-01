@@ -17,7 +17,7 @@ const { saveDealLead, sharedDealProjection, syncLeadDealDetails, leadDetailsForD
 
 const actor = { _id: "user-1", fullName: "Creator", username: "creator", status: "active", profileKey: "sales_only" };
 function fixture() {
-  const tables = { users: [{ ...actor }, { ...actor, _id: "user-2", fullName: "Other owner", username: "other" }], crm_leads: [], crm_deals: [], crm_organizations: [], audit_events: [], crm_dropdown_options: [] };
+  const tables = { users: [{ ...actor }, { ...actor, _id: "user-2", fullName: "Other owner", username: "other" }], crm_leads: [], crm_deals: [], crm_organizations: [], audit_events: [], crm_dropdown_options: [], crm_products: [] };
   const writes = [];
   const db = {
     query(table) { let filter = () => true; return {

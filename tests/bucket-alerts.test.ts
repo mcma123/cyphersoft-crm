@@ -8,7 +8,7 @@ import {
 } from "../convex/bucketAlerts.lib.ts";
 import { isLeadReengagement, reengagedLeadStatus } from "../convex/leadFormReengage.lib.ts";
 
-const lead = (id: string, name = "Jane Doe", organization = "Bryanston Primary", campaign = "SYS – Cubroid") => ({
+const lead = (id: string, name = "Jane Doe", organization = "Bryanston Logistics", campaign = "Acme – Payroll") => ({
   id,
   name,
   organization,
@@ -23,9 +23,9 @@ test("a single new lead is named in the subject and linked directly", () => {
     bucketName: "bucket",
     appUrl: "https://crm.example.com/",
   });
-  assert.equal(email.subject, "New lead in the bucket: Jane Doe · Bryanston Primary (Meta lead form)");
+  assert.equal(email.subject, "New lead in the bucket: Jane Doe · Bryanston Logistics (Meta lead form)");
   assert.match(email.text, /A new lead has come in from a Meta lead form/);
-  assert.match(email.text, /Jane Doe · Bryanston Primary \(SYS – Cubroid\)/);
+  assert.match(email.text, /Jane Doe · Bryanston Logistics \(Acme – Payroll\)/);
   assert.match(email.text, /https:\/\/crm\.example\.com\/leads\?lead=lead1/);
   assert.match(email.text, /now 42 leads in the bucket/);
   assert.match(email.text, /Lead Owner = bucket/);
@@ -81,17 +81,17 @@ test("each recipient of each alert has its own log reference", () => {
 
 test("a returning lead from a new campaign is named with its owner", () => {
   const email = buildBucketAlertEmail({
-    leads: [{ ...lead("r1", "Francois Dorfling", "SADTU", "SYS – Customised Organization Apps – November 2026"), returningOwner: "Tubs" }],
+    leads: [{ ...lead("r1", "Francois Dorfling", "Sakhile Holdings", "Acme – Cloud Backup Bundle – November 2026"), returningOwner: "Tubs" }],
     sourceLabel: "Meta lead form",
     bucketTotal: 12,
     bucketName: "bucket",
     appUrl: "https://crm.example.com",
   });
-  assert.equal(email.subject, "Returning lead from a new campaign: Francois Dorfling · SADTU (Meta lead form)");
+  assert.equal(email.subject, "Returning lead from a new campaign: Francois Dorfling · Sakhile Holdings (Meta lead form)");
   assert.doesNotMatch(email.text, /waiting in the bucket\./);
   assert.match(email.text, /A lead we already had has come back through a new campaign/);
   assert.match(email.text, /marked New again/);
-  assert.match(email.text, /Francois Dorfling · SADTU \(SYS – Customised Organization Apps – November 2026, owner: Tubs\)/);
+  assert.match(email.text, /Francois Dorfling · Sakhile Holdings \(Acme – Cloud Backup Bundle – November 2026, owner: Tubs\)/);
   assert.match(email.html, /owner: Tubs/);
 });
 
@@ -112,9 +112,9 @@ test("new and returning leads are listed in separate sections", () => {
 });
 
 test("re-engagement needs a campaign the lead has not come in through before", () => {
-  assert.equal(isLeadReengagement([], "SYS – Cubroid"), true);
-  assert.equal(isLeadReengagement(["SYS – Apps"], "SYS – Cubroid"), true);
-  assert.equal(isLeadReengagement(["SYS – Apps", " sys –  cubroid "], "SYS – Cubroid"), false);
+  assert.equal(isLeadReengagement([], "Acme – Payroll"), true);
+  assert.equal(isLeadReengagement(["Acme – Apps"], "Acme – Payroll"), true);
+  assert.equal(isLeadReengagement(["Acme – Apps", " acme –  payroll "], "Acme – Payroll"), false);
   assert.equal(isLeadReengagement([undefined], ""), false);
   assert.equal(reengagedLeadStatus("Disqualified"), "New");
   assert.equal(reengagedLeadStatus("Qualified"), "New");
@@ -124,10 +124,10 @@ test("re-engagement needs a campaign the lead has not come in through before", (
 test("the daily summary groups new leads by lead form, then returning leads", () => {
   const email = buildDailyDigestEmail({
     leads: [
-      { ...lead("m1", "Moses Africa Thekhwe", "", "SYS – Cubroid Coding Blocks – Leads"), sourceLabel: "Meta lead form" },
-      { ...lead("m2", "Simanga Dlamini", "Dundee Secondary", "SYS – Customised Organization Apps – November 2026"), sourceLabel: "Meta lead form" },
-      { ...lead("g1", "Gcinile Nxumalo", "Myekeni High", "SYS - Cubroid - Search"), sourceLabel: "Google Ads lead form" },
-      { ...lead("r1", "Francois Dorfling", "SADTU", "SYS – Customised Organization Apps – November 2026"), sourceLabel: "Meta lead form", returningOwner: "Tubs" },
+      { ...lead("m1", "Moses Africa Thekhwe", "", "Acme – Payroll Suite – Leads"), sourceLabel: "Meta lead form" },
+      { ...lead("m2", "Simanga Dlamini", "Dundee Engineering", "Acme – Cloud Backup Bundle – November 2026"), sourceLabel: "Meta lead form" },
+      { ...lead("g1", "Gcinile Nxumalo", "Myekeni Traders", "Acme - Payroll - Search"), sourceLabel: "Google Ads lead form" },
+      { ...lead("r1", "Francois Dorfling", "Sakhile Holdings", "Acme – Cloud Backup Bundle – November 2026"), sourceLabel: "Meta lead form", returningOwner: "Tubs" },
     ],
     bucketTotal: 90,
     bucketName: "bucket",
@@ -139,8 +139,8 @@ test("the daily summary groups new leads by lead form, then returning leads", ()
   const google = email.text.indexOf("A new lead has come in from a Google Ads lead form and is waiting in the bucket.");
   const returning = email.text.indexOf("A lead we already had has come back through a new campaign.");
   assert.ok(meta >= 0 && google > meta && returning > google);
-  assert.match(email.text, /- Simanga Dlamini · Dundee Secondary \(SYS – Customised Organization Apps – November 2026\)/);
-  assert.match(email.text, /Francois Dorfling · SADTU \(SYS – Customised Organization Apps – November 2026, owner: Tubs\)/);
+  assert.match(email.text, /- Simanga Dlamini · Dundee Engineering \(Acme – Cloud Backup Bundle – November 2026\)/);
+  assert.match(email.text, /Francois Dorfling · Sakhile Holdings \(Acme – Cloud Backup Bundle – November 2026, owner: Tubs\)/);
   assert.match(email.text, /now 90 leads in the bucket/);
   assert.match(email.html, /href="https:\/\/crm\.example\.com\/leads\?lead=m1"/);
 });

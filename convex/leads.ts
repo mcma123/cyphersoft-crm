@@ -721,6 +721,11 @@ async function resolveProductInterests(
   tag: string | undefined,
   options: { previous?: readonly string[] } | undefined,
 ) {
+  // The catalogue is only read when a value is validated or there is text to auto-fill from.
+  const productFromText = async () =>
+    input.description?.trim() || tag?.trim()
+      ? productInterestFromText(input.description, tag, await loadProductInterestOptions(ctx))
+      : "";
   if (input.productsInterested !== undefined) {
     const result = normalizeProductInterests(
       input.productsInterested,
@@ -728,15 +733,13 @@ async function resolveProductInterests(
       options?.previous ?? [],
     );
     if (!result.ok) throw new ConvexError(result.error);
-    const list = result.value.length
-      ? result.value
-      : [productInterestFromText(input.description, tag)].filter(Boolean);
+    const list = result.value.length ? result.value : [await productFromText()].filter(Boolean);
     return { productInterested: list[0] ?? "", productsInterested: list };
   }
   const single =
     (input.productInterested && normalizeOptionName(input.productInterested)
       ? canonicalOption(input.productInterested, await loadOptions(ctx, "productInterested"))
-      : "") || productInterestFromText(input.description, tag);
+      : "") || (await productFromText());
   return { productInterested: single };
 }
 

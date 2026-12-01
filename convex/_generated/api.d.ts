@@ -83,7 +83,6 @@ import type * as http from "../http.js";
 import type * as leadEmails from "../leadEmails.js";
 import type * as leadFormIngest from "../leadFormIngest.js";
 import type * as leadLastContactBackfill from "../leadLastContactBackfill.js";
-import type * as leadProductInterestBackfill from "../leadProductInterestBackfill.js";
 import type * as leadReceivedBackfill from "../leadReceivedBackfill.js";
 import type * as leadSourceCleanup from "../leadSourceCleanup.js";
 import type * as leadViews from "../leadViews.js";
@@ -210,7 +209,6 @@ declare const fullApi: ApiFromModules<{
   leadEmails: typeof leadEmails;
   leadFormIngest: typeof leadFormIngest;
   leadLastContactBackfill: typeof leadLastContactBackfill;
-  leadProductInterestBackfill: typeof leadProductInterestBackfill;
   leadReceivedBackfill: typeof leadReceivedBackfill;
   leadSourceCleanup: typeof leadSourceCleanup;
   leadViews: typeof leadViews;

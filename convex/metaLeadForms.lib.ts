@@ -26,7 +26,10 @@ function humanize(name: string) {
 }
 
 // Acronyms Meta sends in lower case inside answer codes.
-const ANSWER_ACRONYMS = new Set(["hod", "cptd", "sace", "ict", "it", "ai", "npo", "sgb"]);
+const ANSWER_ACRONYMS = new Set([
+  "ceo", "cfo", "cto", "coo", "cio", "cmo", "md", "hr", "it", "ict", "ai",
+  "crm", "erp", "sme", "smme", "b2b", "b2c", "vat", "npo", "pty", "ltd",
+]);
 const TITLE_SMALL_WORDS = new Set(["of", "and", "the", "for", "a", "an", "in", "on", "to"]);
 
 function isCode(value: string) {
@@ -44,7 +47,7 @@ function wordCase(word: string, titleCase: boolean, first: boolean) {
 
 /**
  * A Meta answer code as readable text: "less_than_r5,000" -> "Less than R5,000",
- * "head_of_department_(hod)" -> "Head of Department (HOD)" (title case), and lists keep their commas.
+ * "chief_executive_officer_(ceo)" -> "Chief Executive Officer (CEO)" (title case), and lists keep their commas.
  * Text that is already written out is left alone.
  */
 export function readableMetaAnswer(value: string, titleCase = false) {
@@ -79,7 +82,7 @@ export type MetaAnswerTarget = "title" | "company" | "state" | null;
 export function metaAnswerTarget(question: string): MetaAnswerTarget {
   const text = question.toLowerCase().replace(/[^a-z]+/g, " ");
   if (/\b(role|position|job title)\b/.test(text)) return "title";
-  if (/\b(name of your organization|organization name|organization s name|organisation name|organization name|name of your organisation)\b/.test(text))
+  if (/\b(name of your (organization|organisation|company|business)|(organization|organisation|company|business) s? ?name)\b/.test(text))
     return "company";
   if (/\b(province|state|region)\b/.test(text)) return "state";
   return null;

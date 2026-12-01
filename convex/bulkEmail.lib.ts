@@ -41,7 +41,7 @@ export const ALLOWED_EMAIL_ATTACHMENT_TYPES: Record<string, string> = {
 export const BULK_EMAIL_VARIABLES = [
   { token: "{{first_name}}", label: "First name" },
   { token: "{{name}}", label: "Full name" },
-  { token: "{{company}}", label: "Organization / company" },
+  { token: "{{company}}", label: "Company" },
   { token: "{{sender_name}}", label: "Your name" },
   // A personal link where the recipient picks a time on the sender's Google Calendar (bookingLinks.ts).
   { token: "{{booking_link}}", label: "Booking link" },

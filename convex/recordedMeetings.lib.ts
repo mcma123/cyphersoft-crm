@@ -32,7 +32,7 @@ const WHERE_LABELS: Record<string, string> = {
 
 /**
  * Activity note left on the linked lead / deal / contact, e.g.
- * "Meeting held 23 Nov 2026 10:00 (In person): Intro with the principal" plus the meeting notes.
+ * "Meeting held 23 Nov 2026 10:00 (In person): Intro with the operations manager" plus the meeting notes.
  */
 export function recordedMeetingNote(input: {
   date: string;

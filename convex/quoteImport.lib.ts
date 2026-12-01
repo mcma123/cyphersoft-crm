@@ -37,10 +37,11 @@ export function legacyOrganizationNameScore(source: string, candidate: string) {
 }
 
 const legacyProductSkuAliases: Record<string, string> = {
-  cubroidcodingblockfullpackage: "CUBROID-KIT-01",
-  mtinydiscoverkit: "MTINY-KIT-01",
-  curriculumformtiny: "MTINY-GUIDE-01",
-  mbot2: "MBOT2-KIT-01",
+  payrollsuiteannuallicence: "PAY-SUITE-ANL",
+  payrolllicence: "PAY-SUITE-ANL",
+  cloudbackup1tb: "BKP-CLOUD-1TB",
+  premiumsupportplan: "SUP-PREM-12M",
+  onboardingworkshop: "SVC-ONB-HALF",
 };
 
 export function legacyProductAliasSku(sourceDescription: string) {

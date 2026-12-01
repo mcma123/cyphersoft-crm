@@ -6,19 +6,19 @@ import {
   normalizeLossReason,
 } from "../convex/lossReasons.lib.ts";
 
-test("the eleven fixed loss reasons are offered in order", () => {
+test("the eleven default loss reasons are offered in order", () => {
   assert.deepEqual(LOSS_REASONS, [
-    "Do not offer C&R as a subject",
+    "Price too high",
     "Lost to competitor",
     "Budget constraints",
-    "Moved to next year budget",
-    "Declined by Head Office",
-    "AI training is done internally/Microsoft/Department/other",
-    "Have purchased with us",
+    "Timing / no decision made",
+    "Chose an in-house solution",
+    "Not a fit for our offering",
+    "Already a customer",
     "Not interested - do not contact requested",
-    "Company looking to partner with SYS",
-    "Potential Foundation recipient",
+    "No response / lost contact",
     "Incorrect contact details/call blocked",
+    "Other",
   ]);
 });
 

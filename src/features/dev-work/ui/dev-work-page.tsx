@@ -318,7 +318,7 @@ function CreateProjectDialog({
               <Input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Cubroid AI LMS - build phase + testing"
+                placeholder="Client portal - build phase + testing"
               />
             </Field>
             <Field label="Client">

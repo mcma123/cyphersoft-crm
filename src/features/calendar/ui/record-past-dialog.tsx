@@ -226,7 +226,7 @@ export function RecordPastDialog({
               <Input
                 id="record-title"
                 value={title}
-                placeholder="e.g. Meeting with the principal"
+                placeholder="e.g. Meeting with the operations manager"
                 onChange={(event) => setTitle(event.target.value)}
               />
             </div>

@@ -117,7 +117,7 @@ test("a plain note leaves Last Contact Date alone; a WhatsApp note is contact an
   await h.addLeadNote._handler(ctx, { leadId: "lead", note: "Left a message with reception" });
   assert.equal(lead.lastContactDate, undefined);
   assert.equal(deal.probability, 0);
-  await h.addLeadNote._handler(ctx, { leadId: "lead", note: "WhatsApped the principal the brochure" });
+  await h.addLeadNote._handler(ctx, { leadId: "lead", note: "WhatsApped the operations manager the brochure" });
   assert.match(lead.lastContactDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(deal.probability, 10);
   assert.equal(lead.numberOfTimesContacted, 1);
