@@ -2,14 +2,12 @@ import type { Contact } from "@/features/contacts/domain/contact";
 
 export type ContactListFilters = {
   organizationId?: string;
-  accountId?: string;
   email?: string;
   ownerName?: string;
 };
 
 export type CreateContactRecord = {
   fullName: string;
-  contactRole: Contact["contactRole"];
   title: string | null;
   position: string;
   department: string | null;
@@ -19,7 +17,6 @@ export type CreateContactRecord = {
   preferredCommunicationMethod: Contact["preferredCommunicationMethod"];
   relationshipStrength: Contact["relationshipStrength"];
   organizationId: string | null;
-  accountId: string | null;
   ownerUserId: string | null;
   ownerName: string;
   decisionRole: Contact["decisionRole"];

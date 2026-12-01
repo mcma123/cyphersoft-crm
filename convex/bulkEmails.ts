@@ -87,7 +87,6 @@ async function resolveLead(ctx: QueryCtx | MutationCtx, lead: Doc<"crm_leads">):
 
 async function contactCompany(ctx: QueryCtx | MutationCtx, contact: Doc<"crm_contacts">) {
   if (contact.organizationId) return (await ctx.db.get(contact.organizationId))?.name ?? "";
-  if (contact.accountId) return (await ctx.db.get(contact.accountId))?.name ?? "";
   return "";
 }
 
@@ -128,7 +127,7 @@ export async function resolveTaskRecipient(
   return resolveLinkedRecipient(ctx, task.linkedEntityType, task.linkedEntityId);
 }
 
-// Resolves a CRM record (lead, deal, contact, organization, demo, account) to one emailable recipient.
+// Resolves a CRM record (lead, deal, contact, organization, demo) to one emailable recipient.
 export async function resolveLinkedRecipient(
   ctx: QueryCtx | MutationCtx,
   entityType: string,
@@ -179,16 +178,6 @@ export async function resolveLinkedRecipient(
       return quote.organizationId
         ? resolveLinkedRecipient(ctx, "organization", quote.organizationId)
         : { kind: "missing", reason: "The quote has no linked deal or organization with an email address." };
-    }
-    case "account": {
-      const contacts = await ctx.db
-        .query("crm_contacts")
-        .withIndex("by_accountId", (index) => index.eq("accountId", id as Id<"crm_accounts">))
-        .collect();
-      const account = await ctx.db.get(id as Id<"crm_accounts">);
-      if (account && isRecordArchived(account)) return { kind: "missing", reason: ARCHIVED };
-      const contact = pickEmailableContact(contacts.filter((item) => !isRecordArchived(item)));
-      return contact ? resolveContact(ctx, contact) : { kind: "missing", reason: "The linked account has no contact with an email address." };
     }
     default:
       return { kind: "missing", reason: "This record is not linked to a person or organisation." };

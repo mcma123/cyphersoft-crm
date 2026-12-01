@@ -27,7 +27,6 @@ This subtree contains the CRM feature slices.
 
 - Current migrated slices:
   - `admin`
-  - `accounts`
   - `products`
   - `stock`
   - `activity`
@@ -41,8 +40,6 @@ This subtree contains the CRM feature slices.
 
 - `src/features/admin/AGENTS.md`
   - Scope: admin feature
-- `src/features/accounts/AGENTS.md`
-  - Scope: accounts feature
 - `src/features/activity/AGENTS.md`
   - Scope: activity reporting feature
 - `src/features/deals/AGENTS.md`

@@ -219,13 +219,11 @@ async function dealCandidates(
 }
 
 async function contactCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Candidate[]> {
-  const [contacts, organizations, accounts] = await Promise.all([
+  const [contacts, organizations] = await Promise.all([
     ctx.db.query("crm_contacts").collect(),
     ctx.db.query("crm_organizations").collect(),
-    ctx.db.query("crm_accounts").collect(),
   ]);
   const organizationNames = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
-  const accountNames = new Map(accounts.map((account) => [String(account._id), account.name]));
   return contacts
     .filter((contact) => !isRecordArchived(contact))
     .map((contact) => ({
@@ -233,7 +231,6 @@ async function contactCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Ca
       name: contact.fullName,
       company:
         (contact.organizationId ? organizationNames.get(String(contact.organizationId)) : undefined) ??
-        (contact.accountId ? accountNames.get(String(contact.accountId)) : undefined) ??
         "",
       searchText: contact.email,
       ownerName: contact.ownerName || null,

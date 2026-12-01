@@ -100,8 +100,6 @@ export function useOrganizationContactsPage() {
       title: values.title || undefined,
       position: values.position,
       organizationId: values.organizationId as never,
-      accountId: undefined,
-      contactRole: undefined,
       department: values.department || undefined,
       email: values.email || undefined,
       phone: values.phone || undefined,

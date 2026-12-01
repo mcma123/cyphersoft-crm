@@ -18,11 +18,6 @@ export const organizationStatuses = [
   "Lost",
 ] as const;
 
-export const contactRoles = [
-  "Organization stakeholder",
-  "Account stakeholder",
-  "Shared stakeholder",
-] as const;
 
 export const contactPositions = [
   "CEO/Managing Director",
@@ -66,7 +61,6 @@ export const taskStatuses = ["To Do", "In Progress", "Waiting", "Done", "Overdue
 export const taskPriorities = ["Low", "Medium", "High", "Urgent"] as const;
 export const linkedEntityTypes = [
   "organization",
-  "account",
   "contact",
   "lead",
   "deal",
@@ -116,11 +110,6 @@ export const organizationStatusValidator = v.union(
   v.literal("Lost"),
 );
 
-export const contactRoleValidator = v.union(
-  v.literal("Organization stakeholder"),
-  v.literal("Account stakeholder"),
-  v.literal("Shared stakeholder"),
-);
 
 export const contactPositionValidator = v.union(
   v.literal("CEO/Managing Director"),
@@ -194,7 +183,6 @@ export const taskPriorityValidator = v.union(
 
 export const linkedEntityTypeValidator = v.union(
   v.literal("organization"),
-  v.literal("account"),
   v.literal("contact"),
   v.literal("lead"),
   v.literal("deal"),

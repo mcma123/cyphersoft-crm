@@ -80,7 +80,6 @@ export const adminAuditEventTypes = [
   "forecast.template_changed",
   "forecast.campaign_queued",
   "forecast.campaign_sent",
-  "account.merged",
   "lead.archived",
   "lead.restored",
   "deal.archived",
@@ -90,9 +89,6 @@ export const adminAuditEventTypes = [
   "organization.restored",
   "task.archived",
   "task.restored",
-  "account.archived",
-  "account.restored",
-  "account.deleted",
   "product.deleted",
 ] as const;
 
@@ -114,7 +110,6 @@ export type AdminAuditAggregateType =
   | "invoice"
   | "delivery_note"
   | "forecast"
-  | "account"
   | "product";
 
 export type AdminAuditEvent = {

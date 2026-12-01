@@ -61,7 +61,6 @@ const taskStatuses = ["To Do", "In Progress", "Waiting", "Done", "Overdue"] as c
 const taskPriorities = ["Low", "Medium", "High", "Urgent"] as const;
 const linkedEntityTypes = [
   "organization",
-  "account",
   "contact",
   "lead",
   "deal",
@@ -248,11 +247,6 @@ async function validateLinkedEntity(
     case "organization":
       if (!(await ctx.db.get(linkedEntityId as Id<"crm_organizations">))) {
         throw new ConvexError("Linked organization was not found.");
-      }
-      break;
-    case "account":
-      if (!(await ctx.db.get(linkedEntityId as Id<"crm_accounts">))) {
-        throw new ConvexError("Linked account was not found.");
       }
       break;
     case "contact":
@@ -742,10 +736,9 @@ export const importTasks = mutation({
       throw new ConvexError("Task import batches must contain between 1 and 100 rows.");
     }
 
-    const [existingTasks, organizations, accounts, contacts, leads, deals] = await Promise.all([
+    const [existingTasks, organizations, contacts, leads, deals] = await Promise.all([
       ctx.db.query("crm_tasks").collect(),
       ctx.db.query("crm_organizations").collect(),
-      ctx.db.query("crm_accounts").collect(),
       ctx.db.query("crm_contacts").collect(),
       ctx.db.query("crm_leads").collect(),
       ctx.db.query("crm_deals").collect(),
@@ -761,9 +754,6 @@ export const importTasks = mutation({
     };
     for (const organization of organizations) {
       addRelated(organization.name, { type: "organization", id: organization._id, label: organization.name });
-    }
-    for (const account of accounts) {
-      addRelated(account.name, { type: "account", id: account._id, label: account.name });
     }
     for (const deal of deals) {
       addRelated(deal.name, { type: "deal", id: deal._id, label: deal.name });

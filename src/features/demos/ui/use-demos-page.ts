@@ -77,7 +77,6 @@ type OrganizationContactResult = {
   contacts: Array<{
     id: string;
     fullName: string;
-    contactRole: string;
     title: string | null;
     position: string;
     department: string | null;

@@ -36,7 +36,7 @@ This slice owns admin backend-facing domain models and future admin use cases.
 - Quote review submission, approval, return, and approval invalidation are durable audit event types.
 - Organizations editors have Organization assignment permission, and `organization.reassigned` is a durable audit event type.
 - Personal email sender changes use the durable `settings.email_sender_updated` audit event.
-- `contact.merged`, `lead.merged`, and `account.merged` are durable audit events; Account is a supported audit aggregate.
+- `contact.merged` and `lead.merged` are durable audit events. The legacy `account.*` events and Account aggregate were removed with the Accounts table.
 - Every active profile has read-only Lead Intelligence access; its workspace Google connection and source configuration remain administrator-only.
 
 ## Verification

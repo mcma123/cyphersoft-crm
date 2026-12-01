@@ -27,7 +27,7 @@ type ImportResult = {
   updated?: number;
   duplicates?: number;
   skipped?: number;
-  accountsCreated?: number;
+  organizationsCreated?: number;
   conflicts?: number;
 };
 
@@ -55,9 +55,9 @@ function importDescription(result: unknown) {
   if (typeof result.skipped === "number" && result.skipped > 0) {
     parts.push(`${result.skipped} invalid row${result.skipped === 1 ? "" : "s"} skipped`);
   }
-  if (typeof result.accountsCreated === "number" && result.accountsCreated > 0) {
+  if (typeof result.organizationsCreated === "number" && result.organizationsCreated > 0) {
     parts.push(
-      `${result.accountsCreated} account${result.accountsCreated === 1 ? "" : "s"} created`,
+      `${result.organizationsCreated} organization${result.organizationsCreated === 1 ? "" : "s"} created`,
     );
   }
   if (typeof result.conflicts === "number" && result.conflicts > 0) {

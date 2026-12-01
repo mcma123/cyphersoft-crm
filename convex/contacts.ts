@@ -15,6 +15,7 @@ import { externalDisplayName } from "./ownerMatching.lib";
 import {
   canAccessOrganizationManagementModule,
   requireDemoEditor,
+  requireOrganizationEditor,
   requireContactDeleter,
   requireContactEditor,
   requireContactViewer,
@@ -42,7 +43,6 @@ import {
 import { formatLeadNoteDate, getWorkspaceTimeZone } from "./leads";
 import { listUserModuleViews } from "./savedViews";
 import { filterValue, filterValues } from "./savedViews.lib";
-import { requireAccountEditor } from "./accountAccess";
 import {
   contactEmailIdentity,
   contactNameAccountIdentity,
@@ -69,7 +69,6 @@ const contactMergeFields = [
   "firstName",
   "lastName",
   "fullName",
-  "contactRole",
   "title",
   "position",
   "department",
@@ -88,7 +87,6 @@ const contactMergeFields = [
   "preferredCommunicationMethod",
   "relationshipStrength",
   "organizationId",
-  "accountId",
   "ownerName",
   "decisionRole",
   "influenceLevel",
@@ -97,9 +95,6 @@ const contactMergeFields = [
 ] as const;
 
 const contactMergeChoiceValidator = v.object({ field: v.string(), sourceId: v.id("crm_contacts") });
-
-const contactRoles = ["Organization stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
-
 
 const decisionRoles = [
   "Final decision maker",
@@ -114,16 +109,11 @@ const influenceLevels = ["Low", "Medium", "High", "Critical"] as const;
 const preferredCommunicationMethods = ["Email", "Phone", "WhatsApp", "In-person"] as const;
 const relationshipStrengths = ["Cold", "Warm", "Strong", "Champion"] as const;
 
-type ContactRole = (typeof contactRoles)[number];
 type ContactPosition = (typeof contactPositions)[number];
 type DecisionRole = (typeof decisionRoles)[number];
 type InfluenceLevel = (typeof influenceLevels)[number];
 type PreferredCommunicationMethod = (typeof preferredCommunicationMethods)[number];
 type RelationshipStrength = (typeof relationshipStrengths)[number];
-
-function isContactRole(value: string): value is ContactRole {
-  return contactRoles.includes(value as ContactRole);
-}
 
 function isDecisionRole(value: string): value is DecisionRole {
   return decisionRoles.includes(value as DecisionRole);
@@ -143,10 +133,6 @@ function isRelationshipStrength(value: string): value is RelationshipStrength {
 
 function optionalOrganizationId(value: string | undefined | null) {
   return value ? (value as Id<"crm_organizations">) : undefined;
-}
-
-function optionalAccountId(value: string | undefined | null) {
-  return value ? (value as Id<"crm_accounts">) : undefined;
 }
 
 function normalizeRequiredText(value: string, field: string) {
@@ -178,29 +164,6 @@ function normalizeOptionalEmail(value: string | undefined) {
 function normalizeImportTimestamp(value: string, fallback: string) {
   const normalized = value.trim();
   return normalized && !Number.isNaN(Date.parse(normalized)) ? normalized : fallback;
-}
-
-function normalizeContactRole(
-  value: string | undefined,
-  organizationId: Id<"crm_organizations"> | undefined,
-  accountId: Id<"crm_accounts"> | undefined,
-): ContactRole {
-  if (value) {
-    if (!isContactRole(value)) {
-      throw new ConvexError("Contact role is invalid.");
-    }
-    return value;
-  }
-
-  if (organizationId && accountId) {
-    return "Shared stakeholder";
-  }
-
-  if (accountId) {
-    return "Account stakeholder";
-  }
-
-  return "Organization stakeholder";
 }
 
 function normalizeDecisionRole(value: string | undefined) {
@@ -262,24 +225,14 @@ function normalizeRelationshipStrength(value: string | undefined) {
 async function validateLinkTargets(
   ctx: MutationCtx,
   organizationId: Id<"crm_organizations"> | undefined,
-  accountId: Id<"crm_accounts"> | undefined,
 ) {
-  if (!organizationId && !accountId) {
-    throw new ConvexError("A contact must be linked to an organization, an account, or both.");
+  if (!organizationId) {
+    throw new ConvexError("A contact must be linked to an organization.");
   }
 
-  if (organizationId) {
-    const organization = await ctx.db.get(organizationId);
-    if (!organization) {
-      throw new ConvexError("Linked organization was not found.");
-    }
-  }
-
-  if (accountId) {
-    const account = await ctx.db.get(accountId);
-    if (!account) {
-      throw new ConvexError("Linked account was not found.");
-    }
+  const organization = await ctx.db.get(organizationId);
+  if (!organization) {
+    throw new ConvexError("Linked organization was not found.");
   }
 }
 
@@ -312,14 +265,12 @@ async function clearPrimaryContactForOrganization(
 function mapContactProjection(
   document: Doc<"crm_contacts">,
   organizationMap: Map<string, Doc<"crm_organizations">>,
-  accountMap: Map<string, Doc<"crm_accounts">>,
 ) {
   return {
     id: document._id,
     firstName: document.firstName || null,
     lastName: document.lastName || null,
     fullName: document.fullName,
-    contactRole: document.contactRole,
     title: document.title || null,
     position: document.position,
     department: document.department || null,
@@ -339,8 +290,6 @@ function mapContactProjection(
     relationshipStrength: document.relationshipStrength || null,
     organizationId: document.organizationId ?? null,
     organizationName: document.organizationId ? (organizationMap.get(document.organizationId)?.name ?? null) : null,
-    accountId: document.accountId ?? null,
-    accountName: document.accountId ? (accountMap.get(document.accountId)?.name ?? null) : null,
     ownerUserId: document.ownerUserId ?? null,
     ownerName: document.ownerName,
     decisionRole: document.decisionRole || null,
@@ -441,11 +390,9 @@ function matchesContactSearch(contact: ReturnType<typeof mapContactProjection>, 
     contact.phone,
     contact.whatsapp,
     contact.ownerName,
-    contact.contactRole,
     contact.decisionRole,
     contact.influenceLevel,
     contact.organizationName,
-    contact.accountName,
   ]
     .filter(Boolean)
     .join(" ")
@@ -458,11 +405,9 @@ type ContactFilterCriteria = {
   mode: "all" | "organization";
   search?: string;
   organizationId?: string;
-  accountId?: string;
   ownerName?: string;
   position?: string;
   decisionRole?: string;
-  contactRole?: string;
   // The contact's own province, else its organization's region (region.lib.ts); any of these matches.
   regions?: readonly string[];
   archiveScope: ArchiveScope;
@@ -479,26 +424,22 @@ function contactRegion(contact: Doc<"crm_contacts">, organizationMap: Map<string
 function filterContactDocuments(
   contacts: Doc<"crm_contacts">[],
   organizationMap: Map<string, Doc<"crm_organizations">>,
-  accountMap: Map<string, Doc<"crm_accounts">>,
   criteria: ContactFilterCriteria,
 ) {
   const search = criteria.search?.trim().toLowerCase() ?? "";
   const ownerName = criteria.ownerName?.trim() ?? "";
   const position = criteria.position?.trim() ?? "";
   const decisionRole = criteria.decisionRole?.trim() ?? "";
-  const contactRole = criteria.contactRole?.trim() ?? "";
   const regions = criteria.regions ?? [];
   return contacts
     .filter((contact) => matchesArchiveScope(contact, criteria.archiveScope))
     .filter((contact) => (criteria.mode === "organization" ? !!contact.organizationId : true))
     .filter((contact) => (criteria.organizationId ? contact.organizationId === criteria.organizationId : true))
-    .filter((contact) => (criteria.accountId ? contact.accountId === criteria.accountId : true))
     .filter((contact) => (ownerName ? contact.ownerName === ownerName : true))
     .filter((contact) => (position ? contact.position === position : true))
     .filter((contact) => (decisionRole ? contact.decisionRole === decisionRole : true))
-    .filter((contact) => (contactRole ? contact.contactRole === contactRole : true))
     .filter((contact) => matchesAnyRegion(contactRegion(contact, organizationMap), regions))
-    .map((contact) => ({ contact, projection: mapContactProjection(contact, organizationMap, accountMap) }))
+    .map((contact) => ({ contact, projection: mapContactProjection(contact, organizationMap) }))
     .filter((row) => matchesContactSearch(row.projection, search));
 }
 
@@ -508,27 +449,23 @@ async function buildContactResults(
     mode: "all" | "organization";
     search?: string;
     organizationId?: Id<"crm_organizations">;
-    accountId?: Id<"crm_accounts">;
     ownerName?: string;
     position?: string;
     decisionRole?: string;
-    contactRole?: string;
     regions?: readonly string[];
     archiveScope?: ArchiveScope;
     actor?: ContactArchiveActor;
   },
 ) {
   const archiveScope: ArchiveScope = input.mode === "organization" ? "active" : (input.archiveScope ?? "active");
-  const [contacts, organizations, accounts] = await Promise.all([
+  const [contacts, organizations] = await Promise.all([
     ctx.db.query("crm_contacts").collect(),
     ctx.db.query("crm_organizations").collect(),
-    ctx.db.query("crm_accounts").collect(),
   ]);
 
   const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
-  const accountMap = new Map(accounts.map((account) => [account._id, account]));
 
-  const items = filterContactDocuments(contacts, organizationMap, accountMap, { ...input, archiveScope })
+  const items = filterContactDocuments(contacts, organizationMap, { ...input, archiveScope })
     .map(({ contact, projection }) => ({
       ...projection,
       canArchive: input.actor ? canActorArchiveContact(input.actor, contact) : false,
@@ -548,9 +485,6 @@ async function buildContactResults(
       organizations: organizations
         .map((organization) => ({ id: organization._id, name: organization.name }))
         .sort((left, right) => left.name.localeCompare(right.name)),
-      accounts: accounts
-        .map((account) => ({ id: account._id, name: account.name }))
-        .sort((left, right) => left.name.localeCompare(right.name)),
       owners: Array.from(
         new Set(
           contacts
@@ -567,7 +501,6 @@ async function buildContactResults(
       ),
       positions: [...contactPositions],
       decisionRoles: [...decisionRoles],
-      contactRoles: [...contactRoles],
       influenceLevels: [...influenceLevels],
       preferredCommunicationMethods: [...preferredCommunicationMethods],
       relationshipStrengths: [...relationshipStrengths],
@@ -639,10 +572,8 @@ export const listContacts = query({
   args: {
     search: v.optional(v.string()),
     organizationId: v.optional(v.id("crm_organizations")),
-    accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
-    contactRole: v.optional(v.string()),
     region: v.optional(v.string()),
     regions: v.optional(v.array(v.string())),
     archiveScope: v.optional(v.string()),
@@ -655,9 +586,7 @@ export const listContacts = query({
       actor,
       search: args.search,
       organizationId: args.organizationId,
-      accountId: args.accountId,
       ownerName: args.ownerName,
-      contactRole: args.contactRole,
       regions: pickedRegions(args.region, args.regions),
     });
   },
@@ -674,12 +603,10 @@ export const getContactById = query({
     const contact = await ctx.db.get(args.contactId);
     if (!contact) return null;
     const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
-    const account = contact.accountId ? await ctx.db.get(contact.accountId) : null;
     return {
       ...mapContactProjection(
         contact,
         new Map(organization ? [[organization._id as string, organization]] : []),
-        new Map(account ? [[account._id as string, account]] : []),
       ),
       canArchive: canActorArchiveContact(actor, contact),
     };
@@ -691,24 +618,20 @@ export const getSavedViewCounts = query({
   args: {},
   handler: async (ctx) => {
     const actor = await requireContactViewer(ctx);
-    const [views, contacts, organizations, accounts] = await Promise.all([
+    const [views, contacts, organizations] = await Promise.all([
       listUserModuleViews(ctx, actor._id, "contacts"),
       ctx.db.query("crm_contacts").collect(),
       ctx.db.query("crm_organizations").collect(),
-      ctx.db.query("crm_accounts").collect(),
     ]);
     const organizationMap = new Map<string, Doc<"crm_organizations">>(organizations.map((organization) => [organization._id, organization]));
-    const accountMap = new Map<string, Doc<"crm_accounts">>(accounts.map((account) => [account._id, account]));
     return {
       total: contacts.filter((contact) => matchesArchiveScope(contact, "active")).length,
       views: views.map((view) => ({
         viewId: view._id,
-        total: filterContactDocuments(contacts, organizationMap, accountMap, {
+        total: filterContactDocuments(contacts, organizationMap, {
           mode: "all",
           search: view.searchText,
-          accountId: filterValue(view, "accountId"),
           organizationId: filterValue(view, "organizationId"),
-          contactRole: filterValue(view, "contactRole"),
           regions: filterValues(view, "region"),
           ownerName: filterValue(view, "ownerName"),
           archiveScope: normalizeArchiveScope(view.options.archiveScope),
@@ -732,7 +655,7 @@ export const getMergePreview = query({
       id: String(document!._id),
       ...document!,
       label: document!.fullName,
-      organizationIdentity: `${document!.accountId ?? ""}|${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
+      organizationIdentity: `${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
     }));
     const signals = sharedMergeSignals(records, [
       { field: "email", label: "Email" },
@@ -784,7 +707,7 @@ export const mergeContacts = mutation({
     const records = documents.map((document) => ({
       id: String(document!._id),
       ...document!,
-      organizationIdentity: `${document!.accountId ?? ""}|${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
+      organizationIdentity: `${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
     }));
     const signals = sharedMergeSignals(records, [
       { field: "email", label: "Email" },
@@ -811,8 +734,7 @@ export const mergeContacts = mutation({
       throw new ConvexError(error instanceof Error ? error.message : "Invalid merge selection.");
     }
     const organizationId = patch.organizationId as Id<"crm_organizations"> | undefined;
-    const accountId = patch.accountId as Id<"crm_accounts"> | undefined;
-    await validateLinkTargets(ctx, organizationId, accountId);
+    await validateLinkTargets(ctx, organizationId);
     const ownerChoice = args.fieldChoices.find((choice) => choice.field === "ownerName");
     const ownerSource = records.find(
       (record) => record.id === String(ownerChoice?.sourceId ?? args.masterId),
@@ -908,7 +830,6 @@ export const listOrganizationContacts = query({
 export const createContact = mutation({
   args: {
     fullName: v.string(),
-    contactRole: v.optional(v.string()),
     title: v.optional(v.string()),
     position: v.string(),
     department: v.optional(v.string()),
@@ -918,7 +839,6 @@ export const createContact = mutation({
     preferredCommunicationMethod: v.optional(v.string()),
     relationshipStrength: v.optional(v.string()),
     organizationId: v.optional(v.id("crm_organizations")),
-    accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
     decisionRole: v.optional(v.string()),
@@ -928,12 +848,11 @@ export const createContact = mutation({
   },
   handler: async (ctx, args) => {
     const organizationId = args.organizationId;
-    const accountId = args.accountId;
     const actor = organizationId
       ? await requireOrganizationContactEditor(ctx)
       : await requireContactEditor(ctx);
 
-    await validateLinkTargets(ctx, organizationId, accountId);
+    await validateLinkTargets(ctx, organizationId);
 
     const now = new Date().toISOString();
     const { ownerUserId, ownerName } = await resolveOwnerSelection(ctx, {
@@ -948,7 +867,6 @@ export const createContact = mutation({
 
     const id = await ctx.db.insert("crm_contacts", {
       fullName: normalizeRequiredText(args.fullName, "Full name"),
-      contactRole: normalizeContactRole(args.contactRole, organizationId, accountId),
       title: normalizeOptionalText(args.title),
       position: normalizeContactPosition(args.position),
       department: normalizeOptionalText(args.department),
@@ -960,7 +878,6 @@ export const createContact = mutation({
       ),
       relationshipStrength: normalizeRelationshipStrength(args.relationshipStrength),
       organizationId,
-      accountId,
       ownerUserId: ownerUserId ?? undefined,
       ownerName,
       decisionRole: normalizeDecisionRole(args.decisionRole),
@@ -986,7 +903,6 @@ export const createContact = mutation({
       detail: `Created contact ${created.fullName}.`,
       data: {
         organizationId: created.organizationId ?? null,
-        accountId: created.accountId ?? null,
         decisionRole: created.decisionRole || null,
         isPrimaryForOrganization: created.isPrimaryForOrganization,
       },
@@ -1000,7 +916,7 @@ const contactImportRowValidator = v.object({
   firstName: v.string(),
   lastName: v.string(),
   fullName: v.string(),
-  accountName: v.string(),
+  organizationName: v.string(),
   email: v.string(),
   title: v.string(),
   department: v.string(),
@@ -1031,15 +947,17 @@ export const importContacts = mutation({
     const actor = await requireContactEditor(ctx);
     const importOwner = importedContactOwner(actor);
     const now = new Date().toISOString();
-    const [existingAccounts, existingContacts] = await Promise.all([
-      ctx.db.query("crm_accounts").collect(),
+    const [existingOrganizations, existingContacts] = await Promise.all([
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_contacts").collect(),
     ]);
-    const accountByNormalizedName = new Map(
-      existingAccounts.map((account) => [normalizeContactIdentityText(account.name), account]),
-    );
-    const accountNameById = new Map(
-      existingAccounts.map((account) => [String(account._id), account.name]),
+    const organizationByNormalizedName = new Map<string, Doc<"crm_organizations">>();
+    for (const organization of existingOrganizations) {
+      const key = normalizeContactIdentityText(organization.name);
+      if (key && !organizationByNormalizedName.has(key)) organizationByNormalizedName.set(key, organization);
+    }
+    const organizationNameById = new Map(
+      existingOrganizations.map((organization) => [String(organization._id), organization.name]),
     );
     const knownEmails = new Set(
       existingContacts.map((contact) => contactEmailIdentity(contact.email)).filter(Boolean),
@@ -1049,39 +967,39 @@ export const importContacts = mutation({
         .map((contact) =>
           contactNameAccountIdentity(
             contact.fullName,
-            contact.accountId ? accountNameById.get(String(contact.accountId)) : undefined,
+            contact.organizationId ? organizationNameById.get(String(contact.organizationId)) : undefined,
           ),
         )
         .filter(Boolean),
     );
 
-    const needsAccountCreation = args.rows.some((row) => {
-      const accountName = normalizeContactIdentityText(row.accountName);
-      return accountName && !accountByNormalizedName.has(accountName);
+    const needsOrganizationCreation = args.rows.some((row) => {
+      const organizationName = normalizeContactIdentityText(row.organizationName);
+      return organizationName && !organizationByNormalizedName.has(organizationName);
     });
-    if (needsAccountCreation) {
-      await requireAccountEditor(ctx);
+    if (needsOrganizationCreation) {
+      await requireOrganizationEditor(ctx);
     }
 
     let created = 0;
     let duplicates = 0;
     let skipped = 0;
-    let accountsCreated = 0;
+    let organizationsCreated = 0;
 
     for (const row of args.rows) {
       const firstName = normalizeOptionalText(row.firstName);
       const lastName = normalizeOptionalText(row.lastName);
       const fullName =
         normalizeOptionalText(row.fullName) || [firstName, lastName].filter(Boolean).join(" ");
-      const accountName = normalizeOptionalText(row.accountName);
-      if (!fullName || !accountName) {
+      const organizationName = normalizeOptionalText(row.organizationName);
+      if (!fullName || !organizationName) {
         skipped += 1;
         continue;
       }
 
       const email = normalizeOptionalEmail(row.email);
       const emailIdentity = contactEmailIdentity(email);
-      const nameAccountIdentity = contactNameAccountIdentity(fullName, accountName);
+      const nameAccountIdentity = contactNameAccountIdentity(fullName, organizationName);
       if (
         (emailIdentity && knownEmails.has(emailIdentity)) ||
         (nameAccountIdentity && knownNameAccounts.has(nameAccountIdentity))
@@ -1090,35 +1008,58 @@ export const importContacts = mutation({
         continue;
       }
 
-      const normalizedAccountName = normalizeContactIdentityText(accountName);
-      let account = accountByNormalizedName.get(normalizedAccountName);
-      if (!account) {
-        const accountId = await ctx.db.insert("crm_accounts", {
-          name: accountName,
+      // Link to an existing organization by name; otherwise create one with the same
+      // defaults other auto-created organizations use (Private company / Prospect).
+      const normalizedOrganizationName = normalizeContactIdentityText(organizationName);
+      let organization = organizationByNormalizedName.get(normalizedOrganizationName);
+      if (!organization) {
+        const organizationId = await ctx.db.insert("crm_organizations", {
+          name: organizationName,
+          type: "Private company",
+          status: "Prospect",
+          location: normalizeOptionalText(row.mailingCity) || "Not provided",
+          region: normalizeOptionalText(row.mailingStateProvince) || "Not provided",
+          website: "",
+          phone: "",
+          email: "",
+          employeeCount: 0,
+          currentSolutions: [],
+          ownerUserId: actor._id,
+          ownerName: actor.fullName,
+          notes: "Created automatically during a contact import.",
+          lastContactAt: normalizeOptionalText(row.lastActivityAt),
+          nextFollowUpAt: "",
           contactName: fullName,
           dealsCount: 0,
           openDeals: 0,
           touchpoints: 0,
-          lastContactAt: normalizeOptionalText(row.lastActivityAt),
           totalValueZar: 0,
-          ownerName: actor.fullName,
           industry: "",
           city: normalizeOptionalText(row.mailingCity),
-          website: "",
           employeeBand: "",
-          notes: "",
           createdAt: now,
           updatedAt: now,
           createdByUserId: actor._id,
           updatedByUserId: actor._id,
         });
-        const createdAccount = await ctx.db.get(accountId);
-        if (!createdAccount) {
-          throw new Error("Failed to load the account created during contact import.");
+        const createdOrganization = await ctx.db.get(organizationId);
+        if (!createdOrganization) {
+          throw new Error("Failed to load the organization created during contact import.");
         }
-        account = createdAccount;
-        accountByNormalizedName.set(normalizedAccountName, account);
-        accountsCreated += 1;
+        await appendAdminAuditEvent(ctx, {
+          occurredAt: now,
+          actorUserId: actor._id,
+          actorDisplayName: actor.fullName,
+          eventType: "organization.created",
+          aggregateType: "organization",
+          aggregateId: organizationId,
+          detail: `Created organization ${organizationName} from a contact import.`,
+          data: { status: createdOrganization.status },
+          metadata: { source: "contacts-import" },
+        });
+        organization = createdOrganization;
+        organizationByNormalizedName.set(normalizedOrganizationName, organization);
+        organizationsCreated += 1;
       }
 
       const createdAt = normalizeImportTimestamp(row.sourceCreatedAt, now);
@@ -1127,7 +1068,6 @@ export const importContacts = mutation({
         firstName,
         lastName,
         fullName,
-        contactRole: "Account stakeholder",
         title: normalizeOptionalText(row.title),
         position: inferContactPosition(row.title, row.department),
         department: normalizeOptionalText(row.department),
@@ -1145,7 +1085,7 @@ export const importContacts = mutation({
         mailingCountry: normalizeOptionalText(row.mailingCountry),
         preferredCommunicationMethod: email ? "Email" : "",
         relationshipStrength: "",
-        accountId: account._id,
+        organizationId: organization._id,
         ownerUserId: importOwner.ownerUserId,
         ownerName: importOwner.ownerName,
         decisionRole: "",
@@ -1164,7 +1104,7 @@ export const importContacts = mutation({
         eventType: "contact.created",
         contactId,
         detail: `Imported contact ${fullName}.`,
-        data: { accountId: account._id, source: "spreadsheet" },
+        data: { organizationId: organization._id, source: "spreadsheet" },
       });
 
       if (emailIdentity) knownEmails.add(emailIdentity);
@@ -1177,7 +1117,7 @@ export const importContacts = mutation({
       updated: 0,
       duplicates,
       skipped,
-      accountsCreated,
+      organizationsCreated,
       total: args.rows.length,
     };
   },
@@ -1241,7 +1181,6 @@ export const importOrganizationContacts = mutation({
 
       await ctx.db.insert("crm_contacts", {
         fullName,
-        contactRole: "Organization stakeholder",
         title: "",
         position: normalizeContactPosition(String(row.position ?? "")),
         department: normalizeOptionalText(String(row.department ?? "")),
@@ -1283,7 +1222,6 @@ export const updateContact = mutation({
   args: {
     contactId: v.id("crm_contacts"),
     fullName: v.string(),
-    contactRole: v.optional(v.string()),
     title: v.optional(v.string()),
     position: v.string(),
     department: v.optional(v.string()),
@@ -1293,7 +1231,6 @@ export const updateContact = mutation({
     preferredCommunicationMethod: v.optional(v.string()),
     relationshipStrength: v.optional(v.string()),
     organizationId: v.optional(v.id("crm_organizations")),
-    accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
     decisionRole: v.optional(v.string()),
@@ -1314,13 +1251,12 @@ export const updateContact = mutation({
     }
 
     const organizationId = args.organizationId;
-    const accountId = args.accountId;
     const actor =
       organizationId || existing.organizationId
         ? await requireOrganizationContactEditor(ctx)
         : await requireContactEditor(ctx);
 
-    await validateLinkTargets(ctx, organizationId, accountId);
+    await validateLinkTargets(ctx, organizationId);
 
     const { ownerUserId, ownerName } = await resolveOwnerSelection(ctx, {
       ownerUserId: args.ownerUserId,
@@ -1336,7 +1272,6 @@ export const updateContact = mutation({
 
     await ctx.db.patch(args.contactId, {
       fullName: normalizeRequiredText(args.fullName, "Full name"),
-      contactRole: normalizeContactRole(args.contactRole, organizationId, accountId),
       title: normalizeOptionalText(args.title),
       position: normalizeContactPosition(args.position),
       department: normalizeOptionalText(args.department),
@@ -1348,7 +1283,6 @@ export const updateContact = mutation({
       ),
       relationshipStrength: normalizeRelationshipStrength(args.relationshipStrength),
       organizationId,
-      accountId,
       ownerUserId: ownerUserId ?? undefined,
       ownerName,
       decisionRole: normalizeDecisionRole(args.decisionRole),
@@ -1375,8 +1309,6 @@ export const updateContact = mutation({
       data: {
         previousOrganizationId: existing.organizationId ?? null,
         nextOrganizationId: updated.organizationId ?? null,
-        previousAccountId: existing.accountId ?? null,
-        nextAccountId: updated.accountId ?? null,
         previousDecisionRole: existing.decisionRole || null,
         nextDecisionRole: updated.decisionRole || null,
         previousPrimary: existing.isPrimaryForOrganization,
@@ -1410,7 +1342,6 @@ export const deleteContact = mutation({
       detail: `Deleted contact ${existing.fullName}.`,
       data: {
         organizationId: existing.organizationId ?? null,
-        accountId: existing.accountId ?? null,
         decisionRole: existing.decisionRole || null,
         wasPrimaryForOrganization: existing.isPrimaryForOrganization,
       },
@@ -1458,7 +1389,6 @@ export const deleteOrganizationContacts = mutation({
         detail: `Deleted organization contact ${existing.fullName}.`,
         data: {
           organizationId: existing.organizationId,
-          accountId: existing.accountId ?? null,
           detachedDemos: demos.length,
           decisionRole: existing.decisionRole || null,
           wasPrimaryForOrganization: existing.isPrimaryForOrganization,
@@ -1554,7 +1484,6 @@ export const deleteContacts = mutation({
         detail: `Deleted contact ${existing.fullName}.`,
         data: {
           organizationId: existing.organizationId ?? null,
-          accountId: existing.accountId ?? null,
           detachedDemos: demos.length,
           decisionRole: existing.decisionRole || null,
           wasPrimaryForOrganization: existing.isPrimaryForOrganization,
@@ -1732,8 +1661,8 @@ export const getOrganogram = query({
   },
 });
 
-// Bulk update for Contacts: role, organization/account links, owner, department, and decision metadata.
-// Archived contacts and changes that would leave a contact without any organization or account link are skipped.
+// Bulk update for Contacts: organization link, owner, department, and decision metadata.
+// Archived contacts and changes that would leave a contact without an organization link are skipped.
 async function applyContactFieldUpdate(
   ctx: MutationCtx,
   actor: Doc<"users">,
@@ -1748,11 +1677,6 @@ async function applyContactFieldUpdate(
     const organization = organizationId ? await ctx.db.get(organizationId) : null;
     if (!organization || isRecordArchived(organization)) throw new ConvexError("Choose an active organization.");
   }
-  if (update.field === "account" && update.value) {
-    const accountId = ctx.db.normalizeId("crm_accounts", update.value);
-    const account = accountId ? await ctx.db.get(accountId) : null;
-    if (!account || isRecordArchived(account)) throw new ConvexError("Choose an active account.");
-  }
   if (update.field === "owner") {
     const ownerUserId = ctx.db.normalizeId("users", update.value);
     if (!ownerUserId) throw new ConvexError("Choose an owner from the list of CRM users.");
@@ -1766,11 +1690,9 @@ async function applyContactFieldUpdate(
       continue;
     }
     const patch: Partial<Doc<"crm_contacts">> = {};
-    if (update.field === "role") {
-      if (contact.contactRole !== update.value) patch.contactRole = update.value;
-    } else if (update.field === "organization") {
+    if (update.field === "organization") {
       const organizationId = (update.value ?? undefined) as Id<"crm_organizations"> | undefined;
-      if (!contactKeepsLink({ organizationId, accountId: contact.accountId })) {
+      if (!contactKeepsLink({ organizationId })) {
         outcomes.mark(contactId, "skipped");
         continue;
       }
@@ -1778,13 +1700,6 @@ async function applyContactFieldUpdate(
         patch.organizationId = organizationId;
         if (contact.isPrimaryForOrganization) patch.isPrimaryForOrganization = false;
       }
-    } else if (update.field === "account") {
-      const accountId = (update.value ?? undefined) as Id<"crm_accounts"> | undefined;
-      if (!contactKeepsLink({ organizationId: contact.organizationId, accountId })) {
-        outcomes.mark(contactId, "skipped");
-        continue;
-      }
-      if (contact.accountId !== accountId) patch.accountId = accountId;
     } else if (update.field === "owner") {
       if (owner && (contact.ownerUserId !== owner.ownerUserId || contact.ownerName !== owner.ownerName)) {
         patch.ownerUserId = owner.ownerUserId;
@@ -1840,8 +1755,8 @@ export const bulkUpdateContactFields = mutation({
   },
 });
 
-// "Contact left the organization": archive (or unlink) the old contact, optionally create the replacement
-// at the same organization/account, and optionally move matching Leads at that organization to the new person.
+// "Contact left the organization": archive the old contact, optionally create the replacement
+// at the same organization, and optionally move matching Leads at that organization to the new person.
 export const markContactLeftOrganization = mutation({
   args: {
     contactId: v.id("crm_contacts"),
@@ -1852,7 +1767,6 @@ export const markContactLeftOrganization = mutation({
         email: v.optional(v.string()),
         phone: v.optional(v.string()),
         title: v.optional(v.string()),
-        role: v.optional(v.string()),
       }),
     ),
     updateLinkedLeads: v.boolean(),
@@ -1864,12 +1778,12 @@ export const markContactLeftOrganization = mutation({
     if (isRecordArchived(contact)) throw new ConvexError("Restore this contact before editing it.");
     const organizationId = contact.organizationId;
     if (!organizationId) throw new ConvexError("This contact is not linked to an organization.");
-    if (!args.archiveContact && !contact.accountId) {
+    if (!args.archiveContact) {
       throw new ConvexError(
-        "This contact is only linked to the organization, so it cannot be unlinked. Archive it instead.",
+        "A contact must stay linked to an organization, so it cannot be unlinked. Archive it instead.",
       );
     }
-    if (args.archiveContact && !canActorArchiveContact(actor, contact)) {
+    if (!canActorArchiveContact(actor, contact)) {
       throw new ConvexError(
         ownershipRefusalMessage({
           noun: { singular: "contact", plural: "contacts" },
@@ -1886,7 +1800,6 @@ export const markContactLeftOrganization = mutation({
           email: normalizeOptionalEmail(args.replacement.email),
           phone: normalizeOptionalText(args.replacement.phone),
           title: normalizeOptionalText(args.replacement.title),
-          role: args.replacement.role,
         }
       : null;
     if (args.updateLinkedLeads && !replacement?.email) {
@@ -1894,27 +1807,17 @@ export const markContactLeftOrganization = mutation({
     }
 
     const now = new Date().toISOString();
-    if (args.archiveContact) {
-      await ctx.db.patch(contact._id, {
-        ...archivePatch(true, actor._id, now),
-        isPrimaryForOrganization: false,
-        updatedAt: now,
-        updatedByUserId: actor._id,
-      });
-    } else {
-      await ctx.db.patch(contact._id, {
-        organizationId: undefined,
-        isPrimaryForOrganization: false,
-        updatedAt: now,
-        updatedByUserId: actor._id,
-      });
-    }
+    await ctx.db.patch(contact._id, {
+      ...archivePatch(true, actor._id, now),
+      isPrimaryForOrganization: false,
+      updatedAt: now,
+      updatedByUserId: actor._id,
+    });
 
     let replacementContactId: Id<"crm_contacts"> | null = null;
     if (replacement) {
       replacementContactId = await ctx.db.insert("crm_contacts", {
         fullName: replacement.fullName,
-        contactRole: normalizeContactRole(replacement.role, organizationId, contact.accountId),
         title: replacement.title,
         position: "Other",
         department: "",
@@ -1926,7 +1829,6 @@ export const markContactLeftOrganization = mutation({
         decisionRole: normalizeDecisionRole(undefined),
         influenceLevel: normalizeInfluenceLevel(undefined),
         organizationId,
-        accountId: contact.accountId,
         ownerUserId: actor._id,
         ownerName: actor.fullName,
         isPrimaryForOrganization: contact.isPrimaryForOrganization,

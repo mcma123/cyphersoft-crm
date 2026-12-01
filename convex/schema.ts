@@ -8,7 +8,6 @@ import {
   calendarBlockScopeValidator,
   calendarSourceTypeValidator,
   contactPositionValidator,
-  contactRoleValidator,
   demoStatusValidator,
   demoTypeValidator,
   linkedEntityTypeValidator,
@@ -51,7 +50,6 @@ const auditAggregateType = v.union(
   v.literal("invoice"),
   v.literal("delivery_note"),
   v.literal("forecast"),
-  v.literal("account"),
   v.literal("product"),
 );
 
@@ -206,31 +204,6 @@ export default defineSchema({
     .index("by_startDate", ["startDate"])
     .index("by_updatedAt", ["updatedAt"]),
 
-  crm_accounts: defineTable({
-    archivedAt: v.optional(v.string()),
-    archivedByUserId: v.optional(v.id("users")),
-    name: v.string(),
-    contactName: v.string(),
-    dealsCount: v.number(),
-    openDeals: v.number(),
-    touchpoints: v.number(),
-    lastContactAt: v.string(),
-    totalValueZar: v.number(),
-    ownerName: v.string(),
-    industry: v.string(),
-    city: v.string(),
-    website: v.string(),
-    employeeBand: v.string(),
-    notes: v.string(),
-    createdAt: v.string(),
-    updatedAt: v.string(),
-    createdByUserId: v.id("users"),
-    updatedByUserId: v.id("users"),
-  })
-    .index("by_name", ["name"])
-    .index("by_ownerName", ["ownerName"])
-    .index("by_updatedAt", ["updatedAt"]),
-
   crm_organizations: defineTable({
     archivedAt: v.optional(v.string()),
     archivedByUserId: v.optional(v.id("users")),
@@ -274,7 +247,6 @@ export default defineSchema({
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
     fullName: v.string(),
-    contactRole: contactRoleValidator,
     title: v.string(),
     position: contactPositionValidator,
     department: v.string(),
@@ -293,7 +265,6 @@ export default defineSchema({
     preferredCommunicationMethod: optionalPreferredCommunicationMethodValidator,
     relationshipStrength: optionalRelationshipStrengthValidator,
     organizationId: v.optional(v.id("crm_organizations")),
-    accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.string(),
     decisionRole: optionalDecisionRoleValidator,
@@ -306,7 +277,6 @@ export default defineSchema({
     updatedByUserId: v.id("users"),
   })
     .index("by_organizationId", ["organizationId"])
-    .index("by_accountId", ["accountId"])
     .index("by_email", ["email"])
     .index("by_ownerName", ["ownerName"])
     .index("by_isPrimaryForOrganization", ["isPrimaryForOrganization"])
@@ -1317,7 +1287,6 @@ export default defineSchema({
     importSource: v.optional(v.literal("legacy_pdf")),
     organizationName: v.string(),
     organizationId: v.optional(v.id("crm_organizations")),
-    sourceAccountId: v.optional(v.id("crm_accounts")),
     convertedInvoiceId: v.optional(v.id("crm_invoices")),
     sourceDealId: v.optional(v.id("crm_deals")),
     reviewStatus: v.optional(
@@ -1428,7 +1397,6 @@ export default defineSchema({
     invoiceNumber: v.string(),
     organizationName: v.string(),
     organizationId: v.optional(v.id("crm_organizations")),
-    sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceQuoteId: v.optional(v.id("crm_quotes")),
     deliveryNoteId: v.optional(v.id("crm_delivery_notes")),
     taxRatePercent: v.optional(v.number()),
@@ -1509,7 +1477,6 @@ export default defineSchema({
     invoiceNumber: v.string(),
     organizationName: v.string(),
     organizationId: v.optional(v.id("crm_organizations")),
-    sourceAccountId: v.optional(v.id("crm_accounts")),
     deliveryDate: v.string(),
     ownerName: v.string(),
     salesChannel: v.optional(v.literal("webshop")),
@@ -1804,7 +1771,6 @@ export default defineSchema({
       v.literal("tasks"),
       v.literal("organizations"),
       v.literal("contacts"),
-      v.literal("accounts"),
       v.literal("demos"),
     ),
     name: v.string(),

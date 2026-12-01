@@ -12,7 +12,7 @@ export function useQuotesPage(canView: boolean, canReview = false) {
   const approveQuoteConversionsMutation = useMutation(api.quotes.approveQuoteConversions);
   const returnQuoteConversionMutation = useMutation(api.quotes.returnQuoteConversion);
   const markInvoicesPaidMutation = useMutation(api.quotes.markInvoicesPaid);
-  const accounts = useQuery(api.accounts.listAccountOptions, canView ? {} : "skip");
+  const organizationSuggestions = useQuery(api.quotes.listOrganizationSuggestions, canView ? {} : "skip");
   const productsCatalog = useQuery(api.products.getCatalog, canView ? {} : "skip");
   const opportunities = useQuery(api.quotes.listOpportunityOptions, canView ? {} : "skip");
   const ensureSeedData = useMutation(api.quotes.ensureSeedData);
@@ -63,14 +63,13 @@ export function useQuotesPage(canView: boolean, canReview = false) {
       invoiceValue: 0,
       totalDeliveryNotes: 0,
     },
-    accountOptions: accounts ?? EMPTY_LIST,
+    organizationSuggestions: organizationSuggestions ?? EMPTY_LIST,
     productOptions: productsCatalog?.products ?? EMPTY_LIST,
     opportunityOptions: opportunities ?? EMPTY_LIST,
     importApprovedPdfQuote: (payload: ApprovedPdfQuoteImportPayload) =>
       importApprovedPdfQuoteMutation(payload),
     createQuote: (args: {
       organizationName: string;
-      sourceAccountId?: string;
       sourceDealId?: string | null;
       status?: string;
       taxRatePercent?: number;
@@ -87,7 +86,6 @@ export function useQuotesPage(canView: boolean, canReview = false) {
     }) =>
       createQuoteMutation({
         organizationName: args.organizationName,
-        sourceAccountId: args.sourceAccountId as never,
         sourceDealId: args.sourceDealId as never,
         status: args.status,
         taxRatePercent: args.taxRatePercent,
@@ -103,7 +101,6 @@ export function useQuotesPage(canView: boolean, canReview = false) {
     updateQuote: (args: {
       quoteId: string;
       organizationName: string;
-      sourceAccountId?: string;
       sourceDealId?: string | null;
       status?: string;
       taxRatePercent?: number;
@@ -121,7 +118,6 @@ export function useQuotesPage(canView: boolean, canReview = false) {
       updateQuoteMutation({
         quoteId: args.quoteId as never,
         organizationName: args.organizationName,
-        sourceAccountId: args.sourceAccountId as never,
         sourceDealId: args.sourceDealId as never,
         status: args.status,
         taxRatePercent: args.taxRatePercent,

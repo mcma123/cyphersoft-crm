@@ -20,7 +20,6 @@ export type LeftOrganizationContact = {
   fullName: string;
   email: string | null;
   organizationName: string | null;
-  accountId: string | null;
 };
 
 type LeftOrganizationInput = {
@@ -30,7 +29,7 @@ type LeftOrganizationInput = {
   updateLinkedLeads: boolean;
 };
 
-// "Contact left the organization": archive or unlink the person, optionally add their replacement at the
+// "Contact left the organization": archive the person, optionally add their replacement at the
 // same organization and move matching Leads (same email at that organization) over to the new person.
 export function ContactLeftOrganizationDialog({
   contact,
@@ -43,7 +42,6 @@ export function ContactLeftOrganizationDialog({
     input: LeftOrganizationInput,
   ) => Promise<{ archived: boolean; replacementContactId: string | null; leadsUpdated: number }>;
 }) {
-  const [archiveContact, setArchiveContact] = useState(true);
   const [addReplacement, setAddReplacement] = useState(true);
   const [updateLinkedLeads, setUpdateLinkedLeads] = useState(true);
   const [fullName, setFullName] = useState("");
@@ -51,11 +49,9 @@ export function ContactLeftOrganizationDialog({
   const [phone, setPhone] = useState("");
   const [title, setTitle] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const canUnlink = Boolean(contact?.accountId);
 
   useEffect(() => {
     if (!contact) return;
-    setArchiveContact(true);
     setAddReplacement(true);
     setUpdateLinkedLeads(Boolean(contact.email));
     setFullName("");
@@ -75,7 +71,7 @@ export function ContactLeftOrganizationDialog({
     try {
       const result = await onSubmit({
         contactId: contact.id,
-        archiveContact,
+        archiveContact: true,
         replacement: addReplacement
           ? { fullName: fullName.trim(), email: email.trim() || undefined, phone: phone.trim() || undefined, title: title.trim() || undefined }
           : undefined,
@@ -89,7 +85,7 @@ export function ContactLeftOrganizationDialog({
       toast.success("Contact change saved", { description: `${parts.join(", ")}.` });
       onClose();
     } catch (error) {
-      if (archiveContact && /belongs? to someone else/.test(readableErrorMessage(error, ""))) {
+      if (/belongs? to someone else/.test(readableErrorMessage(error, ""))) {
         showArchiveErrorToast(error, { archived: true, fallback: "The contact could not be archived." });
       } else {
         toast.error("Contact change not saved", { description: readableErrorMessage(error, "Try again.") });
@@ -114,21 +110,12 @@ export function ContactLeftOrganizationDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <label className="flex items-start gap-2 text-sm">
-            <Checkbox
-              checked={archiveContact}
-              onCheckedChange={(checked) => setArchiveContact(checked === true || !canUnlink)}
-              disabled={isSaving || !canUnlink}
-            />
-            <span>
-              Archive {contact?.fullName ?? "the contact"}
-              <span className="block text-xs text-muted-foreground">
-                {canUnlink
-                  ? "Untick to keep the contact on their account and only remove the organization link."
-                  : "This contact is only linked to the organization, so it will be archived."}
-              </span>
+          <p className="text-sm">
+            {contact?.fullName ?? "The contact"} will be archived.
+            <span className="block text-xs text-muted-foreground">
+              Contacts always belong to an organization, so the contact is archived rather than unlinked.
             </span>
-          </label>
+          </p>
 
           <label className="flex items-center gap-2 text-sm">
             <Checkbox

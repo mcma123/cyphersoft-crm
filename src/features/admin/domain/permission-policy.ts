@@ -21,7 +21,6 @@ export const adminModuleKeys = [
   "lead-intelligence",
   "dev-work",
   "tracker",
-  "accounts",
   "emails",
   "whatsapp",
   "settings",

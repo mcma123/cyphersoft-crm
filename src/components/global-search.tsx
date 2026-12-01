@@ -35,8 +35,7 @@ type GroupKey =
   | "deliveryNotes"
   | "tasks"
   | "demos"
-  | "products"
-  | "accounts";
+  | "products";
 
 // Groups the server returned for this user, in display order (others come back empty).
 const groupDetails: Array<{ key: GroupKey; label: string; icon: LucideIcon }> = [
@@ -50,7 +49,6 @@ const groupDetails: Array<{ key: GroupKey; label: string; icon: LucideIcon }> = 
   { key: "tasks", label: "Tasks", icon: ListChecks },
   { key: "demos", label: "Demos", icon: Presentation },
   { key: "products", label: "Products", icon: Package },
-  { key: "accounts", label: "Accounts", icon: Building2 },
 ];
 
 export function GlobalSearch({ enabled }: { enabled: boolean }) {

@@ -25,7 +25,8 @@ export type ContactImportPayload = {
   firstName: string;
   lastName: string;
   fullName: string;
-  accountName: string;
+  // The contact's organization; Zoho exports call this column "Account Name".
+  organizationName: string;
   email: string;
   title: string;
   department: string;
@@ -84,7 +85,9 @@ export function mapContactImportRow(row: Record<string, unknown>): ContactImport
     firstName,
     lastName,
     fullName: explicitFullName || [firstName, lastName].filter(Boolean).join(" "),
-    accountName: stringValue(rowValue(row, "Account Name", "Account", "Company")),
+    organizationName: stringValue(
+      rowValue(row, "Account Name", "Organization Name", "Organization", "Account", "Company"),
+    ),
     email: stringValue(rowValue(row, "Email")),
     title: stringValue(rowValue(row, "Title", "Job Title")),
     department: stringValue(rowValue(row, "Department")),

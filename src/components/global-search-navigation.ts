@@ -12,7 +12,6 @@ export const GLOBAL_SEARCH_TYPES = [
   "task",
   "demo",
   "product",
-  "account",
 ] as const;
 export type GlobalSearchType = (typeof GLOBAL_SEARCH_TYPES)[number];
 
@@ -47,8 +46,5 @@ export function globalSearchDestination(result: GlobalSearchResult): GlobalSearc
       return { to: "/demos", search: { demo: result.id } };
     case "product":
       return { to: "/products", search: { product: result.id } };
-    case "account":
-      // Accounts have no record deep link yet; the list opens filtered to the name.
-      return { to: "/accounts", search: { q: result.title } };
   }
 }

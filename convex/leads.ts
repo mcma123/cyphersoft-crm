@@ -2017,10 +2017,8 @@ async function convertContactToLeadRecord(
   const contact = await ctx.db.get(contactId);
   if (!contact) return { status: "skipped", reason: "not-found" };
   const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
-  const account = contact.accountId ? await ctx.db.get(contact.accountId) : null;
   const mapped = contactToLeadInput(contact, {
     organizationName: organization?.name,
-    accountName: account?.name,
     organizationRegion: organization?.region,
   });
   if (!mapped.ok) return { status: "skipped", reason: mapped.reason };

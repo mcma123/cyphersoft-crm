@@ -178,7 +178,7 @@ function initialAllocation(quote?: { salesChannel?: string | null; createdByUser
 }
 type InvoiceRow = QuotesHook["invoices"][number];
 type DeliveryNoteRow = QuotesHook["deliveryNotes"][number];
-type AccountOption = QuotesHook["accountOptions"][number];
+type OrganizationSuggestion = QuotesHook["organizationSuggestions"][number];
 type ProductOption = QuotesHook["productOptions"][number];
 type OpportunityOption = QuotesHook["opportunityOptions"][number];
 type DraftLineItem = {
@@ -247,7 +247,7 @@ export function QuotesWorkspace({
     returnQuoteConversion,
     markInvoicesPaid,
     summary: workspaceSummary,
-    accountOptions,
+    organizationSuggestions,
     productOptions,
     opportunityOptions,
     importApprovedPdfQuote,
@@ -850,7 +850,7 @@ export function QuotesWorkspace({
                     <QuoteSheet
                       key={`create-${search.opportunity ?? "unlinked"}-${search.organization ?? "blank"}`}
                       mode="create"
-                      accountOptions={accountOptions}
+                      organizationSuggestions={organizationSuggestions}
                       productOptions={productOptions}
                       opportunityOptions={opportunityOptions}
                       canSubmit={canCreate}
@@ -1424,7 +1424,7 @@ export function QuotesWorkspace({
           mode="edit"
           open={!!editingQuote}
           quote={editingQuote}
-          accountOptions={accountOptions}
+          organizationSuggestions={organizationSuggestions}
           productOptions={productOptions}
           opportunityOptions={opportunityOptions}
           canSubmit={canEdit}
@@ -2459,7 +2459,7 @@ function draftLinesFromQuote(quote?: QuoteRow | null): DraftLineItem[] {
 function QuoteSheet({
   mode,
   quote,
-  accountOptions,
+  organizationSuggestions,
   productOptions,
   opportunityOptions,
   canSubmit,
@@ -2473,14 +2473,13 @@ function QuoteSheet({
 }: {
   mode: "create" | "edit";
   quote?: QuoteRow | null;
-  accountOptions: AccountOption[];
+  organizationSuggestions: OrganizationSuggestion[];
   productOptions: ProductOption[];
   opportunityOptions: OpportunityOption[];
   canSubmit: boolean;
   canManagePricing: boolean;
   onSubmit: (payload: {
     organizationName: string;
-    sourceAccountId?: string;
     sourceDealId?: string | null;
     status?: string;
     items: { productId: string; quantity: number; unitPriceZar?: number }[];
@@ -2529,12 +2528,12 @@ function QuoteSheet({
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
 
-  const selectedAccount = useMemo(
+  const selectedOrganization = useMemo(
     () =>
-      accountOptions.find(
-        (account) => account.name.toLowerCase() === organization.trim().toLowerCase(),
+      organizationSuggestions.find(
+        (option) => option.name.toLowerCase() === organization.trim().toLowerCase(),
       ) ?? null,
-    [accountOptions, organization],
+    [organizationSuggestions, organization],
   );
 
   // A line's product, or the name/price saved on the quote when that product was deleted or
@@ -2765,7 +2764,6 @@ function QuoteSheet({
     try {
       await onSubmit({
         organizationName: organization.trim(),
-        sourceAccountId: selectedAccount?.id,
         sourceDealId: sourceDealId === "none" ? null : sourceDealId,
         status,
         items: items.map((item) => ({
@@ -2827,12 +2825,12 @@ function QuoteSheet({
             id="quote-organization"
             value={organization}
             onChange={(event) => setOrganization(event.target.value)}
-            placeholder="Type a new organization or select an account"
+            placeholder="Type a new organization or select an existing one"
             list="quote-organization-options"
           />
           <datalist id="quote-organization-options">
-            {accountOptions.map((account) => (
-              <option key={account.id} value={account.name} />
+            {organizationSuggestions.map((option) => (
+              <option key={option.id} value={option.name} />
             ))}
           </datalist>
         </div>
@@ -2888,10 +2886,10 @@ function QuoteSheet({
         ) : null}
       </div>
 
-      {selectedAccount ? (
+      {selectedOrganization ? (
         <div className="mt-3 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          Pulled from Accounts: {selectedAccount.name}
-          {selectedAccount.contactName ? ` · contact ${selectedAccount.contactName}` : ""}
+          Existing organization: {selectedOrganization.name}
+          {selectedOrganization.contactName ? ` · contact ${selectedOrganization.contactName}` : ""}
         </div>
       ) : null}
 

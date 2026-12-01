@@ -8,16 +8,14 @@ import { CONTACT_SORT_OPTIONS, DEFAULT_CONTACT_SORT } from "./contact-sort.ts";
 import { savedViewFilterKey } from "../../../../convex/savedViews.lib.ts";
 
 // Contacts saved-view configuration: exact filters, search, and the Active/Archived scope.
-export const CONTACT_VIEW_FILTER_COLUMNS = ["accountId", "organizationId", "contactRole", "ownerName", "region"] as const;
+export const CONTACT_VIEW_FILTER_COLUMNS = ["organizationId", "ownerName", "region"] as const;
 export type ContactViewFilterColumn = (typeof CONTACT_VIEW_FILTER_COLUMNS)[number];
 
 export type ContactViewConfiguration = SavedViewConfiguration;
 
 export type ContactViewCriteria = {
   search: string;
-  accountId?: string;
   organizationId?: string;
-  contactRole?: string;
   ownerName?: string;
   // The contact's province, else its organization's region (matched on the server, ignoring case).
   region?: string;
@@ -78,9 +76,7 @@ export function contactViewCriteria(configuration: ContactViewConfiguration): Co
     configuration.filters.find((filter) => filter.column === column)?.value || undefined;
   return {
     search: configuration.searchText.trim(),
-    accountId: value("accountId"),
     organizationId: value("organizationId"),
-    contactRole: value("contactRole"),
     ownerName: value("ownerName"),
     region: value("region"),
     archiveScope: configuration.options.archiveScope === "archived" ? "archived" : "active",

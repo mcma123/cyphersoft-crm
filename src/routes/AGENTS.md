@@ -23,7 +23,6 @@ This subtree contains route adapters and app-level route composition.
   - `__root.tsx`
   - `admin.tsx`
   - `admin.users.$userId.tsx`
-  - `accounts.tsx`
   - `contacts.tsx`
   - `organogram.tsx`
   - `organizations.tsx`
@@ -52,7 +51,7 @@ This subtree contains route adapters and app-level route composition.
 - `quotes.tsx` delegates lightweight workspace-section/quote and Lead-opportunity search validation to Quotes. Legacy Quotes/Items links remain valid, while invoices, delivery notes, and Sales also retain their section on refresh. Explicit `section=quotes` without a quote clears the preview for approved notifications; both hosts reuse the same shell-free workspace.
 - `organizations.tsx` and `organogram.tsx` should remain thin bindings to `src/features/organizations/ui/*-page.tsx`.
 - `contacts.tsx` remains a thin binding to `src/features/contacts/ui/contacts-page.tsx`.
-- Accounts and Contacts accept an optional `q` search parameter; Leads and Deals accept optional record-id deep links used by the app-shell global search.
+- Contacts accepts an optional `q` search parameter; Leads and Deals accept optional record-id deep links used by the app-shell global search.
 - The retired `/qualified-leads` module must remain absent from route registration, sidebar navigation, and dashboard KPI cards. Qualification remains part of the canonical `/leads` workflow and reporting.
 - The retired `/organization-contacts` module must remain absent from route registration and sidebar navigation. Its underlying records may still support internal workflows such as Demos.
 - The retired `/ai-clinic` and `/orders` modules must remain absent from route registration and sidebar navigation. Archived AI Clinic rows may remain in backend storage but must not be exposed through public module functions.

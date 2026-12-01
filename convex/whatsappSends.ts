@@ -141,7 +141,6 @@ async function resolveLead(ctx: QueryCtx | MutationCtx, lead: Doc<"crm_leads">, 
 
 async function contactCompany(ctx: QueryCtx | MutationCtx, contact: Doc<"crm_contacts">) {
   if (contact.organizationId) return (await ctx.db.get(contact.organizationId))?.name ?? "";
-  if (contact.accountId) return (await ctx.db.get(contact.accountId))?.name ?? "";
   return "";
 }
 

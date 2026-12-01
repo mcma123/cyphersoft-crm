@@ -696,73 +696,39 @@ function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-async function findAccountByName(ctx: MutationCtx, accountName: string) {
-  const matches = await ctx.db
-    .query("crm_accounts")
-    .withIndex("by_name", (queryBuilder) => queryBuilder.eq("name", accountName))
-    .take(1);
-  return matches[0] ?? null;
-}
-
-async function syncAccountMetrics(
+// Refreshes the deal metrics kept on each linked organization (deal count, open deals, total value,
+// and the latest deal contact). Deals without an organization change nothing; organizations are
+// never created here.
+async function syncOrganizationDealMetrics(
   ctx: MutationCtx,
-  accountName: string,
-  fallbackOwnerName: string,
-  fallbackContactName: string,
-  actor: { _id: Id<"users">; fullName: string },
+  organizationIds: ReadonlyArray<Id<"crm_organizations"> | null | undefined>,
 ) {
-  if (!accountName.trim()) {
-    return;
-  }
+  const uniqueIds = Array.from(
+    new Set(organizationIds.filter((id): id is Id<"crm_organizations"> => Boolean(id))),
+  );
+  for (const organizationId of uniqueIds) {
+    const organization = await ctx.db.get(organizationId);
+    if (!organization) continue;
 
-  const deals = await ctx.db
-    .query("crm_deals")
-    .withIndex("by_account", (queryBuilder) => queryBuilder.eq("account", accountName))
-    .collect();
-  const openDeals = deals.filter(
-    (deal) => deal.status !== "Closed Won" && deal.status !== "Closed Lost",
-  ).length;
-  const totalValueZar = deals.reduce((sum, deal) => sum + deal.value, 0);
-  const account = await findAccountByName(ctx, accountName);
-  const now = new Date().toISOString();
-  const latestOwner = deals[0]?.ownerName ?? fallbackOwnerName;
-  const latestContact = deals[0]?.contactName ?? fallbackContactName;
+    const deals = await ctx.db
+      .query("crm_deals")
+      .withIndex("by_organizationId", (queryBuilder) => queryBuilder.eq("organizationId", organizationId))
+      .collect();
+    const openDeals = deals.filter(
+      (deal) => deal.status !== "Closed Won" && deal.status !== "Closed Lost",
+    ).length;
+    const totalValueZar = deals.reduce((sum, deal) => sum + deal.value, 0);
+    // Index results are oldest first, so the newest deal is last.
+    const latestContact = deals[deals.length - 1]?.contactName ?? "";
 
-  if (account) {
-    await ctx.db.patch(account._id, {
+    await ctx.db.patch(organization._id, {
       dealsCount: deals.length,
       openDeals,
       totalValueZar,
-      ownerName: latestOwner || account.ownerName,
-      contactName: latestContact || account.contactName,
-      updatedAt: now,
+      contactName: latestContact || organization.contactName,
+      updatedAt: new Date().toISOString(),
     });
-    return;
   }
-
-  if (deals.length === 0) {
-    return;
-  }
-
-  await ctx.db.insert("crm_accounts", {
-    name: accountName,
-    contactName: latestContact,
-    dealsCount: deals.length,
-    openDeals,
-    touchpoints: 0,
-    lastContactAt: "",
-    totalValueZar,
-    ownerName: latestOwner || fallbackOwnerName || actor.fullName,
-    industry: "",
-    city: "",
-    website: "",
-    employeeBand: "",
-    notes: "",
-    createdAt: now,
-    updatedAt: now,
-    createdByUserId: actor._id,
-    updatedByUserId: actor._id,
-  });
 }
 
 export function mapDeal(document: {
@@ -1731,7 +1697,7 @@ export const createDeal = mutation({
     });
 
     await ctx.db.patch(lead._id, { primaryOpportunityId: id });
-    await syncAccountMetrics(ctx, account, lead.ownerName, lead.contactName ?? lead.name, viewer);
+    await syncOrganizationDealMetrics(ctx, [(await ctx.db.get(id))?.organizationId]);
     return { id };
   },
 });
@@ -1755,7 +1721,7 @@ export const importDeals = mutation({
     const existingByKey = new Map<string, Id<"crm_deals">>(
       existingDeals.map((deal) => [dealImportKey(deal), deal._id]),
     );
-    const touchedAccounts = new Map<string, { ownerName: string; contactName: string }>();
+    const touchedDealIds = new Set<Id<"crm_deals">>();
     let created = 0;
     let updated = 0;
 
@@ -1773,6 +1739,7 @@ export const importDeals = mutation({
             updatedByUserId: viewer._id,
           });
           updated += 1;
+          touchedDealIds.add(existingId);
         } else {
           const id = await ctx.db.insert("crm_deals", {
             ...deal,
@@ -1782,22 +1749,17 @@ export const importDeals = mutation({
             updatedByUserId: viewer._id,
           });
           existingByKey.set(key, id);
+          touchedDealIds.add(id);
           created += 1;
         }
-
-        touchedAccounts.set(deal.account, {
-          ownerName: deal.ownerName,
-          contactName: deal.contactName,
-        });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Invalid deal data.";
         throw new ConvexError(`Row ${(args.rowOffset ?? 0) + index + 2}: ${message}`);
       }
     }
 
-    for (const [account, details] of touchedAccounts) {
-      await syncAccountMetrics(ctx, account, details.ownerName, details.contactName, viewer);
-    }
+    const touchedDeals = await Promise.all(Array.from(touchedDealIds, (dealId) => ctx.db.get(dealId)));
+    await syncOrganizationDealMetrics(ctx, touchedDeals.map((deal) => deal?.organizationId));
 
     return { created, updated, total: created + updated };
   },
@@ -1881,16 +1843,10 @@ export const updateDeal = mutation({
       updatedByUserId: viewer._id,
     });
 
-    await syncAccountMetrics(
-      ctx,
-      existing.account,
-      existing.ownerName,
-      existing.contactName,
-      viewer,
-    );
-    if (existing.account !== account) {
-      await syncAccountMetrics(ctx, account, ownerName, contactName, viewer);
-    }
+    await syncOrganizationDealMetrics(ctx, [
+      existing.organizationId,
+      (await ctx.db.get(args.dealId))?.organizationId,
+    ]);
 
     await syncQuoteOpportunity(ctx, args.dealId, viewer._id);
     const activityTime = new Date().toISOString();
@@ -1931,13 +1887,7 @@ export const updateDealStage = mutation({
       updatedByUserId: viewer._id,
     });
 
-    await syncAccountMetrics(
-      ctx,
-      existing.account,
-      existing.ownerName,
-      existing.contactName,
-      viewer,
-    );
+    await syncOrganizationDealMetrics(ctx, [existing.organizationId]);
 
     await recordDealActivity(ctx, args.dealId, new Date().toISOString());
     return { id: args.dealId };
@@ -1965,7 +1915,7 @@ export const bulkUpdateDealClassification = mutation({
     if (args.probability === CLOSED_WON_PROBABILITY) throw new ConvexError(MANUAL_CLOSED_WON_ERROR);
     const stage = stageForProbability(args.probability);
     const now = new Date().toISOString();
-    const touchedAccounts = new Map<string, { ownerName: string; contactName: string }>();
+    const touchedOrganizationIds: Array<Id<"crm_organizations"> | undefined> = [];
     let changed = 0;
     let unchanged = 0;
     let skipped = 0;
@@ -2017,17 +1967,12 @@ export const bulkUpdateDealClassification = mutation({
         data: { before: existing.probability, after: args.probability, reason: "deal-bulk-classification" },
         metadata: { source: "deal-bulk-classification" },
       });
-      touchedAccounts.set(existing.account, {
-        ownerName: existing.ownerName,
-        contactName: existing.contactName,
-      });
+      touchedOrganizationIds.push(existing.organizationId);
       await recordDealActivity(ctx, dealId, now);
       changed += 1;
     }
 
-    for (const [account, details] of touchedAccounts) {
-      await syncAccountMetrics(ctx, account, details.ownerName, details.contactName, viewer);
-    }
+    await syncOrganizationDealMetrics(ctx, touchedOrganizationIds);
 
     return { changed, unchanged, skipped };
   },
@@ -2062,13 +2007,7 @@ export const updateDealStatus = mutation({
       updatedByUserId: viewer._id,
     });
 
-    await syncAccountMetrics(
-      ctx,
-      existing.account,
-      existing.ownerName,
-      existing.contactName,
-      viewer,
-    );
+    await syncOrganizationDealMetrics(ctx, [existing.organizationId]);
     await recordDealActivity(ctx, args.dealId, new Date().toISOString());
     // A reopened deal with an approved quote goes straight back to 50%.
     if (status !== "Closed Lost" && status !== "Closed Won") {
@@ -2122,7 +2061,7 @@ async function removeDealRecord(
     }
   }
 
-  await syncAccountMetrics(ctx, existing.account, existing.ownerName, existing.contactName, actor);
+  await syncOrganizationDealMetrics(ctx, [existing.organizationId]);
   await appendAdminAuditEvent(ctx, {
     occurredAt: new Date().toISOString(),
     actorUserId: actor._id,
@@ -2246,7 +2185,7 @@ async function applyDealFieldUpdate(
         updatedAt: now,
         updatedByUserId: viewer._id,
       });
-      await syncAccountMetrics(ctx, deal.account, deal.ownerName, deal.contactName, viewer);
+      await syncOrganizationDealMetrics(ctx, [deal.organizationId]);
       await recordDealActivity(ctx, deal._id, now);
       if (status !== "Closed Lost" && status !== "Closed Won") {
         await reclassifyDealOpportunity(ctx, deal._id, viewer, "deal-reopened");
@@ -2505,13 +2444,7 @@ export const convertLeadToDeal = mutation({
       metadata: { source: "qualified-leads" },
     });
 
-    await syncAccountMetrics(
-      ctx,
-      lead.company,
-      lead.ownerName || viewer.fullName,
-      lead.name,
-      viewer,
-    );
+    await syncOrganizationDealMetrics(ctx, [(await ctx.db.get(dealId))?.organizationId]);
     return { id: dealId, alreadyConverted: false };
   },
 });

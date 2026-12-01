@@ -962,7 +962,7 @@ export function OrganizationsPage() {
           busy={isDeletingOrganizations}
           busyLabel="Deleting..."
           title={`Delete ${selectedOrganizationIds.size} selected organizations?`}
-          description="This removes the selected organization records, their organization-only contacts, demos, and decision-process records. Sales records linked to those organizations will be kept and unlinked."
+          description="This removes the selected organization records, their contacts, demos, and decision-process records. Sales records linked to those organizations will be kept and unlinked."
           confirmLabel="Delete organizations"
           onConfirm={async () => {
             setIsDeletingOrganizations(true);

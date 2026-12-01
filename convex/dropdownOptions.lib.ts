@@ -6,8 +6,8 @@ export const DROPDOWN_FIELDS = [
   "tag",
   "leadSource",
   "lossReason",
-  "accountIndustry",
-  "accountEmployeeBand",
+  "organizationIndustry",
+  "organizationEmployeeBand",
   "productCategory",
   "productInterested",
 ] as const;
@@ -76,18 +76,18 @@ export const DROPDOWN_FIELD_DEFS: Record<DropdownField, DropdownFieldDef> = {
     ],
     locked: [],
   },
-  accountIndustry: {
-    key: "accountIndustry",
+  organizationIndustry: {
+    key: "organizationIndustry",
     label: "Industry",
-    modules: "Accounts",
-    description: "The account's industry.",
+    modules: "Organizations",
+    description: "The organization's industry.",
     defaults: ["Banking", "Insurance", "Retail", "Telecom", "E-commerce", "Education", "Healthcare", "Other"],
     locked: [],
   },
-  accountEmployeeBand: {
-    key: "accountEmployeeBand",
+  organizationEmployeeBand: {
+    key: "organizationEmployeeBand",
     label: "Company size",
-    modules: "Accounts",
+    modules: "Organizations",
     description: "Number of employees.",
     defaults: ["1-50", "50-200", "200-1k", "1k-5k", "5k-10k", "10k+", "50k+"],
     locked: [],

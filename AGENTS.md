@@ -117,7 +117,6 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:deal-archive`
   - `npm run test:organization-archive`
   - `npm run test:task-archive`
-  - `npm run test:account-archive`
   - `npm run test:owner-selection`
   - `npm run test:saved-views`
   - `npm run test:bulk-update`
@@ -130,7 +129,6 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:task-views`
   - `npm run test:organization-views`
   - `npm run test:contact-views`
-  - `npm run test:account-views`
   - `npm run test:demo-views`
   - `npm run test:demo-details`
   - `npm run test:demo-booking`
@@ -149,7 +147,6 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:organization-reassignment`
   - `npm run test:lead-reassignment`
   - `npm run test:lead-opportunity`
-  - `npm run test:account-organization-migration`
   - `npm run test:crm-record-merge`
   - `npm run test:list-sort`
   - `npm run test:added-period`

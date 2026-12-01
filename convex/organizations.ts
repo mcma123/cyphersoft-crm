@@ -1246,7 +1246,6 @@ export const ensureSeedData = mutation({
       const ownerUserId = await resolveOwnerUserIdByName(ctx, ownerName);
       const contactId = await ctx.db.insert("crm_contacts", {
         fullName: contact.name,
-        contactRole: "Organization stakeholder",
         title: "",
         position: requireEnumValue(contact.position, contactPositions, "Contact position"),
         department: contact.department,
@@ -2055,7 +2054,6 @@ export const deleteOrganizations = mutation({
 
     let deleted = 0;
     let deletedContacts = 0;
-    let preservedContacts = 0;
     let deletedDemos = 0;
 
     for (const organizationId of organizationIds) {
@@ -2130,21 +2128,8 @@ export const deleteOrganizations = mutation({
       for (const process of decisionProcesses) await ctx.db.delete(process._id);
 
       for (const contact of contacts) {
-        if (contact.accountId) {
-          await ctx.db.patch(contact._id, {
-            organizationId: undefined,
-            contactRole: "Account stakeholder",
-            decisionRole: undefined,
-            influenceLevel: undefined,
-            isPrimaryForOrganization: false,
-            updatedAt: new Date().toISOString(),
-            updatedByUserId: actor._id,
-          });
-          preservedContacts += 1;
-        } else {
-          await ctx.db.delete(contact._id);
-          deletedContacts += 1;
-        }
+        await ctx.db.delete(contact._id);
+        deletedContacts += 1;
       }
 
       for (const record of [...leads, ...deals, ...quotes, ...invoices]) {
@@ -2167,8 +2152,7 @@ export const deleteOrganizations = mutation({
         organizationId,
         detail: `Deleted organization ${organization.name}.`,
         data: {
-          deletedContacts: contacts.filter((contact) => !contact.accountId).length,
-          preservedSharedContacts: contacts.filter((contact) => contact.accountId).length,
+          deletedContacts: contacts.length,
           deletedDemos: demos.length,
           unlinkedSalesRecords: leads.length + deals.length + quotes.length + invoices.length,
           retainedTasks: tasks.length,
@@ -2179,6 +2163,6 @@ export const deleteOrganizations = mutation({
       deleted += 1;
     }
 
-    return { deleted, deletedContacts, preservedContacts, deletedDemos };
+    return { deleted, deletedContacts, deletedDemos };
   },
 });

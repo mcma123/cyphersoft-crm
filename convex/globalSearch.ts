@@ -3,7 +3,6 @@ import { isRecordArchived } from "./recordArchive.lib";
 import { ConvexError, v } from "convex/values";
 
 import { query } from "./_generated/server";
-import { canViewAccounts } from "./accountAccess";
 import { canViewDeals } from "./dealAccess.lib";
 import { isDealPipelineVisible } from "./dealVisibility.lib";
 import { rankSearchRecords } from "./globalSearch.lib";
@@ -24,7 +23,6 @@ import { canAccessOrganizationManagementModule } from "./organizationManagementA
 // ranked by globalSearch.lib.ts.
 
 const EMPTY_RESULTS = {
-  accounts: [],
   contacts: [],
   leads: [],
   deals: [],
@@ -61,7 +59,6 @@ export const search = query({
 
     const profileKey = viewer.profileKey;
     const can = {
-      accounts: canViewAccounts(profileKey),
       contacts: canAccessOrganizationManagementModule(profileKey, "contacts", "view"),
       leads: canViewLeads(profileKey),
       deals: canViewDeals(profileKey),
@@ -72,9 +69,8 @@ export const search = query({
       products: canViewProductCatalog(profileKey),
     };
     const needOrganizations = can.organizations || can.contacts || can.demos;
-    const [accounts, contacts, organizations, leads, deals, quotes, invoices, deliveryNotes, tasks, demos, products] =
+    const [contacts, organizations, leads, deals, quotes, invoices, deliveryNotes, tasks, demos, products] =
       await Promise.all([
-        can.accounts || can.contacts ? ctx.db.query("crm_accounts").collect() : [],
         can.contacts || can.demos ? ctx.db.query("crm_contacts").collect() : [],
         needOrganizations ? ctx.db.query("crm_organizations").collect() : [],
         can.leads ? ctx.db.query("crm_leads").collect() : [],
@@ -87,7 +83,6 @@ export const search = query({
         can.products ? ctx.db.query("crm_products").collect() : [],
       ]);
 
-    const accountNames = new Map(accounts.map((account) => [String(account._id), account.name]));
     const organizationNames = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
     const contactNames = new Map(contacts.map((contact) => [String(contact._id), contact.fullName]));
 
@@ -98,14 +93,13 @@ export const search = query({
     const contactResults = can.contacts
       ? rankSearchRecords(
           contacts.filter((contact) => !isRecordArchived(contact)).map((contact) => {
-            const accountName = contact.accountId ? (accountNames.get(String(contact.accountId)) ?? "") : "";
             const organizationName = contact.organizationId ? (organizationNames.get(String(contact.organizationId)) ?? "") : "";
             return {
               value: {
                 id: contact._id,
                 type: "contact" as const,
                 title: contact.fullName,
-                subtitle: join([contact.email, contact.phone || contact.mobile, accountName || organizationName]),
+                subtitle: join([contact.email, contact.phone || contact.mobile, organizationName]),
               },
               primary: contact.fullName,
               fields: [
@@ -116,7 +110,6 @@ export const search = query({
                 contact.whatsapp,
                 contact.title,
                 contact.position,
-                accountName,
                 organizationName,
                 contact.ownerName,
               ],
@@ -199,23 +192,6 @@ export const search = query({
     const linkedNote = (label: string | undefined) => (label ? `Linked to ${label}` : "");
 
     return {
-      accounts: can.accounts
-        ? rankSearchRecords(
-            accounts.filter((account) => !isRecordArchived(account)).map((account) => ({
-              value: {
-                id: account._id,
-                type: "account" as const,
-                title: account.name,
-                subtitle: join([account.contactName, account.city, account.ownerName]),
-              },
-              primary: account.name,
-              fields: [account.name, account.contactName, account.city, account.website, account.ownerName, account.industry],
-              updatedAt: account.updatedAt,
-            })),
-            search,
-            PER_GROUP,
-          )
-        : [],
       contacts: contactResults,
       leads: leadResults,
       deals: rankSearchRecords(

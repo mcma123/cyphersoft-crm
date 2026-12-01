@@ -2,7 +2,6 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { canViewAccounts } from "./accountAccess";
 import {
   normalizeSavedViewName,
   validateSavedViewConfiguration,
@@ -10,14 +9,13 @@ import {
 } from "./savedViews.lib";
 import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 
-// Private, per-user saved list views shared by Tasks, Organizations, Contacts, Accounts, and Demos.
+// Private, per-user saved list views shared by Tasks, Organizations, Contacts, and Demos.
 // Same contract as leadViews: private, auto-saved configuration, close/reopen tabs, delete view only.
 
 const moduleValidator = v.union(
   v.literal("tasks"),
   v.literal("organizations"),
   v.literal("contacts"),
-  v.literal("accounts"),
   v.literal("demos"),
 );
 
@@ -31,9 +29,7 @@ const configurationValidator = {
 };
 
 export function canViewSavedViewModule(profileKey: string, module: SavedViewModule) {
-  return module === "accounts"
-    ? canViewAccounts(profileKey)
-    : canAccessOrganizationManagementModule(profileKey, module, "view");
+  return canAccessOrganizationManagementModule(profileKey, module, "view");
 }
 
 export async function requireSavedViewViewer(ctx: QueryCtx | MutationCtx, module: SavedViewModule) {

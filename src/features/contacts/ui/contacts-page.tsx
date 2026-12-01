@@ -29,7 +29,6 @@ import {
   CONTACT_BULK_DECISION_ROLES,
   CONTACT_BULK_INFLUENCE_LEVELS,
   CONTACT_BULK_RELATIONSHIP_STRENGTHS,
-  CONTACT_BULK_ROLES,
   CONTACT_BULK_UPDATE_LABELS,
 } from "../../../../convex/contactBulkUpdate.lib";
 import type { BulkFieldUpdate } from "../../../../convex/bulkUpdate.lib";
@@ -88,7 +87,6 @@ const contactMergeFields: readonly MergeField[] = [
   { field: "fullName", label: "Full name" },
   { field: "firstName", label: "First name" },
   { field: "lastName", label: "Last name" },
-  { field: "contactRole", label: "Contact role" },
   { field: "title", label: "Job title" },
   { field: "position", label: "Position" },
   { field: "department", label: "Department" },
@@ -107,7 +105,6 @@ const contactMergeFields: readonly MergeField[] = [
   { field: "preferredCommunicationMethod", label: "Preferred communication" },
   { field: "relationshipStrength", label: "Relationship strength" },
   { field: "organizationId", label: "Linked organization" },
-  { field: "accountId", label: "Linked account" },
   { field: "ownerName", label: "Owner" },
   { field: "decisionRole", label: "Decision role" },
   { field: "influenceLevel", label: "Influence level" },
@@ -126,14 +123,10 @@ function getInitials(value: string) {
 }
 
 function linkedLabel(contact: ReturnType<typeof useContactsPage>["contacts"][number]) {
-  if (contact.accountName && contact.organizationName) {
-    return `${contact.accountName} / ${contact.organizationName}`;
-  }
-
-  return contact.accountName ?? contact.organizationName ?? "-";
+  return contact.organizationName ?? "-";
 }
 
-// Keeps the contact's current organization/account selectable even if it is not in the option list.
+// Keeps the contact's current organization selectable even if it is not in the option list.
 function withCurrentOption(
   options: Array<{ id: string; name: string }>,
   id: string | null,
@@ -208,18 +201,11 @@ export function ContactsPage() {
     ],
   });
   const bulkUpdateFields: BulkUpdateFieldDef[] = [
-    { key: "role", label: "Contact role", type: "select", options: CONTACT_BULK_ROLES.map((role) => ({ value: role, label: role })) },
     {
       key: "organization",
       label: "Organization",
       type: "select",
-      options: [{ value: NO_LINK, label: "No organization (remove link)" }, ...linkOptions.organizations.map((organization) => ({ value: organization.id, label: organization.name }))],
-    },
-    {
-      key: "account",
-      label: "Account",
-      type: "select",
-      options: [{ value: NO_LINK, label: "No account (remove link)" }, ...linkOptions.accounts.map((account) => ({ value: account.id, label: account.name }))],
+      options: linkOptions.organizations.map((organization) => ({ value: organization.id, label: organization.name })),
     },
     { key: "owner", label: "Owner", type: "select", options: ownerSelectOptions(bulkOwners) },
     {
@@ -386,7 +372,7 @@ export function ContactsPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">Contacts</h1>
               <p className="text-sm text-muted-foreground">
-                Shared CRM contacts linked to organizations, accounts, or both.
+                Shared CRM contacts linked to organizations.
               </p>
             </div>
           </div>
@@ -507,19 +493,13 @@ export function ContactsPage() {
             {page.canCreate ? (
               <EntityFormDialog
                 title="New contact"
-                description="Add a person inside one of your accounts or organizations."
+                description="Add a person inside one of your organizations."
                 triggerLabel="New contact"
                 successDescription="Saved to the contacts backend."
                 onSubmit={page.handleCreateContact}
                 initialValues={{ ownerUserId: owners.find((owner) => owner.isCurrentUser)?.id ?? "" }}
                 fields={[
                   { name: "fullName", label: "Full name", required: true },
-                  {
-                    name: "contactRole",
-                    label: "Contact role",
-                    type: "select",
-                    options: page.filters.contactRoles,
-                  },
                   { name: "title", label: "Job title", placeholder: "e.g. Head of Procurement" },
                   {
                     name: "position",
@@ -529,15 +509,6 @@ export function ContactsPage() {
                     required: true,
                   },
                   {
-                    name: "accountId",
-                    label: "Account",
-                    type: "select",
-                    options: page.filters.accounts.map((account) => ({
-                      label: account.name,
-                      value: account.id,
-                    })),
-                  },
-                  {
                     name: "organizationId",
                     label: "Organization",
                     type: "select",
@@ -545,6 +516,7 @@ export function ContactsPage() {
                       label: organization.name,
                       value: organization.id,
                     })),
+                    required: true,
                   },
                   { name: "email", label: "Email", type: "email" },
                   { name: "phone", label: "Phone", type: "tel" },
@@ -589,19 +561,6 @@ export function ContactsPage() {
             onChange={(event) => handleSearchChange(event.target.value)}
             className="h-9 w-60"
           />
-          <Select value={page.accountFilter} onValueChange={page.setAccountFilter}>
-            <SelectTrigger className="h-9 w-56">
-              <SelectValue placeholder="Account" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All accounts</SelectItem>
-              {page.filters.accounts.map((account) => (
-                <SelectItem key={account.id} value={account.id}>
-                  {account.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={page.organizationFilter} onValueChange={page.setOrganizationFilter}>
             <SelectTrigger className="h-9 w-56">
               <SelectValue placeholder="Organization" />
@@ -611,19 +570,6 @@ export function ContactsPage() {
               {page.filters.organizations.map((organization) => (
                 <SelectItem key={organization.id} value={organization.id}>
                   {organization.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={page.contactRoleFilter} onValueChange={page.setContactRoleFilter}>
-            <SelectTrigger className="h-9 w-48">
-              <SelectValue placeholder="Contact role" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All roles</SelectItem>
-              {page.filters.contactRoles.map((role) => (
-                <SelectItem key={role} value={role}>
-                  {role}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -730,7 +676,6 @@ export function ContactsPage() {
                             </Badge>
                           ) : null}
                         </div>
-                        <div className="text-xs text-muted-foreground">{contact.contactRole}</div>
                       </div>
                     </div>
                   </TableCell>
@@ -767,7 +712,6 @@ export function ContactsPage() {
                             fullName: contact.fullName,
                             email: contact.email,
                             organizationName: contact.organizationName,
-                            accountId: contact.accountId,
                           })
                         }
                       >
@@ -880,7 +824,7 @@ export function ContactsPage() {
             if (!open) setConvertContact(null);
           }}
           title={`Convert ${convertContact?.fullName ?? "this contact"} to a lead?`}
-          description="A New lead (source: Existing Contact) is created with this contact's name, email, phone, title, and organization or account, owned by the contact's owner. If the contact already has an open lead, no new lead is created. The contact itself is not changed."
+          description="A New lead (source: Existing Contact) is created with this contact's name, email, phone, title, and organization, owned by the contact's owner. If the contact already has an open lead, no new lead is created. The contact itself is not changed."
           confirmLabel="Convert to lead"
           busyLabel="Converting..."
           busy={isConverting}
@@ -913,13 +857,12 @@ export function ContactsPage() {
             ownerOptions={ownerSelectOptions(drawerOwners, openContact.ownerName)}
             ownerValue={ownerSelectValue(drawerOwners, openContact.ownerUserId, openContact.ownerName)}
             organizationOptions={withCurrentOption(drawerLinkOptions.organizations, openContact.organizationId, openContact.organizationName)}
-            accountOptions={withCurrentOption(drawerLinkOptions.accounts, openContact.accountId, openContact.accountName)}
             meetingAction={
               can("calendar", "edit") ? (
                 <RecordMeetingAction
                   recordKind="contact"
                   recordId={openContact.id}
-                  company={openContact.organizationName ?? openContact.accountName ?? openContact.fullName}
+                  company={openContact.organizationName ?? openContact.fullName}
                   firstName={openContact.fullName}
                   lastName=""
                   email={openContact.email ?? ""}
@@ -932,7 +875,7 @@ export function ContactsPage() {
                   lead={{
                     id: openContact.id,
                     name: openContact.fullName,
-                    company: openContact.organizationName ?? openContact.accountName ?? "",
+                    company: openContact.organizationName ?? "",
                     contactName: openContact.fullName,
                     linkedEntityType: "contact",
                   }}
@@ -954,7 +897,6 @@ export function ContactsPage() {
                 fullName: openContact.fullName,
                 email: openContact.email,
                 organizationName: openContact.organizationName,
-                accountId: openContact.accountId,
               })
             }
           />

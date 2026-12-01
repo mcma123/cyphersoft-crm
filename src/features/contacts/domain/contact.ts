@@ -1,9 +1,3 @@
-export const CONTACT_ROLES = [
-  "Organization stakeholder",
-  "Account stakeholder",
-  "Shared stakeholder",
-] as const;
-
 export const CONTACT_POSITIONS = [
   "CEO/Managing Director",
   "Owner/Director",
@@ -39,7 +33,6 @@ export const PREFERRED_COMMUNICATION_METHODS = [
 
 export const RELATIONSHIP_STRENGTHS = ["Cold", "Warm", "Strong", "Champion"] as const;
 
-export type ContactRole = (typeof CONTACT_ROLES)[number];
 export type ContactPosition = (typeof CONTACT_POSITIONS)[number];
 export type DecisionRole = (typeof DECISION_ROLES)[number];
 export type InfluenceLevel = (typeof INFLUENCE_LEVELS)[number];
@@ -51,7 +44,6 @@ export type Contact = {
   firstName: string | null;
   lastName: string | null;
   fullName: string;
-  contactRole: ContactRole;
   title: string | null;
   position: ContactPosition | string;
   department: string | null;
@@ -70,7 +62,6 @@ export type Contact = {
   preferredCommunicationMethod: PreferredCommunicationMethod | null;
   relationshipStrength: RelationshipStrength | null;
   organizationId: string | null;
-  accountId: string | null;
   ownerUserId: string | null;
   ownerName: string;
   decisionRole: DecisionRole | null;
@@ -81,7 +72,6 @@ export type Contact = {
 
 export type UpsertContactCommand = {
   fullName: string;
-  contactRole?: string;
   title?: string;
   position?: string;
   department?: string;
@@ -91,7 +81,6 @@ export type UpsertContactCommand = {
   preferredCommunicationMethod?: string;
   relationshipStrength?: string;
   organizationId?: string;
-  accountId?: string;
   ownerName?: string;
   decisionRole?: string;
   influenceLevel?: string;
@@ -99,18 +88,10 @@ export type UpsertContactCommand = {
   notes?: string;
 };
 
-export function isContactRole(value: string): value is ContactRole {
-  return CONTACT_ROLES.includes(value as ContactRole);
-}
-
 export function isDecisionRole(value: string): value is DecisionRole {
   return DECISION_ROLES.includes(value as DecisionRole);
 }
 
 export function isInfluenceLevel(value: string): value is InfluenceLevel {
   return INFLUENCE_LEVELS.includes(value as InfluenceLevel);
-}
-
-export function normalizeContactRole(value?: string): ContactRole {
-  return value && isContactRole(value) ? value : "Organization stakeholder";
 }

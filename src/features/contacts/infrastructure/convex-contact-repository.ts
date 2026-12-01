@@ -16,10 +16,6 @@ function optionalOrganizationId(value: string | null) {
   return value ? (value as Id<"crm_organizations">) : undefined;
 }
 
-function optionalAccountId(value: string | null) {
-  return value ? (value as Id<"crm_accounts">) : undefined;
-}
-
 function optionalUserId(value: string | null) {
   return value ? (value as Id<"users">) : undefined;
 }
@@ -38,7 +34,6 @@ export class ConvexContactRepository implements ContactRepository {
 
     const documents = await this.database.query("crm_contacts").collect();
     return documents
-      .filter((document) => (filters.accountId ? document.accountId === optionalAccountId(filters.accountId) : true))
       .filter((document) => (filters.email ? document.email === filters.email : true))
       .filter((document) => (filters.ownerName ? document.ownerName === filters.ownerName : true))
       .map(mapContactDoc);
@@ -61,7 +56,6 @@ export class ConvexContactRepository implements ContactRepository {
     const database = requireOrganizationManagementWritableDatabase(this.database);
     const id = await database.insert("crm_contacts", {
       fullName: record.fullName,
-      contactRole: record.contactRole as ContactDoc["contactRole"],
       title: record.title ?? "",
       position: record.position as ContactDoc["position"],
       department: record.department ?? "",
@@ -72,7 +66,6 @@ export class ConvexContactRepository implements ContactRepository {
         (record.preferredCommunicationMethod ?? "") as ContactDoc["preferredCommunicationMethod"],
       relationshipStrength: (record.relationshipStrength ?? "") as ContactDoc["relationshipStrength"],
       organizationId: optionalOrganizationId(record.organizationId),
-      accountId: optionalAccountId(record.accountId),
       ownerUserId: optionalUserId(record.ownerUserId),
       ownerName: record.ownerName,
       decisionRole: (record.decisionRole ?? "") as ContactDoc["decisionRole"],
@@ -99,7 +92,6 @@ export class ConvexContactRepository implements ContactRepository {
     }
     await database.patch(toContactId(contactId), {
       fullName: record.fullName,
-      contactRole: record.contactRole as ContactDoc["contactRole"],
       title: record.title ?? "",
       position: record.position as ContactDoc["position"],
       department: record.department ?? "",
@@ -110,7 +102,6 @@ export class ConvexContactRepository implements ContactRepository {
         (record.preferredCommunicationMethod ?? "") as ContactDoc["preferredCommunicationMethod"],
       relationshipStrength: (record.relationshipStrength ?? "") as ContactDoc["relationshipStrength"],
       organizationId: optionalOrganizationId(record.organizationId),
-      accountId: optionalAccountId(record.accountId),
       ownerUserId: optionalUserId(record.ownerUserId),
       ownerName: record.ownerName,
       decisionRole: (record.decisionRole ?? "") as ContactDoc["decisionRole"],

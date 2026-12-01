@@ -36,7 +36,6 @@ export const TASK_PRIORITIES = ["Low", "Medium", "High", "Urgent"] as const;
 
 export const TASK_LINKED_ENTITY_TYPES = [
   "organization",
-  "account",
   "contact",
   "lead",
   "deal",

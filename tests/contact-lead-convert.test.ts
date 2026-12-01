@@ -37,7 +37,7 @@ test("names use stored first/last, else split the full name", () => {
 });
 
 test("maps a contact to lead fields with organization, region, and fixed defaults", () => {
-  const result = contactToLeadInput(contact, { organizationName: "Sunrise Primary", accountName: "Acme", organizationRegion: "Gauteng" });
+  const result = contactToLeadInput(contact, { organizationName: "Sunrise Primary", organizationRegion: "Gauteng" });
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.input, {
@@ -57,12 +57,12 @@ test("maps a contact to lead fields with organization, region, and fixed default
   });
 });
 
-test("company falls back organization → account → contact name; region prefers mailing province", () => {
-  const withAccount = contactToLeadInput({ ...contact, mailingStateProvince: "KZN" }, { accountName: "Acme", organizationRegion: "Gauteng" });
-  assert.ok(withAccount.ok);
-  if (withAccount.ok) {
-    assert.equal(withAccount.input.company, "Acme");
-    assert.equal(withAccount.input.state, "KZN");
+test("company falls back organization → contact name; region prefers mailing province", () => {
+  const withOrganization = contactToLeadInput({ ...contact, mailingStateProvince: "KZN" }, { organizationName: "Acme", organizationRegion: "Gauteng" });
+  assert.ok(withOrganization.ok);
+  if (withOrganization.ok) {
+    assert.equal(withOrganization.input.company, "Acme");
+    assert.equal(withOrganization.input.state, "KZN");
   }
   const alone = contactToLeadInput(contact);
   assert.ok(alone.ok);

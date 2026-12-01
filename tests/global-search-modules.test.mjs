@@ -31,7 +31,6 @@ function fixture(userId) {
       { _id: "manager", fullName: "Manager", profileKey: "sales_manager", status: "active" },
       { _id: "stock", fullName: "Stock", profileKey: "product_stock_manager", status: "active" },
     ],
-    crm_accounts: [],
     crm_contacts: [],
     crm_organizations: [
       { _id: "organization-1", name: "Rosebank High", status: "Prospect", updatedAt: now },

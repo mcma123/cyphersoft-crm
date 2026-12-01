@@ -464,7 +464,6 @@ function mapQuote(document: {
   quoteNumber?: string;
   legacyQuoteNumber?: string;
   organizationName: string;
-  sourceAccountId?: Id<"crm_accounts">;
   sourceDealId?: Id<"crm_deals">;
   convertedInvoiceId?: Id<"crm_invoices">;
   status: QuoteStatus;
@@ -498,7 +497,6 @@ function mapQuote(document: {
     archivedByUserId: document.archivedByUserId ?? null,
     legacyQuoteNumber: document.legacyQuoteNumber ?? null,
     organization: document.organizationName,
-    sourceAccountId: document.sourceAccountId ?? null,
     sourceDealId: document.sourceDealId ?? null,
     hasInvoice: Boolean(document.convertedInvoiceId),
     convertedInvoiceId: document.convertedInvoiceId ?? null,
@@ -538,7 +536,6 @@ function mapInvoice(document: {
   _id: Id<"crm_invoices">;
   invoiceNumber: string;
   organizationName: string;
-  sourceAccountId?: Id<"crm_accounts">;
   sourceQuoteId?: Id<"crm_quotes">;
   deliveryNoteId?: Id<"crm_delivery_notes">;
   status: InvoiceStatus;
@@ -575,7 +572,6 @@ function mapInvoice(document: {
         ? 0
         : Math.max(0, roundCents(pricing.grandTotalZar - (document.amountPaidZar ?? 0))),
     organization: document.organizationName,
-    sourceAccountId: document.sourceAccountId ?? null,
     sourceQuoteId: document.sourceQuoteId ?? null,
     deliveryNoteId: document.deliveryNoteId ?? null,
     date: document.invoiceDate,
@@ -725,16 +721,15 @@ async function getQuoteSenderSettingsForUser(
   };
 }
 
-/** Bill To uses the same live Lead Street Address as Ship To, falling back to organization/account details. */
+/** Bill To uses the same live Lead Street Address as Ship To, falling back to organization details. */
 function billToAddressLines(
   shipTo: { addressLines: string[] } | undefined,
-  organization: { location?: string; region?: string } | null,
-  account: { city?: string } | null,
+  organization: { location?: string; region?: string; city?: string } | null,
 ) {
   if (shipTo?.addressLines.length) return shipTo.addressLines;
   return Array.from(
     new Set(
-      [organization?.location, organization?.region, account?.city]
+      [organization?.location, organization?.region, organization?.city]
         .map((value) => value?.trim())
         .filter((value): value is string => Boolean(value)),
     ),
@@ -747,9 +742,8 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
     throw new ConvexError("Quote not found.");
   }
 
-  const [items, account, organization, settings, senderUser, shipTo] = await Promise.all([
+  const [items, organization, settings, senderUser, shipTo] = await Promise.all([
     getQuoteItems(ctx, quoteId),
-    quote.sourceAccountId ? ctx.db.get(quote.sourceAccountId) : Promise.resolve(null),
     quote.organizationId ? ctx.db.get(quote.organizationId) : Promise.resolve(null),
     getDocumentSettings(ctx),
     ctx.db.get(quote.createdByUserId),
@@ -775,10 +769,10 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
     website: settings.workspace.website,
     billTo: {
       name: quote.organizationName,
-      contactName: account?.contactName ?? null,
-      website: account?.website ?? null,
-      city: account?.city ?? null,
-      addressLines: billToAddressLines(shipTo, organization, account),
+      contactName: organization?.contactName || null,
+      website: organization?.website || null,
+      city: organization?.city || null,
+      addressLines: billToAddressLines(shipTo, organization),
     },
     shipTo,
     from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
@@ -826,9 +820,8 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
     throw new ConvexError("Invoice not found.");
   }
 
-  const [items, account, settings, sourceQuote] = await Promise.all([
+  const [items, settings, sourceQuote] = await Promise.all([
     getInvoiceItems(ctx, invoiceId),
-    invoice.sourceAccountId ? ctx.db.get(invoice.sourceAccountId) : Promise.resolve(null),
     getDocumentSettings(ctx),
     invoice.sourceQuoteId ? ctx.db.get(invoice.sourceQuoteId) : Promise.resolve(null),
   ]);
@@ -862,10 +855,10 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
     website: settings.workspace.website,
     billTo: {
       name: invoice.organizationName,
-      contactName: account?.contactName ?? null,
-      website: account?.website ?? null,
-      city: account?.city ?? null,
-      addressLines: billToAddressLines(shipTo, organization, account),
+      contactName: organization?.contactName || null,
+      website: organization?.website || null,
+      city: organization?.city || null,
+      addressLines: billToAddressLines(shipTo, organization),
     },
     shipTo,
     from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
@@ -920,10 +913,9 @@ async function buildDeliveryNoteDocumentPreview(
     throw new ConvexError("Delivery note not found.");
   }
 
-  const [items, invoice, account, organization, settings, senderUser] = await Promise.all([
+  const [items, invoice, organization, settings, senderUser] = await Promise.all([
     getDeliveryNoteItems(ctx, deliveryNoteId),
     ctx.db.get(deliveryNote.invoiceId),
-    deliveryNote.sourceAccountId ? ctx.db.get(deliveryNote.sourceAccountId) : Promise.resolve(null),
     deliveryNote.organizationId ? ctx.db.get(deliveryNote.organizationId) : Promise.resolve(null),
     getDocumentSettings(ctx),
     ctx.db.get(deliveryNote.createdByUserId),
@@ -949,12 +941,12 @@ async function buildDeliveryNoteDocumentPreview(
     website: DEFAULT_COMPANY_PROFILE.website,
     billTo: {
       name: deliveryNote.organizationName,
-      contactName: account?.contactName ?? null,
-      website: account?.website ?? null,
-      city: account?.city ?? null,
+      contactName: organization?.contactName || null,
+      website: organization?.website || null,
+      city: organization?.city || null,
       addressLines: Array.from(
         new Set(
-          [organization?.location, organization?.region, account?.city]
+          [organization?.location, organization?.region, organization?.city]
             .map((value) => value?.trim())
             .filter((value): value is string => Boolean(value)),
         ),
@@ -1436,6 +1428,23 @@ export const listApprovedQuotesForEmail = query({
       }
     }
     return rows.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)).slice(0, 200);
+  },
+});
+
+// Active organizations suggested in the quote form's Organization field (the user may still type a new name).
+export const listOrganizationSuggestions = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireQuoteViewer(ctx);
+    const organizations = await ctx.db.query("crm_organizations").collect();
+    return organizations
+      .filter((organization) => !isRecordArchived(organization))
+      .map((organization) => ({
+        id: organization._id,
+        name: organization.name,
+        contactName: organization.contactName ?? "",
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name));
   },
 });
 
@@ -2545,7 +2554,6 @@ function quoteLineUnitPrice(
 export const createQuote = mutation({
   args: {
     organizationName: v.string(),
-    sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceDealId: v.optional(v.union(v.id("crm_deals"), v.null())),
     status: v.optional(v.string()),
     taxRatePercent: v.optional(v.number()),
@@ -2607,7 +2615,6 @@ export const createQuote = mutation({
     const quoteId = await ctx.db.insert("crm_quotes", {
       quoteNumber: await allocateDocumentNumber(ctx, "quote"),
       organizationName,
-      sourceAccountId: args.sourceAccountId,
       sourceDealId: args.sourceDealId ?? undefined,
       convertedInvoiceId: undefined,
       status: autoApproved ? normalizeStatus(args.status) : "Draft",
@@ -2656,7 +2663,6 @@ export const updateQuote = mutation({
   args: {
     quoteId: v.id("crm_quotes"),
     organizationName: v.string(),
-    sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceDealId: v.optional(v.union(v.id("crm_deals"), v.null())),
     status: v.optional(v.string()),
     taxRatePercent: v.optional(v.number()),
@@ -2785,7 +2791,6 @@ export const updateQuote = mutation({
       previousReviewStatus === "approved" && reviewStatus === "pending_review";
     await ctx.db.patch(args.quoteId, {
       organizationName: normalizeRequiredText(args.organizationName, "Organization"),
-      sourceAccountId: args.sourceAccountId,
       sourceDealId:
         args.sourceDealId === null ? undefined : (args.sourceDealId ?? existing.sourceDealId),
       status: submittedForReview ? "Draft" : reviewer ? normalizeStatus(args.status) : "Draft",
@@ -3238,7 +3243,6 @@ async function createDeliveryNoteForInvoice(
     invoiceNumber: invoice.invoiceNumber,
     organizationName: invoice.organizationName,
     organizationId: invoice.organizationId,
-    sourceAccountId: invoice.sourceAccountId,
     deliveryDate: now.slice(0, 10),
     ownerName: invoice.ownerName || viewer.fullName,
     salesChannel: invoice.salesChannel,
@@ -3322,7 +3326,6 @@ async function createApprovedInvoiceFromQuote(
     invoiceNumber,
     organizationName: quote.organizationName,
     organizationId: quote.organizationId,
-    sourceAccountId: quote.sourceAccountId,
     sourceQuoteId: quote._id,
     taxRatePercent: quote.taxRatePercent ?? 15,
     shippingZar: quote.shippingZar,

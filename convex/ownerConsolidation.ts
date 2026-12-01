@@ -18,7 +18,6 @@ const OWNER_TABLES: Record<string, OwnerFields> = {
   crm_calendar_events: { name: ["ownerName"], id: "ownerUserId" },
   crm_demos: { name: ["salespersonName"], id: "salespersonUserId" },
   crm_deals: { name: ["ownerName"] },
-  crm_accounts: { name: ["ownerName"] },
   crm_quotes: { name: ["ownerName"] },
   crm_invoices: { name: ["ownerName"] },
   crm_delivery_notes: { name: ["ownerName"] },

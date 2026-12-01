@@ -14,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { readableErrorMessage } from "@/lib/archive-error-toast";
 import {
   CONTACT_POSITIONS,
-  CONTACT_ROLES,
   DECISION_ROLES,
   INFLUENCE_LEVELS,
   PREFERRED_COMMUNICATION_METHODS,
@@ -37,7 +36,6 @@ type Option = { value: string; label: string };
 function editValuesFor(contact: ContactRow, ownerValue: string): ContactEditValues {
   return {
     fullName: contact.fullName,
-    contactRole: contact.contactRole,
     title: contact.title ?? "",
     position: contact.position,
     department: contact.department ?? "",
@@ -48,7 +46,6 @@ function editValuesFor(contact: ContactRow, ownerValue: string): ContactEditValu
     preferredCommunicationMethod: contact.preferredCommunicationMethod ?? "",
     relationshipStrength: contact.relationshipStrength ?? "",
     organizationId: contact.organizationId ?? "",
-    accountId: contact.accountId ?? "",
     ownerUserId: ownerValue,
     decisionRole: contact.decisionRole ?? "",
     influenceLevel: contact.influenceLevel ?? "",
@@ -75,7 +72,6 @@ export function ContactDetailSheet({
   ownerOptions,
   ownerValue,
   organizationOptions,
-  accountOptions,
   meetingAction,
   taskAction,
   onSave,
@@ -93,7 +89,6 @@ export function ContactDetailSheet({
   ownerOptions: Option[];
   ownerValue: string;
   organizationOptions: Array<{ id: string; name: string }>;
-  accountOptions: Array<{ id: string; name: string }>;
   meetingAction?: ReactNode;
   taskAction?: ReactNode;
   onSave: (values: ContactEditValues) => Promise<void>;
@@ -251,7 +246,7 @@ export function ContactDetailSheet({
             {isArchived ? <Badge variant="outline">Archived</Badge> : null}
           </SheetTitle>
           <SheetDescription>
-            {[contact.title ?? contact.position, contact.organizationName ?? contact.accountName, `Owner: ${contact.ownerName}`]
+            {[contact.title ?? contact.position, contact.organizationName, `Owner: ${contact.ownerName}`]
               .filter(Boolean)
               .join(" · ")}
           </SheetDescription>
@@ -324,7 +319,6 @@ export function ContactDetailSheet({
               {textField("title", "Title")}
               {selectField("position", "Position", CONTACT_POSITIONS, false)}
               {textField("department", "Department")}
-              {selectField("contactRole", "Contact role", CONTACT_ROLES, false)}
               {textField("email", "Email", "email")}
               {textField("phone", "Phone", "tel")}
               {textField("mobile", "Mobile", "tel")}
@@ -338,11 +332,7 @@ export function ContactDetailSheet({
                 "organizationId",
                 "Organization",
                 organizationOptions.map((organization) => ({ value: organization.id, label: organization.name })),
-              )}
-              {selectField(
-                "accountId",
-                "Account",
-                accountOptions.map((account) => ({ value: account.id, label: account.name })),
+                false,
               )}
             </div>
             <div className="flex flex-wrap gap-6">
@@ -512,10 +502,10 @@ export function ContactDetailSheet({
             recipient={{
               email,
               name: contact.fullName,
-              company: contact.organizationName ?? contact.accountName ?? "",
+              company: contact.organizationName ?? "",
             }}
             sourceNoun="contact"
-            initialSubject={`Regarding ${contact.organizationName ?? contact.accountName ?? contact.fullName}`}
+            initialSubject={`Regarding ${contact.organizationName ?? contact.fullName}`}
             open={emailOpen}
             onOpenChange={setEmailOpen}
             onSend={onSendEmail}

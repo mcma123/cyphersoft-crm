@@ -67,7 +67,6 @@ test("every search result opens its own record through the module's deep link", 
   assert.deepEqual(open("task"), { to: "/tasks", search: { task: "rec-1" } });
   assert.deepEqual(open("demo"), { to: "/demos", search: { demo: "rec-1" } });
   assert.deepEqual(open("product"), { to: "/products", search: { product: "rec-1" } });
-  assert.deepEqual(open("account"), { to: "/accounts", search: { q: "Rosebank High" } });
 });
 
 test("the Quotes page keeps invoice and delivery-note deep links", () => {

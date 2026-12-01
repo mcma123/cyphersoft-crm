@@ -110,7 +110,6 @@ export const adminAuditEventTypes = [
   "forecast.template_changed",
   "forecast.campaign_queued",
   "forecast.campaign_sent",
-  "account.merged",
   "lead.archived",
   "lead.restored",
   "deal.archived",
@@ -120,9 +119,6 @@ export const adminAuditEventTypes = [
   "organization.restored",
   "task.archived",
   "task.restored",
-  "account.archived",
-  "account.restored",
-  "account.deleted",
   "product.deleted",
 ] as const;
 
@@ -144,7 +140,6 @@ export type AdminAuditAggregateType =
   | "invoice"
   | "delivery_note"
   | "forecast"
-  | "account"
   | "product";
 
 export const adminAuditEventTypeValidator = v.union(
@@ -254,7 +249,6 @@ export const adminAuditEventTypeValidator = v.union(
   v.literal("forecast.template_changed"),
   v.literal("forecast.campaign_queued"),
   v.literal("forecast.campaign_sent"),
-  v.literal("account.merged"),
   v.literal("lead.archived"),
   v.literal("lead.restored"),
   v.literal("deal.archived"),
@@ -264,9 +258,6 @@ export const adminAuditEventTypeValidator = v.union(
   v.literal("organization.restored"),
   v.literal("task.archived"),
   v.literal("task.restored"),
-  v.literal("account.archived"),
-  v.literal("account.restored"),
-  v.literal("account.deleted"),
   v.literal("product.deleted"),
 );
 

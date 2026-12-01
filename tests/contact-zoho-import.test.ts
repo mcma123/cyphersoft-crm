@@ -55,7 +55,7 @@ test("maps the retained Zoho contact columns without provider metadata", () => {
     firstName: "Thandi",
     lastName: "Mokoena",
     fullName: "Thandi Mokoena",
-    accountName: "St Theresa's Organization",
+    organizationName: "St Theresa's Organization",
     email: "THANDI@EXAMPLE.ORG",
     title: "Head of Academics",
     department: "Academics",

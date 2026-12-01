@@ -11,7 +11,6 @@ import {
 import { normalizeTaskViewConfiguration, taskViewSort, withTaskViewSort } from "../src/features/tasks/application/task-views.ts";
 import { normalizeOrganizationViewConfiguration, organizationViewSort } from "../src/features/organizations/application/organization-views.ts";
 import { contactViewSort, normalizeContactViewConfiguration } from "../src/features/contacts/application/contact-views.ts";
-import { accountViewSort, normalizeAccountViewConfiguration } from "../src/features/accounts/application/account-views.ts";
 import { demoViewSort, normalizeDemoViewConfiguration } from "../src/features/demos/application/demo-views.ts";
 import { sortRecords } from "../convex/listSort.lib.ts";
 import { ORGANIZATION_SORT_ACCESSORS, ORGANIZATION_SORT_OPTIONS } from "../convex/organizationSort.lib.ts";
@@ -62,6 +61,8 @@ test("view names and modules are validated", () => {
   assert.equal(normalizeSavedViewName("x".repeat(81)).ok, false);
   assert.equal(isSavedViewModule("tasks"), true);
   assert.equal(isSavedViewModule("leads"), false);
+  // Accounts were folded into Organizations; their saved-view module is gone.
+  assert.equal(isSavedViewModule("accounts"), false);
 });
 
 
@@ -76,9 +77,6 @@ test("module view normalizers keep a valid sortKey/sortDir", () => {
 
   const contacts = normalizeContactViewConfiguration({ options: { sortKey: "lastName" } });
   assert.deepEqual(contactViewSort(contacts), { key: "lastName", dir: "asc" });
-
-  const accounts = normalizeAccountViewConfiguration({ options: { sortKey: "openDeals", sortDir: "desc" } });
-  assert.deepEqual(accountViewSort(accounts), { key: "openDeals", dir: "desc" });
 
   const demos = normalizeDemoViewConfiguration({ options: { sortKey: "followUpDate", sortDir: "desc" } });
   assert.deepEqual(demos.options, { sortKey: "followUpDate", sortDir: "desc" });
@@ -101,7 +99,7 @@ test("invalid or default sorts fall back and are not stored", () => {
   assert.deepEqual(normalizeContactViewConfiguration({ options: { sortKey: "updatedAt", sortDir: "desc" } }).options, {
     archiveScope: "active",
   });
-  assert.deepEqual(accountViewSort(normalizeAccountViewConfiguration({ options: { sortKey: "name", sortDir: "up" } })), {
+  assert.deepEqual(organizationViewSort(normalizeOrganizationViewConfiguration({ options: { sortKey: "name", sortDir: "up" } })), {
     key: "name",
     dir: "asc",
   });

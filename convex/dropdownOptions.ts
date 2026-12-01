@@ -143,14 +143,14 @@ type Rewrite = { fromKey: string; to: string };
 
 const VIEW_COLUMNS: Record<
   DropdownField,
-  { leadViews?: string; dealViews?: string; savedViews?: { module: "accounts" | "tasks"; column: string } }
+  { leadViews?: string; dealViews?: string; savedViews?: { module: "organizations" | "tasks"; column: string } }
 > = {
   // Tasks carry the same tag (follow-up batches), so their saved-view Tag filters follow too.
   tag: { leadViews: "tag", dealViews: "tag", savedViews: { module: "tasks", column: "tag" } },
   leadSource: { leadViews: "leadSource", dealViews: "leadSource" },
   lossReason: { leadViews: "lossReason", dealViews: "lossReason" },
-  accountIndustry: { savedViews: { module: "accounts", column: "industry" } },
-  accountEmployeeBand: { savedViews: { module: "accounts", column: "employeeBand" } },
+  organizationIndustry: { savedViews: { module: "organizations", column: "industry" } },
+  organizationEmployeeBand: { savedViews: { module: "organizations", column: "employeeBand" } },
   productCategory: {},
   productInterested: { leadViews: "productInterested" },
 };
@@ -199,12 +199,12 @@ async function rewriteRecords(ctx: MutationCtx, field: DropdownField, rewrite: R
       await ctx.db.patch(task._id, { tag: rewrite.to });
     }
   }
-  if (field === "accountIndustry" || field === "accountEmployeeBand") {
-    const key = field === "accountIndustry" ? "industry" : "employeeBand";
-    for (const account of await ctx.db.query("crm_accounts").collect()) {
-      if (!matches(account[key], rewrite) || account[key] === rewrite.to) continue;
+  if (field === "organizationIndustry" || field === "organizationEmployeeBand") {
+    const key = field === "organizationIndustry" ? "industry" : "employeeBand";
+    for (const organization of await ctx.db.query("crm_organizations").collect()) {
+      if (!matches(organization[key], rewrite) || organization[key] === rewrite.to) continue;
       changed++;
-      await ctx.db.patch(account._id, { [key]: rewrite.to, updatedAt: now });
+      await ctx.db.patch(organization._id, { [key]: rewrite.to, updatedAt: now });
     }
   }
   if (field === "productInterested") {
@@ -284,9 +284,9 @@ async function usageCounts(ctx: QueryCtx) {
     add("lossReason", deal.lossReason);
   }
   for (const task of await ctx.db.query("crm_tasks").collect()) add("tag", task.tag);
-  for (const account of await ctx.db.query("crm_accounts").collect()) {
-    add("accountIndustry", account.industry);
-    add("accountEmployeeBand", account.employeeBand);
+  for (const organization of await ctx.db.query("crm_organizations").collect()) {
+    add("organizationIndustry", organization.industry);
+    add("organizationEmployeeBand", organization.employeeBand);
   }
   for (const product of await ctx.db.query("crm_products").collect()) add("productCategory", product.category);
   return counts;
@@ -469,9 +469,9 @@ export const seed = internalMutation({
     };
     for (const lead of await ctx.db.query("crm_leads").collect()) add("tag", lead.tag);
     for (const deal of await ctx.db.query("crm_deals").collect()) add("tag", deal.tag);
-    for (const account of await ctx.db.query("crm_accounts").collect()) {
-      add("accountIndustry", account.industry);
-      add("accountEmployeeBand", account.employeeBand);
+    for (const organization of await ctx.db.query("crm_organizations").collect()) {
+      add("organizationIndustry", organization.industry);
+      add("organizationEmployeeBand", organization.employeeBand);
     }
     for (const product of await ctx.db.query("crm_products").collect()) add("productCategory", product.category);
 

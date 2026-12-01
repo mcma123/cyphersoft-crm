@@ -351,7 +351,6 @@ export function useOrganizationsPage(linkedOrganizationId?: string) {
 
     let deleted = 0;
     let deletedContacts = 0;
-    let preservedContacts = 0;
     let deletedDemos = 0;
     for (let index = 0; index < organizationIds.length; index += 25) {
       const result = await deleteOrganizations({
@@ -359,10 +358,9 @@ export function useOrganizationsPage(linkedOrganizationId?: string) {
       });
       deleted += result.deleted;
       deletedContacts += result.deletedContacts;
-      preservedContacts += result.preservedContacts;
       deletedDemos += result.deletedDemos;
     }
-    return { deleted, deletedContacts, preservedContacts, deletedDemos };
+    return { deleted, deletedContacts, deletedDemos };
   }
 
   async function handleReassignOrganizations(organizationIds: string[], ownerUserId: string) {

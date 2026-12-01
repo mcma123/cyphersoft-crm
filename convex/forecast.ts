@@ -254,8 +254,7 @@ async function importOpportunityRecord(
     const duplicate = existing.find((deal) => deal.productId === String(product._id));
     if (duplicate) return { status: "existing", id: duplicate._id };
     const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
-    const accountRecord = contact.accountId ? await ctx.db.get(contact.accountId) : null;
-    account = organization?.name || accountRecord?.name || contact.fullName;
+    account = organization?.name || contact.fullName;
     contactName = contact.fullName;
     contactEmail = contact.email;
     ownerName = contact.ownerName || viewer.fullName;
@@ -842,15 +841,13 @@ export const listImportCandidates = query({
   args: {},
   handler: async (ctx) => {
     await requireForecastViewer(ctx);
-    const [leads, contacts, deals, organizations, accounts] = await Promise.all([
+    const [leads, contacts, deals, organizations] = await Promise.all([
       ctx.db.query("crm_leads").collect(),
       ctx.db.query("crm_contacts").collect(),
       ctx.db.query("crm_deals").collect(),
       ctx.db.query("crm_organizations").collect(),
-      ctx.db.query("crm_accounts").collect(),
     ]);
     const organizationById = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
-    const accountById = new Map(accounts.map((account) => [String(account._id), account.name]));
     return {
       leads: leads.map((lead) => ({
         id: lead._id,
@@ -867,9 +864,7 @@ export const listImportCandidates = query({
         name: contact.fullName,
         company: contact.organizationId
           ? (organizationById.get(String(contact.organizationId)) ?? "Unknown organization")
-          : contact.accountId
-            ? (accountById.get(String(contact.accountId)) ?? "Unknown account")
-            : "Unlinked contact",
+          : "Unlinked contact",
         email: contact.email,
         ownerName: contact.ownerName,
         importedProductIds: deals

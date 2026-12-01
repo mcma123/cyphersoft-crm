@@ -53,8 +53,8 @@ const SALES: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, mod: "dashboard" },
   { title: "Deals (Kanban)", url: "/deals", icon: Handshake, mod: "deals" },
   { title: "Forecast", url: "/forecast", icon: Crosshair, mod: "forecast" },
-  // Dev Work (/dev-work) and Accounts (/accounts) are hidden from the sidebar while they are
-  // being developed; their routes and in-app links (e.g. global search) still work.
+  // Dev Work (/dev-work) is hidden from the sidebar while it is being developed; its route
+  // still works.
   { title: "Leads", url: "/leads", icon: Target, mod: "leads" },
   { title: "Activity", url: "/activity", icon: PhoneCall, mod: "activity" },
   { title: "Tracker", url: "/tracker", icon: ClipboardList, mod: "tracker" },

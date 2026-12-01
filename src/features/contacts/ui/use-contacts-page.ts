@@ -11,7 +11,6 @@ import { api } from "../../../../convex/_generated/api";
 import { regionValues, withRegionValues } from "../../../../convex/region.lib";
 import {
   CONTACT_POSITIONS,
-  CONTACT_ROLES,
   PREFERRED_COMMUNICATION_METHODS,
 } from "@/features/contacts/domain/contact";
 import { mapContactImportRow } from "@/features/contacts/application/contact-spreadsheet";
@@ -35,15 +34,12 @@ type ContactListResult = {
   contacts: Array<{
     id: string;
     fullName: string;
-    contactRole: string;
     title: string | null;
     position: string;
     email: string | null;
     phone: string | null;
     organizationId: string | null;
     organizationName: string | null;
-    accountId: string | null;
-    accountName: string | null;
     ownerName: string;
     archivedAt: string | null;
     canArchive: boolean;
@@ -66,8 +62,6 @@ type ContactListResult = {
   }>;
   filters: {
     organizations: Array<{ id: string; name: string }>;
-    accounts: Array<{ id: string; name: string }>;
-    contactRoles: readonly string[];
     regions?: string[];
     owners?: string[];
   };
@@ -96,9 +90,7 @@ export function useContactsPage() {
   const { updateActiveConfiguration } = views;
   const archiveScope: ArchiveScope = criteria.archiveScope;
   const query = views.activeConfiguration.searchText;
-  const accountFilter = criteria.accountId ?? "all";
   const organizationFilter = criteria.organizationId ?? "all";
-  const contactRoleFilter = criteria.contactRole ?? "all";
   const regions = regionValues(views.activeConfiguration.filters);
   const ownerFilter = criteria.ownerName ?? "all";
   const setQuery = useCallback(
@@ -116,9 +108,7 @@ export function useContactsPage() {
   const sort = contactViewSort(views.activeConfiguration);
   const setSort = (value: ListSort) =>
     updateActiveConfiguration((current) => withContactViewSort(current, value));
-  const setAccountFilter = setFilter("accountId");
   const setOrganizationFilter = setFilter("organizationId");
-  const setContactRoleFilter = setFilter("contactRole");
   // Several regions may be picked; a record in any of them matches.
   const setRegions = (next: string[]) =>
     updateActiveConfiguration((current) => ({ ...current, filters: withRegionValues(current.filters, next) }));
@@ -130,10 +120,8 @@ export function useContactsPage() {
     canView
       ? {
           search: criteria.search || undefined,
-          accountId: criteria.accountId as never,
           organizationId: criteria.organizationId as never,
           ownerName: criteria.ownerName,
-          contactRole: criteria.contactRole,
           regions: regions.length ? regions : undefined,
           archiveScope,
         }
@@ -170,10 +158,8 @@ export function useContactsPage() {
   async function handleCreateContact(values: Record<string, string>) {
     await createContact({
       fullName: values.fullName,
-      contactRole: values.contactRole || undefined,
       title: values.title || undefined,
       position: values.position,
-      accountId: values.accountId ? (values.accountId as never) : undefined,
       organizationId: values.organizationId ? (values.organizationId as never) : undefined,
       email: values.email || undefined,
       phone: values.phone || undefined,
@@ -234,7 +220,7 @@ export function useContactsPage() {
   async function handleContactLeftOrganization(input: {
     contactId: string;
     archiveContact: boolean;
-    replacement?: { fullName: string; email?: string; phone?: string; title?: string; role?: string };
+    replacement?: { fullName: string; email?: string; phone?: string; title?: string };
     updateLinkedLeads: boolean;
   }) {
     return markContactLeftOrganizationMutation({ ...input, contactId: input.contactId as never });
@@ -246,7 +232,6 @@ export function useContactsPage() {
     await updateContactMutation({
       contactId: contactId as never,
       fullName: values.fullName,
-      contactRole: values.contactRole || undefined,
       title: values.title || undefined,
       position: values.position,
       department: values.department || undefined,
@@ -257,7 +242,6 @@ export function useContactsPage() {
       preferredCommunicationMethod: values.preferredCommunicationMethod || undefined,
       relationshipStrength: values.relationshipStrength || undefined,
       organizationId: values.organizationId ? (values.organizationId as never) : undefined,
-      accountId: values.accountId ? (values.accountId as never) : undefined,
       ...owner,
       decisionRole: values.decisionRole || undefined,
       influenceLevel: values.influenceLevel || undefined,
@@ -283,7 +267,7 @@ export function useContactsPage() {
     let created = 0;
     let duplicates = 0;
     let skipped = 0;
-    let accountsCreated = 0;
+    let organizationsCreated = 0;
 
     for (let index = 0; index < rows.length; index += 100) {
       const result = await importContacts({
@@ -292,7 +276,7 @@ export function useContactsPage() {
       created += result.created;
       duplicates += result.duplicates;
       skipped += result.skipped;
-      accountsCreated += result.accountsCreated;
+      organizationsCreated += result.organizationsCreated;
     }
 
     return {
@@ -300,7 +284,7 @@ export function useContactsPage() {
       updated: 0,
       duplicates,
       skipped,
-      accountsCreated,
+      organizationsCreated,
       total: rows.length,
     };
   }
@@ -318,12 +302,8 @@ export function useContactsPage() {
     setArchiveScope,
     query,
     setQuery,
-    accountFilter,
-    setAccountFilter,
     organizationFilter,
     setOrganizationFilter,
-    contactRoleFilter,
-    setContactRoleFilter,
     regions,
     setRegions,
     ownerFilter,
@@ -334,8 +314,6 @@ export function useContactsPage() {
     contacts: sortedContacts,
     filters: result?.filters ?? {
       organizations: [],
-      accounts: [],
-      contactRoles: CONTACT_ROLES,
     },
     handleCreateContact,
     handleImportContacts,
@@ -360,7 +338,6 @@ export type ContactRow = ReturnType<typeof useContactsPage>["contacts"][number];
 
 export type ContactEditValues = {
   fullName: string;
-  contactRole: string;
   title: string;
   position: string;
   department: string;
@@ -371,7 +348,6 @@ export type ContactEditValues = {
   preferredCommunicationMethod: string;
   relationshipStrength: string;
   organizationId: string;
-  accountId: string;
   ownerUserId: string;
   decisionRole: string;
   influenceLevel: string;
@@ -416,13 +392,11 @@ export function useContactMerge(recordIds: string[], enabled: boolean) {
   };
 }
 
-// Every active organization/account the viewer may link contacts to (used by bulk "Update field").
+// Every active organization the viewer may link contacts to (used by bulk "Update field").
 export function useContactLinkOptions(enabled: boolean) {
   const { can } = useSession();
   const organizations = useQuery(api.organizations.listOrganizationOptions, enabled && can("organizations") ? {} : "skip");
-  const accounts = useQuery(api.accounts.listAccountOptions, enabled && can("accounts") ? {} : "skip");
   return {
     organizations: (organizations ?? []) as Array<{ id: string; name: string }>,
-    accounts: (accounts ?? []) as Array<{ id: string; name: string }>,
   };
 }

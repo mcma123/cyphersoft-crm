@@ -91,7 +91,6 @@ export function mapContactDoc(document: {
   firstName?: string;
   lastName?: string;
   fullName: string;
-  contactRole: string;
   title: string;
   position: string;
   department: string;
@@ -110,7 +109,6 @@ export function mapContactDoc(document: {
   preferredCommunicationMethod: string;
   relationshipStrength: string;
   organizationId?: string;
-  accountId?: string;
   ownerUserId?: string;
   ownerName: string;
   decisionRole: string;
@@ -123,7 +121,6 @@ export function mapContactDoc(document: {
     firstName: document.firstName || null,
     lastName: document.lastName || null,
     fullName: document.fullName,
-    contactRole: document.contactRole as Contact["contactRole"],
     title: document.title || null,
     position: document.position,
     department: document.department || null,
@@ -144,7 +141,6 @@ export function mapContactDoc(document: {
     relationshipStrength:
       (document.relationshipStrength as Contact["relationshipStrength"]) || null,
     organizationId: document.organizationId ?? null,
-    accountId: document.accountId ?? null,
     ownerUserId: document.ownerUserId ?? null,
     ownerName: document.ownerName,
     decisionRole: (document.decisionRole as Contact["decisionRole"]) || null,

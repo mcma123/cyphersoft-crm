@@ -6,7 +6,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { globalSearchDestination, type GlobalSearchType } from "./global-search-navigation";
 
-export type RecordLinkKind = Exclude<GlobalSearchType, "account" | "product">;
+export type RecordLinkKind = Exclude<GlobalSearchType, "product">;
 
 export function recordHref(kind: RecordLinkKind, id: string) {
   const destination = globalSearchDestination({ id, type: kind, title: "", subtitle: "" });

@@ -152,7 +152,6 @@ async function loadScopedData(ctx: QueryCtx, salespersonUserId?: Id<"users">) {
     deals,
     quotes,
     invoices,
-    accounts,
     organizations,
     leadActivities,
     activities,
@@ -163,7 +162,6 @@ async function loadScopedData(ctx: QueryCtx, salespersonUserId?: Id<"users">) {
     ctx.db.query("crm_deals").collect(),
     ctx.db.query("crm_quotes").collect(),
     ctx.db.query("crm_invoices").collect(),
-    ctx.db.query("crm_accounts").collect(),
     ctx.db.query("crm_organizations").collect(),
     ctx.db.query("crm_lead_activity_entries").collect(),
     ctx.db.query("crm_forecast_email_activities").collect(),
@@ -201,7 +199,6 @@ async function loadScopedData(ctx: QueryCtx, salespersonUserId?: Id<"users">) {
     allDeals: deals,
     quotes: scopedQuotes,
     invoices: scopedInvoices,
-    accounts,
     organizations,
     leadActivities: leadActivities.filter((activity) => leadIds.has(String(activity.leadId))),
     activities: activities.filter((activity) => dealIds.has(String(activity.dealId))),
@@ -264,16 +261,14 @@ function buildEmailHealthRows(data: Awaited<ReturnType<typeof loadScopedData>>) 
   return rows.sort((left, right) => right.date.localeCompare(left.date));
 }
 
-function accountName(
+function invoiceOrganizationName(
   invoice: Doc<"crm_invoices">,
-  accountById: Map<string, string>,
   organizationById: Map<string, string>,
 ) {
   return (
-    (invoice.sourceAccountId && accountById.get(String(invoice.sourceAccountId))) ||
     (invoice.organizationId && organizationById.get(String(invoice.organizationId))) ||
     invoice.organizationName.trim() ||
-    "Unknown account"
+    "Unknown organization"
   );
 }
 
@@ -327,14 +322,13 @@ export const getDashboardOverview = query({
       increment(demoOutcomes, demo.outcome || "No outcome");
     }
 
-    const accountById = new Map(data.accounts.map((item) => [String(item._id), item.name]));
     const organizationById = new Map(data.organizations.map((item) => [String(item._id), item.name]));
     const invoiceAccounts = new Map<
       string,
       { name: string; value: number; count: number; paid: number; outstanding: number }
     >();
     for (const invoice of data.invoices.filter((item) => item.status !== "Cancelled")) {
-      const name = accountName(invoice, accountById, organizationById);
+      const name = invoiceOrganizationName(invoice, organizationById);
       const item = invoiceAccounts.get(name) ?? {
         name,
         value: 0,
@@ -543,7 +537,6 @@ export const listDashboardRecords = query({
   },
   handler: async (ctx, args) => {
     const data = await loadScopedData(ctx, args.salespersonUserId);
-    const accountById = new Map(data.accounts.map((item) => [String(item._id), item.name]));
     const organizationById = new Map(data.organizations.map((item) => [String(item._id), item.name]));
     let records: Array<{
       id: string;
@@ -563,7 +556,7 @@ export const listDashboardRecords = query({
       records = data.invoices
         .filter((invoice) => invoice.status !== "Cancelled")
         .map((invoice) => {
-          const group = accountName(invoice, accountById, organizationById);
+          const group = invoiceOrganizationName(invoice, organizationById);
           return {
             id: String(invoice._id),
             group,
