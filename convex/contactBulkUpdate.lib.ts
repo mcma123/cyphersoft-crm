@@ -2,7 +2,7 @@
 
 export const CONTACT_BULK_UPDATE_FIELDS = [
   "role",
-  "school",
+  "organization",
   "account",
   "owner",
   "department",
@@ -13,9 +13,9 @@ export const CONTACT_BULK_UPDATE_FIELDS = [
 ] as const;
 export type ContactBulkUpdateField = (typeof CONTACT_BULK_UPDATE_FIELDS)[number];
 
-export const CONTACT_BULK_ROLES = ["School stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
+export const CONTACT_BULK_ROLES = ["Organization stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
 
-// Mirrors the option lists in schoolManagementValidators.ts (the contact form selects).
+// Mirrors the option lists in organizationManagementValidators.ts (the contact form selects).
 export const CONTACT_BULK_DECISION_ROLES = [
   "Final decision maker",
   "Influencer",
@@ -32,7 +32,7 @@ export const MAX_CONTACT_DEPARTMENT_LENGTH = 100;
 
 export const CONTACT_BULK_UPDATE_LABELS: Record<ContactBulkUpdateField, string> = {
   role: "Contact role",
-  school: "School",
+  organization: "Organization",
   account: "Account",
   owner: "Owner",
   department: "Department",
@@ -53,7 +53,7 @@ export type ContactBulkOptionField = keyof typeof CONTACT_BULK_OPTION_FIELDS;
 
 export type NormalizedContactBulkUpdate =
   | { field: "role"; value: (typeof CONTACT_BULK_ROLES)[number] }
-  | { field: "school" | "account"; value: string | null }
+  | { field: "organization" | "account"; value: string | null }
   | { field: "owner"; value: string }
   | { field: "department"; value: string }
   | { field: ContactBulkOptionField; value: string };
@@ -68,7 +68,7 @@ export function parseContactBulkUpdate(field: string, rawValue: string): ParsedC
       return (CONTACT_BULK_ROLES as readonly string[]).includes(value)
         ? { ok: true, field, value: value as (typeof CONTACT_BULK_ROLES)[number] }
         : { ok: false, error: "Choose a valid contact role." };
-    case "school":
+    case "organization":
     case "account":
       return { ok: true, field, value: value || null };
     case "owner":
@@ -95,14 +95,14 @@ export function parseContactBulkUpdate(field: string, rawValue: string): ParsedC
   }
 }
 
-// Apply link additions before link removals, so "set account + clear school" in one bulk update
+// Apply link additions before link removals, so "set account + clear organization" in one bulk update
 // does not skip contacts that would only briefly have no link.
 export function orderContactBulkUpdates<T extends NormalizedContactBulkUpdate>(updates: readonly T[]): T[] {
-  const isLinkRemoval = (update: T) => (update.field === "school" || update.field === "account") && !update.value;
+  const isLinkRemoval = (update: T) => (update.field === "organization" || update.field === "account") && !update.value;
   return [...updates.filter((update) => !isLinkRemoval(update)), ...updates.filter(isLinkRemoval)];
 }
 
-// A contact must stay linked to a school, an account, or both.
-export function contactKeepsLink(next: { schoolId?: string | null; accountId?: string | null }) {
-  return Boolean(next.schoolId) || Boolean(next.accountId);
+// A contact must stay linked to an organization, an account, or both.
+export function contactKeepsLink(next: { organizationId?: string | null; accountId?: string | null }) {
+  return Boolean(next.organizationId) || Boolean(next.accountId);
 }

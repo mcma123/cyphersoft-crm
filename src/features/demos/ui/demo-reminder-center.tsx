@@ -61,7 +61,7 @@ export function DemoReminderCenter({ enabled }: Props) {
     for (const reminder of dueReminders) {
       if (shownReminderIds.current.has(reminder.demoId)) continue;
       shownReminderIds.current.add(reminder.demoId);
-      toast.info(`Demo reminder: ${reminder.schoolName}`, {
+      toast.info(`Demo reminder: ${reminder.organizationName}`, {
         id: `demo-reminder-${reminder.demoId}`,
         description: `${reminder.productLabel} is scheduled for ${formatSchedule(
           reminder.scheduledAt,
@@ -120,7 +120,7 @@ export function DemoReminderCenter({ enabled }: Props) {
                   <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
-                      {reminder.schoolName}
+                      {reminder.organizationName}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {reminder.productLabel} ·{" "}

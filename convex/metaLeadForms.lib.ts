@@ -75,11 +75,11 @@ export function readableMetaAnswer(value: string, titleCase = false) {
 
 export type MetaAnswerTarget = "title" | "company" | "state" | null;
 
-/** Custom form questions that fill Lead fields: the role, the school's name, the province. */
+/** Custom form questions that fill Lead fields: the role, the organization's name, the province. */
 export function metaAnswerTarget(question: string): MetaAnswerTarget {
   const text = question.toLowerCase().replace(/[^a-z]+/g, " ");
   if (/\b(role|position|job title)\b/.test(text)) return "title";
-  if (/\b(name of your school|school name|school s name|organisation name|organization name|name of your organisation)\b/.test(text))
+  if (/\b(name of your organization|organization name|organization s name|organisation name|organization name|name of your organisation)\b/.test(text))
     return "company";
   if (/\b(province|state|region)\b/.test(text)) return "state";
   return null;
@@ -206,7 +206,7 @@ export function mapMetaLead(lead: Json, ad: MetaAdInfo | null, timeZone = "Afric
         result.state = readableMetaAnswer(value, true);
         break;
       default: {
-        // Custom questions for the role, school name and province fill those fields (like the
+        // Custom questions for the role, organization name and province fill those fields (like the
         // exported CSV); the rest stay as readable answers in the lead's source details.
         const target = metaAnswerTarget(name);
         if (target && !result[target]) result[target] = metaAnswerValue(target, value);

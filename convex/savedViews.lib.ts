@@ -1,7 +1,7 @@
-// Shared rules for private saved list views in Tasks, Schools, Contacts, Accounts, and Demos.
+// Shared rules for private saved list views in Tasks, Organizations, Contacts, Accounts, and Demos.
 // Dependency-free: also imported by the browser and tests. Leads and Deals keep their own tables.
 
-export const SAVED_VIEW_MODULES = ["tasks", "schools", "contacts", "accounts", "demos"] as const;
+export const SAVED_VIEW_MODULES = ["tasks", "organizations", "contacts", "accounts", "demos"] as const;
 export type SavedViewModule = (typeof SAVED_VIEW_MODULES)[number];
 
 export type SavedViewFilter = { column: string; value: string };

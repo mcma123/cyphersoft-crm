@@ -1,7 +1,7 @@
 "use node";
 
 // Books an Online demo's Google Meet / Zoom meeting on the server, so every Online demo has a join
-// link however it was booked (Lead, Deal, Contact or School activity, or a reschedule). Scheduled by
+// link however it was booked (Lead, Deal, Contact or Organization activity, or a reschedule). Scheduled by
 // those mutations; idempotent per demo time (requestKey). Google sends its own invitation with the
 // link to the client, outside guests and team members; Zoom invitations are emailed by the CRM.
 import { v } from "convex/values";

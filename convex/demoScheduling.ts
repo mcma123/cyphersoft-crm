@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { demoTypes } from "./schoolManagementValidators";
+import { demoTypes } from "./organizationManagementValidators";
 
 const DEFAULT_TIME_ZONE = "Africa/Johannesburg";
 const REMINDER_LEAD_TIME_MS = 30 * 60 * 1_000;

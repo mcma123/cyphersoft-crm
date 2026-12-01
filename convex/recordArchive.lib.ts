@@ -1,4 +1,4 @@
-// Shared archive rules for CRM records (Leads, Deals, Contacts, Schools, Tasks, Accounts).
+// Shared archive rules for CRM records (Leads, Deals, Contacts, Organizations, Tasks, Accounts).
 // Archive is independent of status, idempotent, audited, and reversible. Keep dependency-free:
 // the browser imports these rules too.
 

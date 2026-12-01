@@ -25,11 +25,11 @@ import {
 } from "../../../../convex/customerStatement.lib";
 import { createCustomerStatementPdf } from "../../../../convex/customerStatementPdf";
 
-// Invoices row menu > Statement (Sales Manager/Admin; the server enforces it). The school's
+// Invoices row menu > Statement (Sales Manager/Admin; the server enforces it). The organization's
 // statement for a date range: Balance Forward, invoices (+) and payments (-) with a running
 // balance, and the ageing footer. Download or Email issues it with the next ST number.
 
-export type StatementInvoice = { id: string; school: string };
+export type StatementInvoice = { id: string; organization: string };
 
 function todayKey() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
@@ -100,11 +100,11 @@ export function CustomerStatementDialog({
 
   const defaultMessage = useMemo(() => {
     if (!statement || !invoice) return "";
-    return `Good day,\n\nPlease find attached the statement for ${invoice.school} for ${formatStatementDate(fromDate)} to ${formatStatementDate(toDate)}.\n\nThe balance due is ZAR ${formatStatementMoney(statement.closingBalanceZar)}.\n\nKind regards`;
+    return `Good day,\n\nPlease find attached the statement for ${invoice.organization} for ${formatStatementDate(fromDate)} to ${formatStatementDate(toDate)}.\n\nThe balance due is ZAR ${formatStatementMoney(statement.closingBalanceZar)}.\n\nKind regards`;
   }, [statement, invoice, fromDate, toDate]);
 
   function openEmail() {
-    setSubject(`Statement - ${invoice?.school ?? ""}`);
+    setSubject(`Statement - ${invoice?.organization ?? ""}`);
     setMessage(defaultMessage);
     setMode("email");
   }
@@ -153,9 +153,9 @@ export function CustomerStatementDialog({
     <Dialog open={!!invoice} onOpenChange={(open) => (!open && !busy ? onClose() : undefined)}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Statement · {invoice?.school}</DialogTitle>
+          <DialogTitle>Statement · {invoice?.organization}</DialogTitle>
           <DialogDescription>
-            What the school was charged and paid in the period, starting from the balance owed before
+            What the organization was charged and paid in the period, starting from the balance owed before
             it. Proforma (unpaid) invoices count; cancelled ones don't. Downloading or emailing saves
             the statement with the next statement number.
           </DialogDescription>
@@ -223,7 +223,7 @@ export function CustomerStatementDialog({
                 id="statement-email-to"
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
-                placeholder="accounts@school.co.za; another@school.co.za"
+                placeholder="accounts@organization.co.za; another@organization.co.za"
               />
             </div>
             <div className="grid gap-1.5">

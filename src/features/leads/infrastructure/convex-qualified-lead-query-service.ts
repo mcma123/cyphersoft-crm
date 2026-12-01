@@ -2,8 +2,8 @@ import type {
   QualifiedLeadListFilters,
   QualifiedLeadQueryService,
 } from "@/features/leads/ports";
-import type { SchoolManagementReadonlyDatabase } from "@/features/schools/infrastructure/convex-school-management-database";
-import { mapQualifiedLeadDoc } from "@/features/schools/infrastructure/convex-school-mappers";
+import type { OrganizationManagementReadonlyDatabase } from "@/features/organizations/infrastructure/convex-organization-management-database";
+import { mapQualifiedLeadDoc } from "@/features/organizations/infrastructure/convex-organization-mappers";
 
 const QUALIFIED_LEAD_SCORE_THRESHOLD = 75;
 
@@ -20,15 +20,15 @@ function scoreBandForLead(score: number) {
 }
 
 export class ConvexQualifiedLeadQueryService implements QualifiedLeadQueryService {
-  constructor(private readonly database: SchoolManagementReadonlyDatabase) {}
+  constructor(private readonly database: OrganizationManagementReadonlyDatabase) {}
 
   async listQualified(filters: QualifiedLeadListFilters = {}) {
     const minScore = filters.minScore ?? QUALIFIED_LEAD_SCORE_THRESHOLD;
-    const [documents, schools] = await Promise.all([
+    const [documents, organizations] = await Promise.all([
       this.database.query("crm_leads").collect(),
-      this.database.query("crm_schools").collect(),
+      this.database.query("crm_organizations").collect(),
     ]);
-    const schoolNameById = new Map(schools.map((school) => [school._id, school.name]));
+    const organizationNameById = new Map(organizations.map((organization) => [organization._id, organization.name]));
     const search = filters.search?.trim().toLowerCase() ?? "";
 
     return documents
@@ -37,7 +37,7 @@ export class ConvexQualifiedLeadQueryService implements QualifiedLeadQueryServic
       .filter((document) => (filters.ownerName ? document.ownerName === filters.ownerName : true))
       .filter((document) => (filters.source ? document.source === filters.source : true))
       .filter((document) => (filters.scoreBand ? scoreBandForLead(document.score) === filters.scoreBand : true))
-      .filter((document) => (filters.schoolId ? document.schoolId === (filters.schoolId as never) : true))
+      .filter((document) => (filters.organizationId ? document.organizationId === (filters.organizationId as never) : true))
       .filter((document) =>
         filters.converted === undefined
           ? true
@@ -50,8 +50,8 @@ export class ConvexQualifiedLeadQueryService implements QualifiedLeadQueryServic
           return true;
         }
 
-        const schoolName = document.schoolId ? schoolNameById.get(document.schoolId as never) ?? "" : "";
-        return [document.name, document.company, document.email, document.source, document.ownerName, schoolName]
+        const organizationName = document.organizationId ? organizationNameById.get(document.organizationId as never) ?? "" : "";
+        return [document.name, document.company, document.email, document.source, document.ownerName, organizationName]
           .join(" ")
           .toLowerCase()
           .includes(search);
@@ -59,7 +59,7 @@ export class ConvexQualifiedLeadQueryService implements QualifiedLeadQueryServic
       .map((document) =>
         mapQualifiedLeadDoc({
           ...document,
-          schoolName: document.schoolId ? schoolNameById.get(document.schoolId as never) ?? null : null,
+          organizationName: document.organizationId ? organizationNameById.get(document.organizationId as never) ?? null : null,
           scoreBand: scoreBandForLead(document.score),
           status: document.status,
         }),

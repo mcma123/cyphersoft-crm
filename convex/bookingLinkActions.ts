@@ -370,7 +370,7 @@ function cleanBookerDetails(args: { name: string; email: string; company: string
   const phone = validBookingPhone(args.phone);
   if (!name || name.length > 120) throw new ConvexError("Please enter your name.");
   if (!EMAIL_PATTERN.test(email) || email.length > 200) throw new ConvexError("Please enter a valid email address.");
-  if (!company || company.length > 160) throw new ConvexError("Please enter your school or organisation.");
+  if (!company || company.length > 160) throw new ConvexError("Please enter your organization.");
   if (!phone) throw new ConvexError("Please enter your phone number (at least 7 digits).");
   return { name, email, company, phone };
 }

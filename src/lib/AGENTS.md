@@ -19,7 +19,7 @@ This subtree contains shared non-feature-specific application helpers and local 
 - Lead delete permissions mirror Lead edit permissions in the legacy matrix; backend row-level enforcement limits ordinary sales users to leads they own.
 - Deal delete permissions mirror Deal edit permissions for sales-only, sales-plus-development, sales-manager, and administrator profiles; product/stock managers remain read-only.
 - Task delete permissions mirror Task edit permissions in the legacy matrix; backend row-level enforcement limits ordinary sales users to their own tasks.
-- School assignment permission mirrors School edit permission for sales-only, sales-plus-development, sales-manager, and administrator profiles.
+- Organization assignment permission mirrors Organization edit permission for sales-only, sales-plus-development, sales-manager, and administrator profiles.
 
 ## Work Guidance
 

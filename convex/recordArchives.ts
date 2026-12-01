@@ -9,7 +9,7 @@ const MAX_LINKED_LEADS = 500;
 
 async function linkedLeadIds(
   ctx: MutationCtx,
-  source: "task" | "deal" | "school",
+  source: "task" | "deal" | "organization",
   ids: string[],
 ) {
   const leadIds = new Set<Id<"crm_leads">>();
@@ -27,7 +27,7 @@ async function linkedLeadIds(
     } else {
       const leads = await ctx.db
         .query("crm_leads")
-        .withIndex("by_schoolId", (index) => index.eq("schoolId", id as Id<"crm_schools">))
+        .withIndex("by_organizationId", (index) => index.eq("organizationId", id as Id<"crm_organizations">))
         .collect();
       for (const lead of leads) leadIds.add(lead._id);
     }
@@ -35,11 +35,11 @@ async function linkedLeadIds(
   return Array.from(leadIds);
 }
 
-// Cross-module action: archive the Leads linked to selected Tasks, Deals, or Schools.
+// Cross-module action: archive the Leads linked to selected Tasks, Deals, or Organizations.
 // Leads the actor may not archive are skipped and reported rather than failing the batch.
 export const archiveLinkedLeads = mutation({
   args: {
-    source: v.union(v.literal("task"), v.literal("deal"), v.literal("school")),
+    source: v.union(v.literal("task"), v.literal("deal"), v.literal("organization")),
     ids: v.array(v.string()),
   },
   handler: async (ctx, args) => {

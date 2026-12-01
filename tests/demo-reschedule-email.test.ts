@@ -42,7 +42,7 @@ test("no lead email: only the team and guests are told", () => {
 test("the email says the demo moved from the old to the new time", () => {
   const email = demoRescheduledEmail({
     recipientName: "Thandi Mokoena",
-    school: "Eastern Hills Academy",
+    organization: "Eastern Hills Academy",
     productLabel: "Cuberoid",
     demoType: "Online",
     previousWhen: "Tuesday, 10 November 2026 at 14:00",
@@ -64,7 +64,7 @@ test("the email says the demo moved from the old to the new time", () => {
 test("team copies link to the CRM, say who changed it, and HTML is escaped", () => {
   const email = demoRescheduledEmail({
     recipientName: "Barry",
-    school: "St <Mary's>",
+    organization: "St <Mary's>",
     productLabel: "",
     demoType: "Onsite",
     previousWhen: null,
@@ -92,7 +92,7 @@ test("one notice per person per reschedule", () => {
 test("an online demo's email carries its join link", () => {
   const email = demoRescheduledEmail({
     recipientName: "PR Strauss",
-    school: "Laerskool Louw Geldenhuys",
+    organization: "Laerskool Louw Geldenhuys",
     productLabel: "Custom app",
     demoType: "Online",
     previousWhen: "Tuesday, 10 November 2026 at 11:00",
@@ -112,7 +112,7 @@ test("a meeting-link email gives the link without saying the demo moved", () => 
   const email = demoRescheduledEmail({
     purpose: "meeting_link",
     recipientName: "Charlene",
-    school: "Laerskool Louw Geldenhuys",
+    organization: "Laerskool Louw Geldenhuys",
     productLabel: "Cubroid",
     demoType: "Online",
     previousWhen: null,

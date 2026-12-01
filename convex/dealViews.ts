@@ -10,7 +10,7 @@ import { MAX_DEAL_FILTERS } from "./dealFilters.lib";
 import { addedRangeResolver } from "./addedPeriod";
 import { storedAddedPeriod } from "./addedPeriod.lib";
 import { hasInvalidRepeatedFilters, resolveRegion } from "./region.lib";
-import { allSchoolRegions } from "./schoolRegions";
+import { allOrganizationRegions } from "./organizationRegions";
 
 const dealFilterColumnValidator = v.union(
   v.literal("name"),
@@ -165,20 +165,20 @@ export const getCounts = query({
       addedRangeResolver(ctx),
     ]);
 
-    // Region lives on the linked lead / school; attach it only when a view filters by it.
+    // Region lives on the linked lead / organization; attach it only when a view filters by it.
     let countable: Array<(typeof deals)[number] & { region?: string }> = deals;
     if (views.some((view) => view.filters.some((filter) => filter.column === "region"))) {
-      const [leads, schoolRegions] = await Promise.all([
+      const [leads, organizationRegions] = await Promise.all([
         ctx.db.query("crm_leads").collect(),
-        allSchoolRegions(ctx),
+        allOrganizationRegions(ctx),
       ]);
       const leadById = new Map(leads.map((lead) => [String(lead._id), lead]));
       countable = deals.map((deal) => {
         const lead = deal.sourceLeadId ? leadById.get(String(deal.sourceLeadId)) : undefined;
-        const schoolId = deal.schoolId ?? lead?.schoolId;
+        const organizationId = deal.organizationId ?? lead?.organizationId;
         return {
           ...deal,
-          region: resolveRegion(lead?.state, schoolId ? schoolRegions.get(String(schoolId)) : undefined),
+          region: resolveRegion(lead?.state, organizationId ? organizationRegions.get(String(organizationId)) : undefined),
         };
       });
     }

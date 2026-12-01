@@ -46,7 +46,7 @@ import {
   requireTaskDeleter,
   requireTaskEditor,
   requireTaskViewer,
-} from "./schoolManagementAccess";
+} from "./organizationManagementAccess";
 
 const taskTypes = [
   "Call",
@@ -60,7 +60,7 @@ const taskTypes = [
 const taskStatuses = ["To Do", "In Progress", "Waiting", "Done", "Overdue"] as const;
 const taskPriorities = ["Low", "Medium", "High", "Urgent"] as const;
 const linkedEntityTypes = [
-  "school",
+  "organization",
   "account",
   "contact",
   "lead",
@@ -245,9 +245,9 @@ async function validateLinkedEntity(
   }
 
   switch (linkedEntityType) {
-    case "school":
-      if (!(await ctx.db.get(linkedEntityId as Id<"crm_schools">))) {
-        throw new ConvexError("Linked school was not found.");
+    case "organization":
+      if (!(await ctx.db.get(linkedEntityId as Id<"crm_organizations">))) {
+        throw new ConvexError("Linked organization was not found.");
       }
       break;
     case "account":
@@ -742,9 +742,9 @@ export const importTasks = mutation({
       throw new ConvexError("Task import batches must contain between 1 and 100 rows.");
     }
 
-    const [existingTasks, schools, accounts, contacts, leads, deals] = await Promise.all([
+    const [existingTasks, organizations, accounts, contacts, leads, deals] = await Promise.all([
       ctx.db.query("crm_tasks").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_accounts").collect(),
       ctx.db.query("crm_contacts").collect(),
       ctx.db.query("crm_leads").collect(),
@@ -759,8 +759,8 @@ export const importTasks = mutation({
       const key = normalizeMatchText(label);
       if (key && !relatedByLabel.has(key)) relatedByLabel.set(key, link);
     };
-    for (const school of schools) {
-      addRelated(school.name, { type: "school", id: school._id, label: school.name });
+    for (const organization of organizations) {
+      addRelated(organization.name, { type: "organization", id: organization._id, label: organization.name });
     }
     for (const account of accounts) {
       addRelated(account.name, { type: "account", id: account._id, label: account.name });

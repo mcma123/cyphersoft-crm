@@ -100,7 +100,7 @@ function mapOpportunity(
     id: deal._id,
     name: deal.name,
     account: deal.account,
-    schoolId: deal.schoolId ?? null,
+    organizationId: deal.organizationId ?? null,
     contactName: deal.contactName,
     contactEmail: deal.contactEmail,
     probability,
@@ -203,7 +203,7 @@ async function importOpportunityRecord(
   let contactName = "";
   let contactEmail = "";
   let ownerName = viewer.fullName;
-  let schoolId: Id<"crm_schools"> | undefined;
+  let organizationId: Id<"crm_organizations"> | undefined;
   let value = product.priceZar;
   let probability: ForecastProbability = 0;
 
@@ -239,7 +239,7 @@ async function importOpportunityRecord(
     contactName = lead.name;
     contactEmail = lead.email;
     ownerName = lead.ownerName || viewer.fullName;
-    schoolId = lead.schoolId;
+    organizationId = lead.organizationId;
     value = lead.value > 0 ? lead.value : product.priceZar;
   } else {
     probability = 10;
@@ -253,19 +253,19 @@ async function importOpportunityRecord(
       .collect();
     const duplicate = existing.find((deal) => deal.productId === String(product._id));
     if (duplicate) return { status: "existing", id: duplicate._id };
-    const school = contact.schoolId ? await ctx.db.get(contact.schoolId) : null;
+    const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
     const accountRecord = contact.accountId ? await ctx.db.get(contact.accountId) : null;
-    account = school?.name || accountRecord?.name || contact.fullName;
+    account = organization?.name || accountRecord?.name || contact.fullName;
     contactName = contact.fullName;
     contactEmail = contact.email;
     ownerName = contact.ownerName || viewer.fullName;
-    schoolId = contact.schoolId;
+    organizationId = contact.organizationId;
   }
 
   const dealId = await ctx.db.insert("crm_deals", {
     name: `${account} - ${product.name}`,
     account,
-    schoolId,
+    organizationId,
     contactName,
     contactEmail,
     stage: stageForProbability(probability),
@@ -842,14 +842,14 @@ export const listImportCandidates = query({
   args: {},
   handler: async (ctx) => {
     await requireForecastViewer(ctx);
-    const [leads, contacts, deals, schools, accounts] = await Promise.all([
+    const [leads, contacts, deals, organizations, accounts] = await Promise.all([
       ctx.db.query("crm_leads").collect(),
       ctx.db.query("crm_contacts").collect(),
       ctx.db.query("crm_deals").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_accounts").collect(),
     ]);
-    const schoolById = new Map(schools.map((school) => [String(school._id), school.name]));
+    const organizationById = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
     const accountById = new Map(accounts.map((account) => [String(account._id), account.name]));
     return {
       leads: leads.map((lead) => ({
@@ -865,8 +865,8 @@ export const listImportCandidates = query({
       contacts: contacts.map((contact) => ({
         id: contact._id,
         name: contact.fullName,
-        company: contact.schoolId
-          ? (schoolById.get(String(contact.schoolId)) ?? "Unknown school")
+        company: contact.organizationId
+          ? (organizationById.get(String(contact.organizationId)) ?? "Unknown organization")
           : contact.accountId
             ? (accountById.get(String(contact.accountId)) ?? "Unknown account")
             : "Unlinked contact",
@@ -1152,7 +1152,7 @@ export const addNote = mutation({
       detail: `Added a note to ${deal.account}.`,
     });
     if (noteMentionsWhatsApp(body)) {
-      // A note saying the school was WhatsApped is contact: Last Contact Date and 0% -> 10%.
+      // A note saying the organization was WhatsApped is contact: Last Contact Date and 0% -> 10%.
       await recordDealActivity(ctx, deal._id, now, true);
       await reclassifyDealOpportunity(ctx, deal._id, viewer, "deal-whatsapp-note", { contacted: true }, now, {
         contactOnly: true,

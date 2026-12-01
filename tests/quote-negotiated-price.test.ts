@@ -10,7 +10,7 @@ test("matches the Customised App category in any case and spelling", () => {
   for (const name of ["Customised APP", "customised app", "Customized App", "  Customised   App "]) {
     assert.equal(isNegotiatedPriceCategory(name), true, name);
   }
-  for (const name of ["Apps", "Customised School App", "", undefined, null]) {
+  for (const name of ["Apps", "Customised Organization App", "", undefined, null]) {
     assert.equal(isNegotiatedPriceCategory(name), false, String(name));
   }
 });

@@ -19,9 +19,9 @@ const row = {
     submissionDateTime: "2026-10-16 08:45:34.239",
     leadFormSubmissionFields: [
       { fieldType: "FULL_NAME", fieldValue: "Tshanduko  van der Merwe" },
-      { fieldType: "EMAIL", fieldValue: " Person@School.co.za " },
+      { fieldType: "EMAIL", fieldValue: " Person@Organization.co.za " },
       { fieldType: "PHONE_NUMBER", fieldValue: "+27 82 123 4567" },
-      { fieldType: "COMPANY_NAME", fieldValue: "Rankae primary school" },
+      { fieldType: "COMPANY_NAME", fieldValue: "Rankae primary organization" },
       { fieldType: "JOB_TITLE", fieldValue: "Educator" },
       { fieldType: "CITY", fieldValue: "Polokwane" },
       { fieldType: "REGION", fieldValue: "Limpopo" },
@@ -41,15 +41,15 @@ test("submission times are read in the Ads account time zone, with or without an
   assert.equal(parseSubmissionDateTime("yesterday"), "");
 });
 
-test("a submission maps names, contact, school, title, address and custom answers", () => {
+test("a submission maps names, contact, organization, title, address and custom answers", () => {
   const mapped = mapLeadFormSubmission(row, new Map([[campaign, "Campaign #1"]]), "Africa/Johannesburg");
   assert.ok(mapped);
   assert.equal(mapped.submissionId, "sub-1");
   assert.equal(mapped.firstName, "Tshanduko");
   assert.equal(mapped.lastName, "van der Merwe");
-  assert.equal(mapped.email, "person@school.co.za");
+  assert.equal(mapped.email, "person@organization.co.za");
   assert.equal(mapped.phone, "+27 82 123 4567");
-  assert.equal(mapped.company, "Rankae primary school");
+  assert.equal(mapped.company, "Rankae primary organization");
   assert.equal(mapped.title, "Educator");
   assert.equal(mapped.streetAddress, "Polokwane");
   assert.equal(mapped.state, "Limpopo");
@@ -67,7 +67,7 @@ test("descriptions and duplicate notes carry the campaign, time and answers", ()
   assert.match(description, /Coding & Robotics Solutions/);
   const note = leadFormNoteText(mapped);
   assert.match(note, /matched this lead by email or phone/);
-  assert.match(note, /person@school\.co\.za/);
+  assert.match(note, /person@organization\.co\.za/);
 });
 
 test("identity requires a name, email, phone or company", () => {

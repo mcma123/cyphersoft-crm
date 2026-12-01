@@ -17,7 +17,7 @@ function matchWords(value: string) {
   );
 }
 
-export function legacySchoolNameScore(source: string, candidate: string) {
+export function legacyOrganizationNameScore(source: string, candidate: string) {
   const sourceKey = normalizeLegacyImportKey(source);
   const candidateKey = normalizeLegacyImportKey(candidate);
   if (!sourceKey || !candidateKey) return 0;

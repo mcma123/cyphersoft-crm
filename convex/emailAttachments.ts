@@ -4,14 +4,14 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { validateEmailAttachmentFile } from "./bulkEmail.lib";
-import { canAccessSchoolManagementModule } from "./schoolManagementAccess";
+import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 
 export function canManagePriceList(profileKey: string) {
   return profileKey === "admin" || profileKey === "sales_manager";
 }
 
 export function canUploadEmailAttachments(profileKey: string) {
-  return canAccessSchoolManagementModule(profileKey, "tasks", "edit");
+  return canAccessOrganizationManagementModule(profileKey, "tasks", "edit");
 }
 
 async function requireActiveUser(ctx: QueryCtx | MutationCtx) {

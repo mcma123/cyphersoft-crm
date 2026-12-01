@@ -26,7 +26,7 @@ This subtree contains route adapters and app-level route composition.
   - `accounts.tsx`
   - `contacts.tsx`
   - `organogram.tsx`
-  - `schools.tsx`
+  - `organizations.tsx`
   - `tasks.tsx`
   - `demos.tsx`
   - `calendar.tsx`
@@ -48,13 +48,13 @@ This subtree contains route adapters and app-level route composition.
 - `settings.tsx` owns route-level composition for self-service profile/password panels (with a note linking to Emails > Settings, where email sender, signature, and price list now live) admin-only workspace/user-management settings panels, and the Dropdown fields section (admins and sales managers, `DropdownSettingsPanel` from `src/features/dropdown-options`); integrations and billing are intentionally excluded. User management distinguishes reversible disablement from confirmed permanent deletion, and only disabled non-protected accounts expose the permanent-delete action.
 - `admin.users.$userId.tsx` must remain a thin binding to the admin user-detail feature page.
 - `index.tsx` owns dashboard-to-module navigation wiring; keep metric cards and CTA buttons deep-linking into the relevant live module pages rather than duplicating module workflows locally.
-- `deals.tsx` delegates search validation to the Deals feature for Pipeline create/record links and embedded Quotes navigation (`section=quotes`, `quoteSection`, quote/opportunity/school). The feature owns subpage composition and retains Pipeline view state; quote workflows stay owned by Quotes.
+- `deals.tsx` delegates search validation to the Deals feature for Pipeline create/record links and embedded Quotes navigation (`section=quotes`, `quoteSection`, quote/opportunity/organization). The feature owns subpage composition and retains Pipeline view state; quote workflows stay owned by Quotes.
 - `quotes.tsx` delegates lightweight workspace-section/quote and Lead-opportunity search validation to Quotes. Legacy Quotes/Items links remain valid, while invoices, delivery notes, and Sales also retain their section on refresh. Explicit `section=quotes` without a quote clears the preview for approved notifications; both hosts reuse the same shell-free workspace.
-- `schools.tsx` and `organogram.tsx` should remain thin bindings to `src/features/schools/ui/*-page.tsx`.
+- `organizations.tsx` and `organogram.tsx` should remain thin bindings to `src/features/organizations/ui/*-page.tsx`.
 - `contacts.tsx` remains a thin binding to `src/features/contacts/ui/contacts-page.tsx`.
 - Accounts and Contacts accept an optional `q` search parameter; Leads and Deals accept optional record-id deep links used by the app-shell global search.
 - The retired `/qualified-leads` module must remain absent from route registration, sidebar navigation, and dashboard KPI cards. Qualification remains part of the canonical `/leads` workflow and reporting.
-- The retired `/school-contacts` module must remain absent from route registration and sidebar navigation. Its underlying records may still support internal workflows such as Demos.
+- The retired `/organization-contacts` module must remain absent from route registration and sidebar navigation. Its underlying records may still support internal workflows such as Demos.
 - The retired `/ai-clinic` and `/orders` modules must remain absent from route registration and sidebar navigation. Archived AI Clinic rows may remain in backend storage but must not be exposed through public module functions.
 - `leads.tsx` presents the canonical lead field set; Excel/CSV normalization and persistence must remain delegated to the leads feature hook and Convex mutations.
 - `leads.tsx` passes role permissions and persistence callbacks into the lead-detail drawer; the editable lead-information form and its validation remain owned by the Leads feature slice.

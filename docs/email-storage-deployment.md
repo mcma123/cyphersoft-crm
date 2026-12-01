@@ -7,7 +7,7 @@ The Emails module uploads drawn signatures, general attachments, and the shared 
 Set `CONVEX_CLOUD_ORIGIN` in the **self-hosted Convex backend container environment** to its externally reachable HTTPS API origin. For the current deployment:
 
 ```env
-CONVEX_CLOUD_ORIGIN=https://support-your-school-crm-database-and-bac-c511d2-187-124-215-81.sslip.io
+CONVEX_CLOUD_ORIGIN=https://support-your-organization-crm-database-and-bac-c511d2-187-124-215-81.sslip.io
 ```
 
 Restart/redeploy the backend service after changing this setting. The public HTTPS reverse proxy must route API and `/api/storage/*` requests to the backend API service (normally container port 3210). Keep existing persistent volumes. This is a backend service setting, not a `npx convex env set` application variable. The backend's [official Docker configuration](https://github.com/get-convex/convex-backend/blob/main/self-hosted/docker/docker-compose.yml) exposes this setting.

@@ -13,7 +13,7 @@ export function useRecordCompletedDemo() {
   return async function recordCompletedDemo(input: RecordCompletedDemoInput) {
     const selection = ownerSelectionPayload(input.salespersonUserId);
     return recordCompletedDemoMutation({
-      schoolId: input.schoolId as never,
+      organizationId: input.organizationId as never,
       sourceLeadId: input.sourceLeadId as never,
       sourceDealId: input.sourceDealId as never,
       salespersonUserId: selection.ownerUserId as never,

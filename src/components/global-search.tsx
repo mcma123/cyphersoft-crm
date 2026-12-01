@@ -10,7 +10,6 @@ import {
   Package,
   Presentation,
   Receipt,
-  School,
   Search,
   Target,
   Truck,
@@ -29,7 +28,7 @@ import { globalSearchDestination, type GlobalSearchResult as SearchResult } from
 type GroupKey =
   | "leads"
   | "deals"
-  | "schools"
+  | "organizations"
   | "contacts"
   | "quotes"
   | "invoices"
@@ -43,7 +42,7 @@ type GroupKey =
 const groupDetails: Array<{ key: GroupKey; label: string; icon: LucideIcon }> = [
   { key: "leads", label: "Leads", icon: Target },
   { key: "deals", label: "Deals", icon: Handshake },
-  { key: "schools", label: "Schools", icon: School },
+  { key: "organizations", label: "Organizations", icon: Building2 },
   { key: "contacts", label: "Contacts", icon: Users },
   { key: "quotes", label: "Quotes", icon: FileText },
   { key: "invoices", label: "Invoices", icon: Receipt },
@@ -128,7 +127,7 @@ export function GlobalSearch({ enabled }: { enabled: boolean }) {
         }}
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder="Search the CRM: leads, schools, quotes, invoices, tasks…"
+        placeholder="Search the CRM: leads, organizations, quotes, invoices, tasks…"
         aria-label="Search the CRM"
         aria-expanded={showPanel}
         aria-controls="global-search-results"

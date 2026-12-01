@@ -1,7 +1,7 @@
 import type { Contact } from "@/features/contacts/domain/contact";
 
 export type ContactListFilters = {
-  schoolId?: string;
+  organizationId?: string;
   accountId?: string;
   email?: string;
   ownerName?: string;
@@ -18,13 +18,13 @@ export type CreateContactRecord = {
   whatsapp: string | null;
   preferredCommunicationMethod: Contact["preferredCommunicationMethod"];
   relationshipStrength: Contact["relationshipStrength"];
-  schoolId: string | null;
+  organizationId: string | null;
   accountId: string | null;
   ownerUserId: string | null;
   ownerName: string;
   decisionRole: Contact["decisionRole"];
   influenceLevel: Contact["influenceLevel"];
-  isPrimaryForSchool: boolean;
+  isPrimaryForOrganization: boolean;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -37,7 +37,7 @@ export type UpdateContactRecord = Omit<CreateContactRecord, "createdAt" | "creat
 export interface ContactRepository {
   list(filters?: ContactListFilters): Promise<Contact[]>;
   getById(contactId: string): Promise<Contact | null>;
-  listBySchoolId(schoolId: string): Promise<Contact[]>;
+  listByOrganizationId(organizationId: string): Promise<Contact[]>;
   create(record: CreateContactRecord): Promise<Contact>;
   update(contactId: string, record: UpdateContactRecord): Promise<Contact | null>;
   delete(contactId: string): Promise<boolean>;

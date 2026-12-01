@@ -25,7 +25,7 @@ test("maps Zoho lead aliases and migration values", () => {
       "First Name": "Thandi",
       "Last Name": "Mokoena",
       "Lead Name": "Thandi Mokoena",
-      Company: "Example School",
+      Company: "Example Organization",
       Email: "thandi@example.org",
       "Annual Revenue": "R 125,000",
       "Last Activity Time": "2026-09-17",
@@ -37,7 +37,7 @@ test("maps Zoho lead aliases and migration values", () => {
       firstName: "Thandi",
       lastName: "Mokoena",
       contactName: "Thandi Mokoena",
-      company: "Example School",
+      company: "Example Organization",
       title: undefined,
       phone: undefined,
       mobile: undefined,
@@ -51,7 +51,7 @@ test("maps Zoho lead aliases and migration values", () => {
       firstContactDate: undefined,
       lastContactDate: "2026-09-17",
       numberOfTimesContacted: 0,
-      schoolType: undefined,
+      organizationType: undefined,
       terms: undefined,
       streetAddress: undefined,
       state: undefined,
@@ -69,7 +69,7 @@ test("keeps optional migration values absent instead of inventing zeroes", () =>
   const mapped = mapLeadImportRow({
     "First Name": "Sam",
     "Last Name": "Nkosi",
-    Company: "Sample School",
+    Company: "Sample Organization",
   });
 
   assert.equal(mapped.leadConversionTime, undefined);
@@ -77,10 +77,10 @@ test("keeps optional migration values absent instead of inventing zeroes", () =>
   assert.equal(mapped.lossReason, undefined);
 });
 
-test("maps school-oriented lead sheets and permits a blank school name", () => {
+test("maps organization-oriented lead sheets and permits a blank organization name", () => {
   assert.deepEqual(
     mapLeadImportRow({
-      "School Name ": "",
+      "Organization Name ": "",
       Contact: "Madimakatso Malebapo",
       Role: "Principal",
       Phone: "073 563 7565",
@@ -108,7 +108,7 @@ test("maps school-oriented lead sheets and permits a blank school name", () => {
       firstContactDate: undefined,
       lastContactDate: "2026-09-01",
       numberOfTimesContacted: 0,
-      schoolType: undefined,
+      organizationType: undefined,
       terms: undefined,
       streetAddress: undefined,
       state: undefined,
@@ -122,9 +122,9 @@ test("maps school-oriented lead sheets and permits a blank school name", () => {
   );
 });
 
-test("maps the school CRM pipeline headings and temperature status", () => {
+test("maps the organization CRM pipeline headings and temperature status", () => {
   const mapped = mapLeadImportRow({
-    "School Name": "La Salle College",
+    "Organization Name": "La Salle College",
     Contact: "Martin Jooste",
     Role: "Deputy",
     Phone: "011 472 3524",
@@ -142,7 +142,7 @@ test("maps the school CRM pipeline headings and temperature status", () => {
   assert.equal(mapped.company, "La Salle College");
   assert.equal(mapped.contactName, "Martin Jooste");
   assert.equal(mapped.title, "Deputy");
-  assert.equal(mapped.schoolType, "Private");
+  assert.equal(mapped.organizationType, "Private");
   assert.equal(mapped.rating, "Hot");
   assert.equal(mapped.leadStatus, undefined);
   assert.equal(mapped.annualRevenue, 71299.14);
@@ -171,5 +171,5 @@ test("maps pipeline outcomes and ignores unknown status and type values", () => 
   const unknown = mapLeadImportRow({ Status: "Namibia", Type: "Teacher" });
   assert.equal(unknown.leadStatus, undefined);
   assert.equal(unknown.rating, undefined);
-  assert.equal(unknown.schoolType, undefined);
+  assert.equal(unknown.organizationType, undefined);
 });

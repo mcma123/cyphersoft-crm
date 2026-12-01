@@ -17,7 +17,7 @@ export async function noteNewBucketLeads(ctx: MutationCtx, leads: BucketAlertLea
     await ctx.db.insert("lead_bucket_alert_queue", {
       leadId: lead.id,
       name: lead.name,
-      school: lead.school,
+      organization: lead.organization,
       campaign: lead.campaign,
       sourceLabel,
       ...(lead.returningOwner !== undefined ? { returningOwner: lead.returningOwner } : {}),
@@ -35,7 +35,7 @@ export const listQueue = internalQuery({
       queueId: row._id,
       id: row.leadId,
       name: row.name,
-      school: row.school,
+      organization: row.organization,
       campaign: row.campaign,
       sourceLabel: row.sourceLabel,
       ...(row.returningOwner !== undefined ? { returningOwner: row.returningOwner } : {}),
@@ -111,7 +111,7 @@ export const listBucketLeadsBySource = internalQuery({
     return leads.map((lead) => ({
       id: String(lead._id),
       name: [lead.firstName, lead.lastName].map((part) => (part ?? "").trim()).filter(Boolean).join(" ") || (lead.email ?? "").trim(),
-      school: (lead.company ?? "").trim(),
+      organization: (lead.company ?? "").trim(),
       campaign: campaignByLead.get(String(lead._id)) ?? "",
     }));
   },

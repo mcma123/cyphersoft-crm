@@ -30,7 +30,7 @@ const KIND_COLORS: Partial<Record<EmailLogKind, { light: string; dark: string }>
   lead: { light: "#eb6834", dark: "#d95926" },
   deal: { light: "#1baf7a", dark: "#199e70" },
   contact: { light: "#eda100", dark: "#c98500" },
-  school: { light: "#e87ba4", dark: "#d55181" },
+  organization: { light: "#e87ba4", dark: "#d55181" },
   quote: { light: "#008300", dark: "#008300" },
   invoice: { light: "#6250d6", dark: "#9085e9" },
   demo_confirmation: { light: "#e34948", dark: "#e66767" },

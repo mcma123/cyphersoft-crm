@@ -91,7 +91,7 @@ test("WhatsApps to the lead's deal or number count for the lead", () => {
   );
   assert.equal(valueFor({ whatsApps: [whatsApp({ targetType: "contact", targetId: "contact9" })] }), ONCE);
   assert.equal(
-    valueFor({ whatsApps: [whatsApp({ targetType: "school", targetId: "school9", status: "replied" })] }),
+    valueFor({ whatsApps: [whatsApp({ targetType: "organization", targetId: "organization9", status: "replied" })] }),
     "",
   );
   // Another number, another record: not this lead.

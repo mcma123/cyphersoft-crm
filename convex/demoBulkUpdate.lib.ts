@@ -8,7 +8,7 @@ export const DEMO_BULK_UPDATE_FIELDS = ["salesperson", "status", "type", "nextAc
 export type DemoBulkUpdateField = (typeof DEMO_BULK_UPDATE_FIELDS)[number];
 
 export const DEMO_BULK_STATUSES = ["Cancelled", "No-show"] as const;
-// Mirrors demoTypeValidator in schoolManagementValidators.ts (kept local so Node tests load this file).
+// Mirrors demoTypeValidator in organizationManagementValidators.ts (kept local so Node tests load this file).
 export const DEMO_BULK_TYPES = ["Online", "Onsite", "Phone", "Group demo"] as const;
 export const MAX_DEMO_NEXT_ACTION_LENGTH = 200;
 

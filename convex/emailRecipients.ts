@@ -35,12 +35,12 @@ import { hasRegionFilter, matchesFilterGroups } from "./region.lib";
 import { hasEmailFollowUpFilter } from "./leadEmailFollowUp.lib";
 import { hasWhatsAppFollowUpFilter } from "./leadWhatsAppFollowUp.lib";
 import { loadLeadEmailFollowUps, loadLeadWhatsAppFollowUps } from "./leads";
-import { allSchoolRegions, loadSchoolRegions } from "./schoolRegions";
+import { allOrganizationRegions, loadOrganizationRegions } from "./organizationRegions";
 import { hasNextFollowUpFilter, hasTagFilter, leadNextFollowUpMap, leadTaskTagsMap } from "./leadFollowUp.lib";
 import { matchesLeadExactFilter } from "./leadViewCounts.lib";
 import { normalizeOwnerName } from "./ownerMatching.lib";
 import { isRecordArchived } from "./recordArchive.lib";
-import { canAccessSchoolManagementModule } from "./schoolManagementAccess";
+import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 
 // Emails > Send recipient picker. Returns only records the caller can see in that module's own list
 // (and may bulk email from), never archived ones, with the address the bulk send would use.
@@ -49,7 +49,7 @@ const recipientModuleValidator = v.union(
   v.literal("leads"),
   v.literal("deals"),
   v.literal("contacts"),
-  v.literal("schools"),
+  v.literal("organizations"),
   v.literal("demos"),
   v.literal("quotes"),
 );
@@ -58,7 +58,7 @@ const LINKED_TYPE: Record<EmailRecipientModule, string> = {
   leads: "lead",
   deals: "deal",
   contacts: "contact",
-  schools: "school",
+  organizations: "organization",
   demos: "demo",
   quotes: "quote",
 };
@@ -67,7 +67,7 @@ function canViewModule(profileKey: string, module: EmailRecipientModule) {
   if (module === "leads") return canViewLeads(profileKey);
   if (module === "deals") return canViewDeals(profileKey);
   if (module === "quotes") return canViewQuotes(profileKey);
-  return canAccessSchoolManagementModule(profileKey, module, "view");
+  return canAccessOrganizationManagementModule(profileKey, module, "view");
 }
 
 function ownsByIdOrName(
@@ -85,14 +85,14 @@ function ownsByIdOrName(
 type Candidate = EmailRecipientCandidate & { mine: boolean; notUpload?: boolean; reassignKey?: string };
 
 // Reassignment audits per module; only the most recent ones matter for "Recently reassigned".
-const REASSIGN_EVENT: Partial<Record<EmailRecipientModule, "lead.reassigned" | "school.reassigned">> = {
+const REASSIGN_EVENT: Partial<Record<EmailRecipientModule, "lead.reassigned" | "organization.reassigned">> = {
   leads: "lead.reassigned",
   deals: "lead.reassigned",
-  schools: "school.reassigned",
+  organizations: "organization.reassigned",
 };
 const MAX_REASSIGN_EVENTS = 5000;
 
-async function latestReassignments(ctx: QueryCtx, eventType: "lead.reassigned" | "school.reassigned") {
+async function latestReassignments(ctx: QueryCtx, eventType: "lead.reassigned" | "organization.reassigned") {
   const latest = new Map<string, string>();
   const events = await ctx.db
     .query("audit_events")
@@ -142,8 +142,8 @@ async function leadCandidates(
       : [];
   const followUps = hasNextFollowUpFilter(filters) ? leadNextFollowUpMap(leadTasks) : null;
   const taskTags = hasTagFilter(filters) ? leadTaskTagsMap(leadTasks) : null;
-  const schoolRegions = hasRegionFilter(filters)
-    ? await loadSchoolRegions(ctx, leads.map((lead) => lead.schoolId))
+  const organizationRegions = hasRegionFilter(filters)
+    ? await loadOrganizationRegions(ctx, leads.map((lead) => lead.organizationId))
     : null;
   // Bulk-emailed 10% leads that have not booked (leadEmailFollowUp.lib.ts).
   const emailFollowUps = hasEmailFollowUpFilter(filters)
@@ -161,7 +161,7 @@ async function leadCandidates(
         probability: probabilities?.get(String(lead._id)),
         nextFollowUp: followUps?.get(String(lead._id)),
         followUpTags: taskTags?.get(String(lead._id)),
-        schoolRegion: lead.schoolId ? schoolRegions?.get(String(lead.schoolId)) : undefined,
+        organizationRegion: lead.organizationId ? organizationRegions?.get(String(lead.organizationId)) : undefined,
         emailFollowUp: emailFollowUps?.get(String(lead._id)),
         whatsAppFollowUp: whatsAppFollowUps?.get(String(lead._id)),
       };
@@ -188,7 +188,7 @@ async function dealCandidates(
   filters: EmailRecipientFilter[],
 ): Promise<Candidate[]> {
   const leads = new Map((await ctx.db.query("crm_leads").collect()).map((lead) => [String(lead._id), lead]));
-  const schoolRegions = hasRegionFilter(filters) ? await allSchoolRegions(ctx) : undefined;
+  const organizationRegions = hasRegionFilter(filters) ? await allOrganizationRegions(ctx) : undefined;
   const access = { id: actor._id, fullName: actor.fullName, username: actor.username };
   return (await ctx.db.query("crm_deals").collect())
     .filter((deal) => !isRecordArchived(deal) && isDealPipelineVisible(deal))
@@ -197,7 +197,7 @@ async function dealCandidates(
       (deal) =>
         !filters.length ||
         matchesDealFilters(
-          mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, schoolRegions),
+          mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, organizationRegions),
           filters as DealFilter[],
         ),
     )
@@ -219,12 +219,12 @@ async function dealCandidates(
 }
 
 async function contactCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Candidate[]> {
-  const [contacts, schools, accounts] = await Promise.all([
+  const [contacts, organizations, accounts] = await Promise.all([
     ctx.db.query("crm_contacts").collect(),
-    ctx.db.query("crm_schools").collect(),
+    ctx.db.query("crm_organizations").collect(),
     ctx.db.query("crm_accounts").collect(),
   ]);
-  const schoolNames = new Map(schools.map((school) => [String(school._id), school.name]));
+  const organizationNames = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
   const accountNames = new Map(accounts.map((account) => [String(account._id), account.name]));
   return contacts
     .filter((contact) => !isRecordArchived(contact))
@@ -232,7 +232,7 @@ async function contactCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Ca
       id: contact._id,
       name: contact.fullName,
       company:
-        (contact.schoolId ? schoolNames.get(String(contact.schoolId)) : undefined) ??
+        (contact.organizationId ? organizationNames.get(String(contact.organizationId)) : undefined) ??
         (contact.accountId ? accountNames.get(String(contact.accountId)) : undefined) ??
         "",
       searchText: contact.email,
@@ -243,40 +243,40 @@ async function contactCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Ca
     }));
 }
 
-async function schoolCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Candidate[]> {
-  return (await ctx.db.query("crm_schools").collect())
-    .filter((school) => !isRecordArchived(school))
-    .map((school) => ({
-      id: school._id,
-      name: school.name,
-      company: school.contactName?.trim() ?? "",
-      searchText: school.email,
-      ownerName: school.ownerName || null,
-      mine: ownsByIdOrName(actor, school.ownerUserId, school.ownerName),
-      createdAt: school.createdAt,
-      updatedAt: school.updatedAt,
+async function organizationCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Candidate[]> {
+  return (await ctx.db.query("crm_organizations").collect())
+    .filter((organization) => !isRecordArchived(organization))
+    .map((organization) => ({
+      id: organization._id,
+      name: organization.name,
+      company: organization.contactName?.trim() ?? "",
+      searchText: organization.email,
+      ownerName: organization.ownerName || null,
+      mine: ownsByIdOrName(actor, organization.ownerUserId, organization.ownerName),
+      createdAt: organization.createdAt,
+      updatedAt: organization.updatedAt,
     }));
 }
 
 async function demoCandidates(ctx: QueryCtx, actor: Doc<"users">): Promise<Candidate[]> {
-  const [demos, schools, contacts] = await Promise.all([
+  const [demos, organizations, contacts] = await Promise.all([
     ctx.db.query("crm_demos").collect(),
-    ctx.db.query("crm_schools").collect(),
+    ctx.db.query("crm_organizations").collect(),
     ctx.db.query("crm_contacts").collect(),
   ]);
-  const schoolMap = new Map(schools.map((school) => [String(school._id), school]));
+  const organizationMap = new Map(organizations.map((organization) => [String(organization._id), organization]));
   const contactMap = new Map(contacts.map((contact) => [String(contact._id), contact]));
   return demos
     .filter((demo) => !isRecordArchived(demo as { archivedAt?: string }))
     .map((demo) => {
-      const school = schoolMap.get(String(demo.schoolId));
+      const organization = organizationMap.get(String(demo.organizationId));
       const contact = demo.contactId ? contactMap.get(String(demo.contactId)) : undefined;
-      const schoolName = school?.name ?? "Demo";
+      const organizationName = organization?.name ?? "Demo";
       return {
         id: demo._id,
-        name: contact?.fullName?.trim() || schoolName,
-        company: `${schoolName} · ${demo.scheduledDate}`,
-        searchText: `${contact?.email ?? ""} ${school?.email ?? ""} ${schoolName}`,
+        name: contact?.fullName?.trim() || organizationName,
+        company: `${organizationName} · ${demo.scheduledDate}`,
+        searchText: `${contact?.email ?? ""} ${organization?.email ?? ""} ${organizationName}`,
         ownerName: demo.salespersonName || null,
         mine: ownsByIdOrName(actor, demo.salespersonUserId, demo.salespersonName),
         createdAt: demo.createdAt,
@@ -318,8 +318,8 @@ async function quoteCandidates(
       const products = Array.from(new Set(items.map((item) => item.productName))).join(", ");
       return {
         id: quote._id,
-        name: deal?.contactName?.trim() || quote.schoolName,
-        company: [number, quote.schoolName, products].filter(Boolean).join(" · "),
+        name: deal?.contactName?.trim() || quote.organizationName,
+        company: [number, quote.organizationName, products].filter(Boolean).join(" · "),
         searchText: `${number} ${deal?.contactEmail ?? ""} ${quoteEmailStatus(quote)}`,
         ownerName: quote.ownerName || null,
         mine: quote.createdByUserId === actor._id,
@@ -333,7 +333,7 @@ const LOADERS: Record<EmailRecipientModule, Loader> = {
   leads: leadCandidates,
   deals: dealCandidates,
   contacts: contactCandidates,
-  schools: schoolCandidates,
+  organizations: organizationCandidates,
   demos: demoCandidates,
   quotes: quoteCandidates,
 };

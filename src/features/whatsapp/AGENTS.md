@@ -1,6 +1,6 @@
 # Purpose
 
-This slice owns the WhatsApp module (`/whatsapp`): bulk WhatsApp follow-ups to Leads, Deals, Contacts and Schools sent through Zernio, like Emails > Send but with Meta-approved WhatsApp templates.
+This slice owns the WhatsApp module (`/whatsapp`): bulk WhatsApp follow-ups to Leads, Deals, Contacts and Organizations sent through Zernio, like Emails > Send but with Meta-approved WhatsApp templates.
 
 ## Ownership
 

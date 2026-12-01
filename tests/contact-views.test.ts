@@ -12,7 +12,7 @@ test("default contacts view is active, unfiltered, and unsearched", () => {
   assert.deepEqual(contactViewCriteria(configuration), {
     search: "",
     accountId: undefined,
-    schoolId: undefined,
+    organizationId: undefined,
     contactRole: undefined,
     ownerName: undefined,
     region: undefined,
@@ -23,8 +23,8 @@ test("default contacts view is active, unfiltered, and unsearched", () => {
 test("normalization keeps known filters once, drops 'all'/unknown/blank, and fixes the scope", () => {
   const configuration = normalizeContactViewConfiguration({
     filters: [
-      { column: "schoolId", value: " s1 " },
-      { column: "schoolId", value: "s2" },
+      { column: "organizationId", value: " s1 " },
+      { column: "organizationId", value: "s2" },
       { column: "accountId", value: "all" },
       { column: "status", value: "x" },
       { column: "contactRole", value: "  " },
@@ -35,7 +35,7 @@ test("normalization keeps known filters once, drops 'all'/unknown/blank, and fix
     options: { archiveScope: "archived", other: "x" },
   });
   assert.deepEqual(configuration.filters, [
-    { column: "schoolId", value: "s1" },
+    { column: "organizationId", value: "s1" },
     { column: "ownerName", value: "Tubs" },
   ]);
   assert.equal(configuration.displayMode, "table");
@@ -43,7 +43,7 @@ test("normalization keeps known filters once, drops 'all'/unknown/blank, and fix
   assert.deepEqual(contactViewCriteria(configuration), {
     search: "price",
     accountId: undefined,
-    schoolId: "s1",
+    organizationId: "s1",
     contactRole: undefined,
     ownerName: "Tubs",
     region: undefined,

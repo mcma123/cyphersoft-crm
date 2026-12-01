@@ -2,8 +2,8 @@ import type { AdminProfileKey } from "@/features/admin/domain/admin-profile";
 
 export const adminModuleKeys = [
   "dashboard",
-  "schools",
-  "school-contacts",
+  "organizations",
+  "organization-contacts",
   "organogram",
   "contacts",
   "leads",

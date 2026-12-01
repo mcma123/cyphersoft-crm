@@ -35,7 +35,7 @@ export function PrivacyPolicyPage() {
             information;
           </li>
           <li>
-            CRM records such as leads, contacts, schools, accounts, notes, tasks, quotes, invoices,
+            CRM records such as leads, contacts, organizations, accounts, notes, tasks, quotes, invoices,
             and related activity;
           </li>
           <li>

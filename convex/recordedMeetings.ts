@@ -8,9 +8,9 @@ import { rankSearchRecords } from "./globalSearch.lib";
 import { canViewLeads } from "./leadAccess.lib";
 import { isRecordArchived } from "./recordArchive.lib";
 import {
-  canAccessSchoolManagementModule,
-  requireSchoolManagementAccess,
-} from "./schoolManagementAccess";
+  canAccessOrganizationManagementModule,
+  requireOrganizationManagementAccess,
+} from "./organizationManagementAccess";
 
 // Record past meeting (calendar.recordPastMeeting): the lead, deal or contact the meeting was with.
 // The meeting is logged on that record's activity history.
@@ -36,7 +36,7 @@ function leadPerson(lead: Doc<"crm_leads">) {
 export const searchMeetingRecords = query({
   args: { query: v.string() },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolManagementAccess(ctx, "calendar", "edit");
+    const actor = await requireOrganizationManagementAccess(ctx, "calendar", "edit");
     const search = args.query.trim();
     if (search.length < 2) return [];
     if (search.length > MAX_QUERY_LENGTH) {
@@ -45,15 +45,15 @@ export const searchMeetingRecords = query({
     const can = {
       leads: canViewLeads(actor.profileKey),
       deals: canViewDeals(actor.profileKey),
-      contacts: canAccessSchoolManagementModule(actor.profileKey, "contacts", "view"),
+      contacts: canAccessOrganizationManagementModule(actor.profileKey, "contacts", "view"),
     };
-    const [leads, deals, contacts, schools] = await Promise.all([
+    const [leads, deals, contacts, organizations] = await Promise.all([
       can.leads ? ctx.db.query("crm_leads").collect() : [],
       can.deals ? ctx.db.query("crm_deals").collect() : [],
       can.contacts ? ctx.db.query("crm_contacts").collect() : [],
-      can.contacts ? ctx.db.query("crm_schools").collect() : [],
+      can.contacts ? ctx.db.query("crm_organizations").collect() : [],
     ]);
-    const schoolNames = new Map(schools.map((school) => [String(school._id), school.name]));
+    const organizationNames = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
 
     const leadResults = rankSearchRecords(
       leads
@@ -97,16 +97,16 @@ export const searchMeetingRecords = query({
       contacts
         .filter((contact) => !isRecordArchived(contact))
         .map((contact) => {
-          const schoolName = contact.schoolId ? (schoolNames.get(String(contact.schoolId)) ?? "") : "";
+          const organizationName = contact.organizationId ? (organizationNames.get(String(contact.organizationId)) ?? "") : "";
           return {
             value: {
               kind: "contact" as const,
               id: String(contact._id),
               title: contact.fullName,
-              subtitle: join([schoolName, contact.email]),
+              subtitle: join([organizationName, contact.email]),
             },
             primary: contact.fullName,
-            fields: [contact.fullName, contact.email, contact.phone, contact.mobile, schoolName],
+            fields: [contact.fullName, contact.email, contact.phone, contact.mobile, organizationName],
             phones: [contact.phone, contact.mobile],
             updatedAt: contact.updatedAt,
           };
@@ -148,14 +148,14 @@ export async function resolveMeetingRecord(
   }
   const id = ctx.db.normalizeId("crm_contacts", related.id);
   const contact =
-    id && canAccessSchoolManagementModule(actor.profileKey, "contacts", "view") ? await ctx.db.get(id) : null;
+    id && canAccessOrganizationManagementModule(actor.profileKey, "contacts", "view") ? await ctx.db.get(id) : null;
   if (!contact) throw new ConvexError(missing);
   if (isRecordArchived(contact)) throw new ConvexError("That contact is archived.");
-  const school = contact.schoolId ? await ctx.db.get(contact.schoolId) : null;
+  const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
   return {
     kind: "contact",
     id: contact._id,
-    label: school ? `${contact.fullName} · ${school.name}` : contact.fullName,
+    label: organization ? `${contact.fullName} · ${organization.name}` : contact.fullName,
     leadId: null,
   };
 }

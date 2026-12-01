@@ -15,7 +15,7 @@ import { parseSpreadsheetRows } from "@/components/spreadsheet-import";
 import { toast } from "sonner";
 
 type Props = {
-  entityLabel: string; // e.g. "schools", "contacts"
+  entityLabel: string; // e.g. "organizations", "contacts"
   expectedColumns: string[]; // suggested headers shown in template
   acceptedHeaders?: string[];
   minimumHeaderMatches?: number;

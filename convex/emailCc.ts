@@ -3,7 +3,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "./_generated/server";
 
-// CC on one-to-one emails (Lead, Deal, Contact, School "Create an Email" and Quote/Invoice emails):
+// CC on one-to-one emails (Lead, Deal, Contact, Organization "Create an Email" and Quote/Invoice emails):
 // the sender may copy any active team member. A member's CC address is their CRM sender address
 // (Emails > Settings), else their login email. Members with neither cannot be chosen.
 

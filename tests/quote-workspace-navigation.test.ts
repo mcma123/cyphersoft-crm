@@ -30,7 +30,7 @@ test("linked quotes open inside Deals without carrying Pipeline drawers or creat
 
 test("all workspace sections survive Deals URL serialization and browser restoration", () => {
   for (const section of quoteWorkspaceSections) {
-    const original = { section, quote: undefined, opportunity: undefined, school: undefined };
+    const original = { section, quote: undefined, opportunity: undefined, organization: undefined };
     const urlSearch = Object.fromEntries(
       new URLSearchParams(
         Object.entries(toDealsQuoteSearch(original)).filter(([, value]) => value !== undefined) as [
@@ -53,12 +53,12 @@ test("standalone Quotes supports all sections and retains legacy deep links", ()
   assert.deepEqual(parseQuoteWorkspaceSearch({ quote: "quote-a" }), { quote: "quote-a" });
 });
 
-test("opportunity and school create inputs round-trip through the embedded host", () => {
+test("opportunity and organization create inputs round-trip through the embedded host", () => {
   const original = {
     section: "quotes" as const,
     quote: undefined,
     opportunity: "deal-a",
-    school: "Example School",
+    organization: "Example Organization",
   };
   assert.deepEqual(
     getDealsQuoteSearch(parseDealsWorkspaceSearch(toDealsQuoteSearch(original))),
@@ -75,7 +75,7 @@ test("closing a quote retains the current host and workspace section", () => {
 
 test("invalid search values cannot inject unsupported sections or document IDs", () => {
   assert.deepEqual(
-    parseQuoteWorkspaceSearch({ section: "unknown", quote: 42, opportunity: [], school: {} }),
+    parseQuoteWorkspaceSearch({ section: "unknown", quote: 42, opportunity: [], organization: {} }),
     {},
   );
   const restored = parseDealsWorkspaceSearch({

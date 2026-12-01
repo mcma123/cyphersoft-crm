@@ -13,7 +13,7 @@ type OwnerFields = { name: string[]; id?: string };
 const OWNER_TABLES: Record<string, OwnerFields> = {
   crm_leads: { name: ["ownerName", "leadOwner"], id: "ownerUserId" },
   crm_tasks: { name: ["ownerName"], id: "ownerUserId" },
-  crm_schools: { name: ["ownerName"], id: "ownerUserId" },
+  crm_organizations: { name: ["ownerName"], id: "ownerUserId" },
   crm_contacts: { name: ["ownerName"], id: "ownerUserId" },
   crm_calendar_events: { name: ["ownerName"], id: "ownerUserId" },
   crm_demos: { name: ["salespersonName"], id: "salespersonUserId" },

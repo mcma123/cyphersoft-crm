@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireQualifiedLeadViewer } from "./schoolManagementAccess";
+import { requireQualifiedLeadViewer } from "./organizationManagementAccess";
 import { countLeadsForView } from "./leadViewCounts.lib";
 import { hasProbabilityFilter, leadProbabilityMap } from "./leadProbability.lib";
 import { hasNextFollowUpFilter, hasTagFilter, leadNextFollowUpMap, leadTaskTagsMap } from "./leadFollowUp.lib";
@@ -12,7 +12,7 @@ import { hasRegionFilter } from "./region.lib";
 import { hasEmailFollowUpFilter } from "./leadEmailFollowUp.lib";
 import { hasWhatsAppFollowUpFilter } from "./leadWhatsAppFollowUp.lib";
 import { loadLeadEmailFollowUps, loadLeadWhatsAppFollowUps } from "./leads";
-import { loadSchoolRegions } from "./schoolRegions";
+import { loadOrganizationRegions } from "./organizationRegions";
 import { hasInvalidRepeatedFilters } from "./region.lib";
 import { isRecordInPeriod, periodFieldForSort, storedAddedPeriod } from "./addedPeriod.lib";
 
@@ -35,7 +35,7 @@ const leadFilterColumnValidator = v.union(
   v.literal("firstContactDate"),
   v.literal("lastContactDate"),
   v.literal("numberOfTimesContacted"),
-  v.literal("schoolType"),
+  v.literal("organizationType"),
   v.literal("dataSource"),
   v.literal("leadConversionTime"),
   v.literal("overallSalesDuration"),
@@ -47,7 +47,7 @@ const leadFilterColumnValidator = v.union(
   v.literal("receivedAt"),
   v.literal("probability"),
   v.literal("nextFollowUp"),
-  // The lead's Region (state), else its linked school's region (region.lib.ts).
+  // The lead's Region (state), else its linked organization's region (region.lib.ts).
   v.literal("region"),
 );
 const leadFilterValidator = v.object({
@@ -192,14 +192,14 @@ export const getCounts = query({
         probability?: number;
         nextFollowUp?: string;
         followUpTags?: string[];
-        schoolRegion?: string;
+        organizationRegion?: string;
         emailFollowUp?: string;
         whatsAppFollowUp?: string;
       }
     > = leads;
     if (needsProbability || needsFollowUp || needsTaskTags || needsRegion || needsEmailFollowUp || needsWhatsAppFollowUp) {
-      const schoolRegions = needsRegion
-        ? await loadSchoolRegions(ctx, leads.map((lead) => lead.schoolId))
+      const organizationRegions = needsRegion
+        ? await loadOrganizationRegions(ctx, leads.map((lead) => lead.organizationId))
         : null;
       const probabilities = needsProbability
         ? leadProbabilityMap(leads, await ctx.db.query("crm_deals").collect())
@@ -224,7 +224,7 @@ export const getCounts = query({
         probability: probabilities?.get(String(lead._id)),
         nextFollowUp: followUps?.get(String(lead._id)),
         followUpTags: taskTags?.get(String(lead._id)),
-        schoolRegion: lead.schoolId ? schoolRegions?.get(String(lead.schoolId)) : undefined,
+        organizationRegion: lead.organizationId ? organizationRegions?.get(String(lead.organizationId)) : undefined,
         emailFollowUp: emailFollowUps?.get(String(lead._id)),
         whatsAppFollowUp: whatsAppFollowUps?.get(String(lead._id)),
       }));

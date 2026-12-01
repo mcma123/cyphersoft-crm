@@ -1385,7 +1385,7 @@ export function DealsPage() {
             onViewQuotes={() => viewLinkedQuotes(selectedDeal)}
             onCreateQuote={canViewQuotes && can("quotes", "create") ? () => {
               setSelectedDeal(null);
-              void navigate({ search: toDealsQuoteSearch({ section: "quotes", opportunity: selectedDeal.id, school: selectedDeal.account }) });
+              void navigate({ search: toDealsQuoteSearch({ section: "quotes", opportunity: selectedDeal.id, organization: selectedDeal.account }) });
             } : undefined}
             onUpdateDeal={async (values) => {
               await updateDeal(selectedDeal.id, values);

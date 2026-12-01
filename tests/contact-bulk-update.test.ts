@@ -10,7 +10,7 @@ import {
 test("only allowlisted contact fields and valid values are accepted", () => {
   assert.deepEqual(parseContactBulkUpdate("role", " Shared stakeholder "), { ok: true, field: "role", value: "Shared stakeholder" });
   assert.equal(parseContactBulkUpdate("role", "Boss").ok, false);
-  assert.deepEqual(parseContactBulkUpdate("school", ""), { ok: true, field: "school", value: null });
+  assert.deepEqual(parseContactBulkUpdate("organization", ""), { ok: true, field: "organization", value: null });
   assert.deepEqual(parseContactBulkUpdate("account", "abc"), { ok: true, field: "account", value: "abc" });
   assert.equal(parseContactBulkUpdate("owner", " ").ok, false);
   assert.equal(parseContactBulkUpdate("email", "x@y.z").ok, false);
@@ -43,20 +43,20 @@ test("decision metadata uses the canonical option lists and empty clears", () =>
   }
 });
 
-test("contacts must keep a school or account link", () => {
-  assert.equal(contactKeepsLink({ schoolId: null, accountId: "a" }), true);
-  assert.equal(contactKeepsLink({ schoolId: "s", accountId: null }), true);
-  assert.equal(contactKeepsLink({ schoolId: null, accountId: null }), false);
+test("contacts must keep an organization or account link", () => {
+  assert.equal(contactKeepsLink({ organizationId: null, accountId: "a" }), true);
+  assert.equal(contactKeepsLink({ organizationId: "s", accountId: null }), true);
+  assert.equal(contactKeepsLink({ organizationId: null, accountId: null }), false);
 });
 
 test("link additions are applied before link removals", () => {
   const updates: NormalizedContactBulkUpdate[] = [
-    { field: "school", value: null },
+    { field: "organization", value: null },
     { field: "department", value: "Finance" },
     { field: "account", value: "acc1" },
   ];
   assert.deepEqual(
     orderContactBulkUpdates(updates).map((update) => update.field),
-    ["department", "account", "school"],
+    ["department", "account", "organization"],
   );
 });

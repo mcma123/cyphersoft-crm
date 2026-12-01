@@ -3,7 +3,7 @@
 
 export const PRODUCT_INTEREST_OPTIONS = [
   "Cubroid Coding Blocks",
-  "Customised School App",
+  "Customised Organization App",
   "Coding & Robotics",
 ] as const;
 
@@ -18,9 +18,9 @@ const RULES: ReadonlyArray<{ product: ProductInterest; text: RegExp; tag: RegExp
     tag: /^cubroid/i,
   },
   {
-    product: "Customised School App",
-    text: /customi[sz]ed\s+school\s+apps?|school'?s?\s+apps?\b|app\s+to\s+help\s+with|parent\s+communication|fee\s+management|permission\s+slips|events\s+and\s+school\s+calendars|\bcptd\b/i,
-    tag: /school\s*apps?/i,
+    product: "Customised Organization App",
+    text: /customi[sz]ed\s+organization\s+apps?|organization'?s?\s+apps?\b|app\s+to\s+help\s+with|parent\s+communication|fee\s+management|permission\s+slips|events\s+and\s+organization\s+calendars|\bcptd\b/i,
+    tag: /organization\s*apps?/i,
   },
   {
     product: "Coding & Robotics",

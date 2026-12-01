@@ -1,7 +1,7 @@
 export const DEAL_FILTER_COLUMNS = [
   "name",
   "account",
-  // The linked lead's Region, else the deal's (or lead's) school region; set by mapDeal.
+  // The linked lead's Region, else the deal's (or lead's) organization region; set by mapDeal.
   "region",
   "contactName",
   "stage",

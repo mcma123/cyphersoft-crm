@@ -83,7 +83,7 @@ function useExportRegistrations() {
     try {
       const session = await convex.query(api.bookingLinks.getGroupSessionRegistrations, { timeLinkId });
       const origin = window.location.origin;
-      const header = ["Registered", "Name", "School / organisation", "Email", "Phone", "Lead status", "Lead tag", "Lead link"];
+      const header = ["Registered", "Name", "Organization", "Email", "Phone", "Lead status", "Lead tag", "Lead link"];
       const rows = session.registrations.map((row) =>
         [
           new Date(row.registeredAt).toLocaleString("en-ZA"),

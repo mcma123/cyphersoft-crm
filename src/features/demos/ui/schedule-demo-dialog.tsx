@@ -44,23 +44,23 @@ import {
   type OnlineMeetingDraft,
 } from "./demo-online-meeting";
 
-type SchoolOption = { id: string; name: string };
+type OrganizationOption = { id: string; name: string };
 
 type Opportunity = {
   kind: "lead" | "deal";
   id: string;
   title: string;
   subtitle: string;
-  schoolId: string | null;
-  schoolName: string | null;
-  /** Account/company name; suggested when a record with no school yet needs one created. */
+  organizationId: string | null;
+  organizationName: string | null;
+  /** Account/company name; suggested when a record with no organization yet needs one created. */
   accountName?: string;
   contactName: string;
   email: string | null;
 };
 
 export type ScheduleDemoInput = {
-  schoolId: string;
+  organizationId: string;
   sourceLeadId?: string;
   sourceDealId?: string;
   salespersonUserId: string;
@@ -79,7 +79,7 @@ export type RecordCompletedDemoInput = ScheduleDemoInput & { outcome: string };
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  schools: SchoolOption[];
+  organizations: OrganizationOption[];
   types: readonly string[];
   ownerOptions: Array<{ value: string; label: string }>;
   currentOwnerId: string;
@@ -106,12 +106,12 @@ const emptyForm = {
   outcome: "",
 };
 
-// Schedule demo: pick a school, then the Lead or Deal the demo is for (searchable, with inline
+// Schedule demo: pick an organization, then the Lead or Deal the demo is for (searchable, with inline
 // creation), and for Online demos book the Google Meet / Zoom meeting in the same save.
 export function ScheduleDemoDialog({
   open,
   onOpenChange,
-  schools,
+  organizations,
   types,
   ownerOptions,
   currentOwnerId,
@@ -124,16 +124,16 @@ export function ScheduleDemoDialog({
 }: Props) {
   const completedMode = mode === "completed";
   const { can } = useSession();
-  const [school, setSchool] = useState<SchoolOption | null>(null);
+  const [organization, setOrganization] = useState<OrganizationOption | null>(null);
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [meetingDraft, setMeetingDraft] = useState<OnlineMeetingDraft>(emptyOnlineMeetingDraft());
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [createSchoolOpen, setCreateSchoolOpen] = useState(false);
-  // Prefills Create school when a picked lead/deal has no school yet (e.g. "Eagle house").
-  const [newSchoolName, setNewSchoolName] = useState("");
+  const [createOrganizationOpen, setCreateOrganizationOpen] = useState(false);
+  // Prefills Create organization when a picked lead/deal has no organization yet (e.g. "Eagle house").
+  const [newOrganizationName, setNewOrganizationName] = useState("");
   const [createLeadOpen, setCreateLeadOpen] = useState(false);
   const providers = useDemoMeetingProviders(open);
   const isOnline = !completedMode && form.type === "Online";
@@ -148,7 +148,7 @@ export function ScheduleDemoDialog({
   // Each dialog session starts clean with a fresh idempotency key for the meeting.
   useEffect(() => {
     if (!open) return;
-    setSchool(null);
+    setOrganization(null);
     setOpportunity(null);
     setForm({
       ...emptyForm,
@@ -170,13 +170,13 @@ export function ScheduleDemoDialog({
 
   function chooseOpportunity(next: Opportunity) {
     setOpportunity(next);
-    if (next.schoolId && next.schoolId !== school?.id) {
-      setSchool({ id: next.schoolId, name: next.schoolName ?? "School" });
+    if (next.organizationId && next.organizationId !== organization?.id) {
+      setOrganization({ id: next.organizationId, name: next.organizationName ?? "Organization" });
     }
-    // No school yet: keep the record and ask for its school (booking links the record to it).
-    if (!next.schoolId && !school && can("schools", "edit")) {
-      setNewSchoolName(next.accountName ?? "");
-      setCreateSchoolOpen(true);
+    // No organization yet: keep the record and ask for its organization (booking links the record to it).
+    if (!next.organizationId && !organization && can("organizations", "edit")) {
+      setNewOrganizationName(next.accountName ?? "");
+      setCreateOrganizationOpen(true);
     }
     if (next.email) {
       setMeetingDraft((current) => ({
@@ -186,17 +186,17 @@ export function ScheduleDemoDialog({
     }
   }
 
-  function chooseSchool(next: SchoolOption) {
-    setSchool(next);
-    // A record with no school yet stays selected; it is linked to this school when saved.
-    if (opportunity && opportunity.schoolId && opportunity.schoolId !== next.id) setOpportunity(null);
+  function chooseOrganization(next: OrganizationOption) {
+    setOrganization(next);
+    // A record with no organization yet stays selected; it is linked to this organization when saved.
+    if (opportunity && opportunity.organizationId && opportunity.organizationId !== next.id) setOpportunity(null);
   }
 
   const set = (key: keyof typeof emptyForm) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
   const missing = [
-    !school && "school",
+    !organization && "organization",
     !opportunity && "lead or deal",
     !form.salespersonUserId && "salesperson",
     !form.scheduledDate && "date",
@@ -217,7 +217,7 @@ export function ScheduleDemoDialog({
       setError("Finish the online meeting details (provider and at least one client email).");
       return;
     }
-    if (!school || !opportunity) return;
+    if (!organization || !opportunity) return;
     if (completedMode && today && form.scheduledDate > today) {
       setError("A completed demo cannot be dated in the future.");
       return;
@@ -227,7 +227,7 @@ export function ScheduleDemoDialog({
     if (completedMode) {
       try {
         await onRecordCompleted?.({
-          schoolId: school.id,
+          organizationId: organization.id,
           sourceLeadId: opportunity.kind === "lead" ? opportunity.id : undefined,
           sourceDealId: opportunity.kind === "deal" ? opportunity.id : undefined,
           salespersonUserId: form.salespersonUserId,
@@ -242,7 +242,7 @@ export function ScheduleDemoDialog({
           outcome: form.outcome,
         });
         toast.success("Completed demo recorded", {
-          description: `${school.name} – counted in Demos completed for ${form.scheduledDate}.`,
+          description: `${organization.name} – counted in Demos completed for ${form.scheduledDate}.`,
         });
         onOpenChange(false);
       } catch (recordError) {
@@ -255,7 +255,7 @@ export function ScheduleDemoDialog({
     try {
       const picked = canPickPeople ? people : [];
       const { demoId } = await onSchedule({
-        schoolId: school.id,
+        organizationId: organization.id,
         sourceLeadId: opportunity.kind === "lead" ? opportunity.id : undefined,
         sourceDealId: opportunity.kind === "deal" ? opportunity.id : undefined,
         salespersonUserId: form.salespersonUserId,
@@ -288,7 +288,7 @@ export function ScheduleDemoDialog({
         : "";
       if (!isOnline) {
         await addPeople();
-        toast.success("Demo scheduled", { description: `${school.name} – ${opportunity.title}.${notified}` });
+        toast.success("Demo scheduled", { description: `${organization.name} – ${opportunity.title}.${notified}` });
         onOpenChange(false);
         return;
       }
@@ -305,7 +305,7 @@ export function ScheduleDemoDialog({
         await providers.createDemoMeeting({
           demoId,
           draft,
-          title: demoMeetingTitle(school.name, form.productLabel),
+          title: demoMeetingTitle(organization.name, form.productLabel),
           date: form.scheduledDate,
           time: form.scheduledTime,
           requestKey,
@@ -338,7 +338,7 @@ export function ScheduleDemoDialog({
             <DialogDescription>
               {completedMode
                 ? "Record a demo that already happened without being booked (an impromptu demo). It counts in Demos completed on the date you choose."
-                : "Choose the school and the lead or deal the demo is for. Online demos also book your Google Meet or Zoom meeting and send the link."}
+                : "Choose the organization and the lead or deal the demo is for. Online demos also book your Google Meet or Zoom meeting and send the link."}
             </DialogDescription>
           </DialogHeader>
 
@@ -346,25 +346,25 @@ export function ScheduleDemoDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>
-                  School <span className="text-destructive">*</span>
+                  Organization <span className="text-destructive">*</span>
                 </Label>
-                <SchoolPicker
-                  schools={schools}
-                  value={school}
-                  onChange={chooseSchool}
+                <OrganizationPicker
+                  organizations={organizations}
+                  value={organization}
+                  onChange={chooseOrganization}
                   onCreate={
-                    can("schools", "edit")
+                    can("organizations", "edit")
                       ? () => {
-                          setNewSchoolName("");
-                          setCreateSchoolOpen(true);
+                          setNewOrganizationName("");
+                          setCreateOrganizationOpen(true);
                         }
                       : undefined
                   }
                 />
-                {opportunity && !opportunity.schoolId && !school ? (
+                {opportunity && !opportunity.organizationId && !organization ? (
                   <p className="text-xs text-amber-700">
-                    {opportunity.accountName || opportunity.title} has no school yet. Choose its school
-                    {can("schools", "edit") ? " or create it" : ""}; saving links it to that school.
+                    {opportunity.accountName || opportunity.title} has no organization yet. Choose its organization
+                    {can("organizations", "edit") ? " or create it" : ""}; saving links it to that organization.
                   </p>
                 ) : null}
               </div>
@@ -374,11 +374,11 @@ export function ScheduleDemoDialog({
                 </Label>
                 <OpportunityPicker
                   enabled={open}
-                  school={school}
+                  organization={organization}
                   value={opportunity}
                   onChange={chooseOpportunity}
                   onCreateLead={
-                    school && can("leads", "edit") ? () => setCreateLeadOpen(true) : undefined
+                    organization && can("leads", "edit") ? () => setCreateLeadOpen(true) : undefined
                   }
                 />
               </div>
@@ -560,17 +560,17 @@ export function ScheduleDemoDialog({
         </DialogContent>
       </Dialog>
 
-      <CreateSchoolDialog
-        open={createSchoolOpen}
-        initialName={newSchoolName}
-        onOpenChange={setCreateSchoolOpen}
-        onCreated={(created) => chooseSchool(created)}
+      <CreateOrganizationDialog
+        open={createOrganizationOpen}
+        initialName={newOrganizationName}
+        onOpenChange={setCreateOrganizationOpen}
+        onCreated={(created) => chooseOrganization(created)}
       />
-      {school ? (
+      {organization ? (
         <CreateLeadDialog
           open={createLeadOpen}
           onOpenChange={setCreateLeadOpen}
-          school={school}
+          organization={organization}
           onCreated={chooseOpportunity}
         />
       ) : null}
@@ -578,15 +578,15 @@ export function ScheduleDemoDialog({
   );
 }
 
-function SchoolPicker({
-  schools,
+function OrganizationPicker({
+  organizations,
   value,
   onChange,
   onCreate,
 }: {
-  schools: SchoolOption[];
-  value: SchoolOption | null;
-  onChange: (school: SchoolOption) => void;
+  organizations: OrganizationOption[];
+  value: OrganizationOption | null;
+  onChange: (organization: OrganizationOption) => void;
   onCreate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -595,28 +595,28 @@ function SchoolPicker({
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" role="combobox" className="h-9 justify-between font-normal">
           <span className={`truncate ${value ? "" : "text-muted-foreground"}`}>
-            {value?.name ?? "Search schools..."}
+            {value?.name ?? "Search organizations..."}
           </span>
           <ChevronsUpDown className="h-4 w-4 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] min-w-72 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Type a school name..." />
+          <CommandInput placeholder="Type an organization name..." />
           <CommandList>
-            <CommandEmpty>No school found.</CommandEmpty>
+            <CommandEmpty>No organization found.</CommandEmpty>
             <CommandGroup>
-              {schools.map((school) => (
+              {organizations.map((organization) => (
                 <CommandItem
-                  key={school.id}
-                  value={`${school.name} ${school.id}`}
+                  key={organization.id}
+                  value={`${organization.name} ${organization.id}`}
                   onSelect={() => {
-                    onChange(school);
+                    onChange(organization);
                     setOpen(false);
                   }}
                 >
-                  <Check className={`mr-2 h-4 w-4 ${value?.id === school.id ? "opacity-100" : "opacity-0"}`} />
-                  {school.name}
+                  <Check className={`mr-2 h-4 w-4 ${value?.id === organization.id ? "opacity-100" : "opacity-0"}`} />
+                  {organization.name}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -633,7 +633,7 @@ function SchoolPicker({
                   onCreate();
                 }}
               >
-                <Plus className="h-3.5 w-3.5" /> Create school
+                <Plus className="h-3.5 w-3.5" /> Create organization
               </Button>
             </div>
           ) : null}
@@ -645,13 +645,13 @@ function SchoolPicker({
 
 function OpportunityPicker({
   enabled,
-  school,
+  organization,
   value,
   onChange,
   onCreateLead,
 }: {
   enabled: boolean;
-  school: SchoolOption | null;
+  organization: OrganizationOption | null;
   value: Opportunity | null;
   onChange: (opportunity: Opportunity) => void;
   onCreateLead?: () => void;
@@ -659,10 +659,10 @@ function OpportunityPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
-  const canQuery = enabled && open && (Boolean(school) || debouncedSearch.length >= 2);
+  const canQuery = enabled && open && (Boolean(organization) || debouncedSearch.length >= 2);
   const results = useQuery(
     api.demos.searchDemoOpportunities,
-    canQuery ? { search: debouncedSearch, schoolId: (school?.id as never) ?? undefined } : "skip",
+    canQuery ? { search: debouncedSearch, organizationId: (organization?.id as never) ?? undefined } : "skip",
   ) as Opportunity[] | undefined;
   const leads = (results ?? []).filter((item) => item.kind === "lead");
   const deals = (results ?? []).filter((item) => item.kind === "deal");
@@ -686,14 +686,14 @@ function OpportunityPicker({
       <PopoverContent className="w-[--radix-popover-trigger-width] min-w-80 p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder={school ? `Search in ${school.name}...` : "Type at least 2 letters..."}
+            placeholder={organization ? `Search in ${organization.name}...` : "Type at least 2 letters..."}
             value={search}
             onValueChange={setSearch}
           />
           <CommandList>
             {!canQuery ? (
               <div className="px-3 py-4 text-sm text-muted-foreground">
-                Choose a school or type a lead, account, or deal name.
+                Choose an organization or type a lead, account, or deal name.
               </div>
             ) : results === undefined ? (
               <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
@@ -701,7 +701,7 @@ function OpportunityPicker({
               </div>
             ) : (
               <CommandEmpty>
-                {school ? `No open leads or deals found for ${school.name}.` : "No matching leads or deals."}
+                {organization ? `No open leads or deals found for ${organization.name}.` : "No matching leads or deals."}
               </CommandEmpty>
             )}
             {[
@@ -719,7 +719,7 @@ function OpportunityPicker({
                         <div className="truncate text-sm">{item.title}</div>
                         <div className="truncate text-xs text-muted-foreground">
                           {item.subtitle}
-                          {!school && item.schoolName ? ` · ${item.schoolName}` : ""}
+                          {!organization && item.organizationName ? ` · ${item.organizationName}` : ""}
                         </div>
                       </div>
                       <Badge variant="outline" className="ml-auto text-[10px]">
@@ -731,7 +731,7 @@ function OpportunityPicker({
               ) : null,
             )}
           </CommandList>
-          {onCreateLead && school ? (
+          {onCreateLead && organization ? (
             <div className="border-t p-1">
               <Button
                 type="button"
@@ -743,7 +743,7 @@ function OpportunityPicker({
                   onCreateLead();
                 }}
               >
-                <Plus className="h-3.5 w-3.5" /> Create lead in {school.name}
+                <Plus className="h-3.5 w-3.5" /> Create lead in {organization.name}
               </Button>
             </div>
           ) : null}
@@ -753,7 +753,7 @@ function OpportunityPicker({
   );
 }
 
-function CreateSchoolDialog({
+function CreateOrganizationDialog({
   open,
   initialName = "",
   onOpenChange,
@@ -762,9 +762,9 @@ function CreateSchoolDialog({
   open: boolean;
   initialName?: string;
   onOpenChange: (open: boolean) => void;
-  onCreated: (school: SchoolOption) => void;
+  onCreated: (organization: OrganizationOption) => void;
 }) {
-  const createSchool = useMutation(api.schools.createSchool);
+  const createOrganization = useMutation(api.organizations.createOrganization);
   const [values, setValues] = useState({ name: "", location: "", region: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -780,21 +780,21 @@ function CreateSchoolDialog({
     event.preventDefault();
     event.stopPropagation();
     if (!values.name.trim() || !values.location.trim() || !values.region.trim()) {
-      setError("School name, location, and region are required.");
+      setError("Organization name, location, and region are required.");
       return;
     }
     setSaving(true);
     try {
-      const result = await createSchool({
+      const result = await createOrganization({
         name: values.name.trim(),
         location: values.location.trim(),
         region: values.region.trim(),
       });
-      onCreated({ id: String(result.school.id), name: result.school.name });
-      toast.success("School created", { description: result.school.name });
+      onCreated({ id: String(result.organization.id), name: result.organization.name });
+      toast.success("Organization created", { description: result.organization.name });
       onOpenChange(false);
     } catch (createError) {
-      setError(readableErrorMessage(createError, "Failed to create the school."));
+      setError(readableErrorMessage(createError, "Failed to create the organization."));
     } finally {
       setSaving(false);
     }
@@ -804,23 +804,23 @@ function CreateSchoolDialog({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create school</DialogTitle>
-          <DialogDescription>Add the school here; you can complete its details later in Schools.</DialogDescription>
+          <DialogTitle>Create organization</DialogTitle>
+          <DialogDescription>Add the organization here; you can complete its details later in Organizations.</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={handleSubmit}>
           {(
             [
-              ["name", "School name", "e.g. Greenside High School"],
+              ["name", "Organization name", "e.g. Greenside High Organization"],
               ["location", "Location", "Suburb, City"],
               ["region", "Region / Province", "e.g. Gauteng"],
             ] as const
           ).map(([key, label, placeholder]) => (
             <div key={key} className="grid gap-1.5">
-              <Label htmlFor={`new-school-${key}`}>
+              <Label htmlFor={`new-organization-${key}`}>
                 {label} <span className="text-destructive">*</span>
               </Label>
               <Input
-                id={`new-school-${key}`}
+                id={`new-organization-${key}`}
                 value={values[key]}
                 placeholder={placeholder}
                 onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
@@ -833,7 +833,7 @@ function CreateSchoolDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Creating..." : "Create school"}
+              {saving ? "Creating..." : "Create organization"}
             </Button>
           </DialogFooter>
         </form>
@@ -845,15 +845,15 @@ function CreateSchoolDialog({
 function CreateLeadDialog({
   open,
   onOpenChange,
-  school,
+  organization,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  school: SchoolOption;
+  organization: OrganizationOption;
   onCreated: (opportunity: Opportunity) => void;
 }) {
-  const createLead = useMutation(api.leads.createLeadFromSchool);
+  const createLead = useMutation(api.leads.createLeadFromOrganization);
   const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -875,10 +875,10 @@ function CreateLeadDialog({
     setSaving(true);
     try {
       const result = await createLead({
-        schoolId: school.id as never,
+        organizationId: organization.id as never,
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
-        company: school.name,
+        company: organization.name,
         email: values.email.trim(),
         phone: values.phone.trim() || undefined,
       });
@@ -888,12 +888,12 @@ function CreateLeadDialog({
         id: String(result.id),
         title: name,
         subtitle: "Lead · New",
-        schoolId: school.id,
-        schoolName: school.name,
+        organizationId: organization.id,
+        organizationName: organization.name,
         contactName: name,
         email: values.email.trim().toLowerCase(),
       });
-      toast.success("Lead created", { description: `${name} at ${school.name}` });
+      toast.success("Lead created", { description: `${name} at ${organization.name}` });
       onOpenChange(false);
     } catch (createError) {
       setError(readableErrorMessage(createError, "Failed to create the lead."));
@@ -906,8 +906,8 @@ function CreateLeadDialog({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create lead in {school.name}</DialogTitle>
-          <DialogDescription>The new lead is linked to this school and selected for the demo.</DialogDescription>
+          <DialogTitle>Create lead in {organization.name}</DialogTitle>
+          <DialogDescription>The new lead is linked to this organization and selected for the demo.</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={handleSubmit}>
           <div className="grid gap-3 sm:grid-cols-2">

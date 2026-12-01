@@ -19,7 +19,7 @@ import { dealFilterColumns } from "../src/features/deals/application/filter-deal
 import { leadFilterableColumns } from "../src/features/leads/application/filter-leads.ts";
 
 function candidate(id: string, overrides: Partial<EmailRecipientCandidate> = {}): EmailRecipientCandidate {
-  return { id, name: id.toUpperCase(), company: "School", searchText: "", ownerName: null, ...overrides };
+  return { id, name: id.toUpperCase(), company: "Organization", searchText: "", ownerName: null, ...overrides };
 }
 
 const batch = "2026-10-15T09:00:00.000Z";
@@ -171,7 +171,7 @@ test("quote recipient filters allow several products but one status", () => {
     { column: "tag", value: "a" },
     { column: "tag", value: "b" },
   ]).ok, false);
-  assert.equal(normalizeRecipientFilters("schools", [{ column: "product", value: "p1" }]).ok, false);
+  assert.equal(normalizeRecipientFilters("organizations", [{ column: "product", value: "p1" }]).ok, false);
 });
 
 test("quotes match any chosen product and the derived status", () => {

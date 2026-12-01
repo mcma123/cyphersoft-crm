@@ -1,5 +1,5 @@
-// Demos-page booking rules: every demo is booked for exactly one Lead or Deal at a school,
-// and the Schedule demo dialog searches those records (optionally scoped to one school).
+// Demos-page booking rules: every demo is booked for exactly one Lead or Deal at an organization,
+// and the Schedule demo dialog searches those records (optionally scoped to one organization).
 import { rankSearchRecords, type SearchableRecord } from "./globalSearch.lib";
 
 export type DemoSourceKind = "lead" | "deal";
@@ -13,11 +13,11 @@ export function requireSingleDemoSource(input: { sourceLeadId?: string; sourceDe
   return { ok: false as const, error: "Choose the lead or deal this demo is for." };
 }
 
-type SchoolRef = { _id: string; name: string; archivedAt?: string };
+type OrganizationRef = { _id: string; name: string; archivedAt?: string };
 
 export type DemoSourceLead = {
   _id: string;
-  schoolId?: string;
+  organizationId?: string;
   company: string;
   name: string;
   firstName?: string;
@@ -32,7 +32,7 @@ export type DemoSourceLead = {
 
 export type DemoSourceDeal = {
   _id: string;
-  schoolId?: string;
+  organizationId?: string;
   account: string;
   name: string;
   contactName: string;
@@ -53,31 +53,31 @@ function sameName(left: string | undefined, right: string | undefined) {
   return Boolean(a) && a === (right ?? "").trim().toLocaleLowerCase();
 }
 
-export function leadBelongsToSchool(lead: Pick<DemoSourceLead, "schoolId" | "company">, school: SchoolRef) {
-  return lead.schoolId ? String(lead.schoolId) === String(school._id) : sameName(lead.company, school.name);
+export function leadBelongsToOrganization(lead: Pick<DemoSourceLead, "organizationId" | "company">, organization: OrganizationRef) {
+  return lead.organizationId ? String(lead.organizationId) === String(organization._id) : sameName(lead.company, organization.name);
 }
 
-export function dealBelongsToSchool(
-  deal: Pick<DemoSourceDeal, "schoolId" | "account">,
-  school: SchoolRef,
-  sourceLead?: Pick<DemoSourceLead, "schoolId"> | null,
+export function dealBelongsToOrganization(
+  deal: Pick<DemoSourceDeal, "organizationId" | "account">,
+  organization: OrganizationRef,
+  sourceLead?: Pick<DemoSourceLead, "organizationId"> | null,
 ) {
-  if (deal.schoolId) return String(deal.schoolId) === String(school._id);
-  if (sourceLead?.schoolId) return String(sourceLead.schoolId) === String(school._id);
-  return sameName(deal.account, school.name);
+  if (deal.organizationId) return String(deal.organizationId) === String(organization._id);
+  if (sourceLead?.organizationId) return String(sourceLead.organizationId) === String(organization._id);
+  return sameName(deal.account, organization.name);
 }
 
 /**
- * A lead/deal with no school link whose name matches no active school ("No school yet" in the
- * picker) may be booked at the school the user chooses or creates; booking then links it there.
- * Records already linked, or named after another existing school, must still belong to the school.
+ * A lead/deal with no organization link whose name matches no active organization ("No organization yet" in the
+ * picker) may be booked at the organization the user chooses or creates; booking then links it there.
+ * Records already linked, or named after another existing organization, must still belong to the organization.
  */
 export function canLinkUnmatchedRecord(
-  record: { schoolId?: string; name: string; sourceLeadSchoolId?: string },
-  schools: readonly Pick<SchoolRef, "name" | "archivedAt">[],
+  record: { organizationId?: string; name: string; sourceLeadOrganizationId?: string },
+  organizations: readonly Pick<OrganizationRef, "name" | "archivedAt">[],
 ) {
-  if (record.schoolId || record.sourceLeadSchoolId) return false;
-  return !schools.some((school) => !school.archivedAt && sameName(school.name, record.name));
+  if (record.organizationId || record.sourceLeadOrganizationId) return false;
+  return !organizations.some((organization) => !organization.archivedAt && sameName(organization.name, record.name));
 }
 
 export function isBookableLead(lead: Pick<DemoSourceLead, "archivedAt" | "status">) {
@@ -93,9 +93,9 @@ export type DemoOpportunityOption = {
   id: string;
   title: string;
   subtitle: string;
-  schoolId: string | null;
-  schoolName: string | null;
-  /** The record's account/company name: suggested name when its school must be created. */
+  organizationId: string | null;
+  organizationName: string | null;
+  /** The record's account/company name: suggested name when its organization must be created. */
   accountName: string;
   contactName: string;
   email: string | null;
@@ -111,70 +111,70 @@ export const DEMO_OPPORTUNITY_LIMIT = 20;
 export function searchDemoOpportunityOptions(input: {
   leads: readonly DemoSourceLead[];
   deals: readonly DemoSourceDeal[];
-  schools: readonly SchoolRef[];
+  organizations: readonly OrganizationRef[];
   search: string;
-  schoolId?: string;
+  organizationId?: string;
   limit?: number;
 }): DemoOpportunityOption[] {
   const search = input.search.trim();
   const limit = input.limit ?? DEMO_OPPORTUNITY_LIMIT;
-  const activeSchools = input.schools.filter((school) => !school.archivedAt);
-  const schoolById = new Map(activeSchools.map((school) => [String(school._id), school]));
-  const schoolByName = new Map(activeSchools.map((school) => [school.name.trim().toLocaleLowerCase(), school]));
-  const scopedSchool = input.schoolId ? schoolById.get(String(input.schoolId)) : undefined;
-  if (input.schoolId && !scopedSchool) return [];
-  if (!scopedSchool && search.length < 2) return [];
+  const activeOrganizations = input.organizations.filter((organization) => !organization.archivedAt);
+  const organizationById = new Map(activeOrganizations.map((organization) => [String(organization._id), organization]));
+  const organizationByName = new Map(activeOrganizations.map((organization) => [organization.name.trim().toLocaleLowerCase(), organization]));
+  const scopedOrganization = input.organizationId ? organizationById.get(String(input.organizationId)) : undefined;
+  if (input.organizationId && !scopedOrganization) return [];
+  if (!scopedOrganization && search.length < 2) return [];
   const leadById = new Map(input.leads.map((lead) => [String(lead._id), lead]));
 
-  const schoolFor = (schoolId: string | undefined, name: string) =>
-    (schoolId ? schoolById.get(String(schoolId)) : undefined) ??
-    (schoolId ? undefined : schoolByName.get(name.trim().toLocaleLowerCase()));
+  const organizationFor = (organizationId: string | undefined, name: string) =>
+    (organizationId ? organizationById.get(String(organizationId)) : undefined) ??
+    (organizationId ? undefined : organizationByName.get(name.trim().toLocaleLowerCase()));
 
   const records: SearchableRecord<DemoOpportunityOption>[] = [];
   for (const lead of input.leads) {
     if (!isBookableLead(lead)) continue;
-    if (scopedSchool && !leadBelongsToSchool(lead, scopedSchool)) continue;
-    // A record whose school isn't in Schools yet is still offered (school: null); the dialog then
-    // asks for the school to be chosen or created, and booking checks it belongs to that school.
-    const school = scopedSchool ?? schoolFor(lead.schoolId, lead.company);
+    if (scopedOrganization && !leadBelongsToOrganization(lead, scopedOrganization)) continue;
+    // A record whose organization isn't in Organizations yet is still offered (organization: null); the dialog then
+    // asks for the organization to be chosen or created, and booking checks it belongs to that organization.
+    const organization = scopedOrganization ?? organizationFor(lead.organizationId, lead.company);
     const person = [lead.firstName, lead.lastName].filter(Boolean).join(" ") || lead.name;
     records.push({
       value: {
         kind: "lead",
         id: String(lead._id),
         title: person,
-        subtitle: `Lead · ${lead.status} · ${lead.ownerName}${school ? "" : " · No school yet"}`,
-        schoolId: school ? String(school._id) : null,
-        schoolName: school ? school.name : null,
+        subtitle: `Lead · ${lead.status} · ${lead.ownerName}${organization ? "" : " · No organization yet"}`,
+        organizationId: organization ? String(organization._id) : null,
+        organizationName: organization ? organization.name : null,
         accountName: lead.company,
         contactName: lead.contactName || person,
         email: validEmail(lead.email),
       },
       primary: person,
-      fields: [person, lead.name, lead.company, lead.contactName, lead.email, school?.name],
+      fields: [person, lead.name, lead.company, lead.contactName, lead.email, organization?.name],
       updatedAt: lead.updatedAt,
     });
   }
   for (const deal of input.deals) {
     if (!isBookableDeal(deal)) continue;
     const sourceLead = deal.sourceLeadId ? leadById.get(String(deal.sourceLeadId)) : undefined;
-    if (scopedSchool && !dealBelongsToSchool(deal, scopedSchool, sourceLead)) continue;
-    const school =
-      scopedSchool ?? schoolFor(deal.schoolId ?? sourceLead?.schoolId, deal.account);
+    if (scopedOrganization && !dealBelongsToOrganization(deal, scopedOrganization, sourceLead)) continue;
+    const organization =
+      scopedOrganization ?? organizationFor(deal.organizationId ?? sourceLead?.organizationId, deal.account);
     records.push({
       value: {
         kind: "deal",
         id: String(deal._id),
         title: deal.name,
-        subtitle: `Deal · ${deal.stage} · ${deal.ownerName}${school ? "" : " · No school yet"}`,
-        schoolId: school ? String(school._id) : null,
-        schoolName: school ? school.name : null,
+        subtitle: `Deal · ${deal.stage} · ${deal.ownerName}${organization ? "" : " · No organization yet"}`,
+        organizationId: organization ? String(organization._id) : null,
+        organizationName: organization ? organization.name : null,
         accountName: deal.account,
         contactName: deal.contactName || sourceLead?.name || "",
         email: validEmail(deal.contactEmail) ?? validEmail(sourceLead?.email),
       },
       primary: deal.name,
-      fields: [deal.name, deal.account, deal.contactName, sourceLead?.name, school?.name],
+      fields: [deal.name, deal.account, deal.contactName, sourceLead?.name, organization?.name],
       updatedAt: deal.updatedAt,
     });
   }

@@ -26,7 +26,7 @@ const RECORD_LINK: Record<string, (id: string) => string> = {
   lead: (id) => `/leads?lead=${id}`,
   deal: (id) => `/deals?deal=${id}`,
   contact: (id) => `/contacts?contact=${id}`,
-  school: (id) => `/schools?school=${id}`,
+  organization: (id) => `/organizations?organization=${id}`,
 };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -120,7 +120,7 @@ export function WhatsAppResponsesPanel() {
               <Input
                 value={inbox.search}
                 onChange={(event) => inbox.setSearch(event.target.value)}
-                placeholder="Name, school or number"
+                placeholder="Name, organization or number"
                 className="h-8 pl-8 text-sm"
               />
             </div>

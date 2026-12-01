@@ -6,11 +6,11 @@ import type {
 } from "@/features/tasks/ports";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import {
-  type SchoolManagementReadonlyDatabase,
-  type SchoolManagementWritableDatabase,
-  requireSchoolManagementWritableDatabase,
-} from "@/features/schools/infrastructure/convex-school-management-database";
-import { mapTaskDoc } from "@/features/schools/infrastructure/convex-school-mappers";
+  type OrganizationManagementReadonlyDatabase,
+  type OrganizationManagementWritableDatabase,
+  requireOrganizationManagementWritableDatabase,
+} from "@/features/organizations/infrastructure/convex-organization-management-database";
+import { mapTaskDoc } from "@/features/organizations/infrastructure/convex-organization-mappers";
 
 function toTaskId(value: string) {
   return value as Id<"crm_tasks">;
@@ -22,7 +22,7 @@ function optionalUserId(value: string | null) {
 
 export class ConvexTaskRepository implements TaskRepository {
   constructor(
-    private readonly database: SchoolManagementReadonlyDatabase | SchoolManagementWritableDatabase,
+    private readonly database: OrganizationManagementReadonlyDatabase | OrganizationManagementWritableDatabase,
   ) {}
 
   async list(filters: TaskListFilters = {}) {
@@ -52,7 +52,7 @@ export class ConvexTaskRepository implements TaskRepository {
   }
 
   async create(record: CreateTaskRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const id = await database.insert("crm_tasks", {
       ...record,
       description: record.description ?? "",
@@ -74,7 +74,7 @@ export class ConvexTaskRepository implements TaskRepository {
   }
 
   async update(taskId: string, record: UpdateTaskRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toTaskId(taskId));
     if (!existing) {
       return null;
@@ -96,7 +96,7 @@ export class ConvexTaskRepository implements TaskRepository {
   }
 
   async delete(taskId: string) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toTaskId(taskId));
     if (!existing) {
       return false;

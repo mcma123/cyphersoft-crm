@@ -17,13 +17,13 @@ import {
   optionalInfluenceLevelValidator,
   optionalPreferredCommunicationMethodValidator,
   optionalRelationshipStrengthValidator,
-  schoolStatusValidator,
-  schoolTermValidator,
-  schoolTypeValidator,
+  organizationStatusValidator,
+  organizationTermValidator,
+  organizationTypeValidator,
   taskPriorityValidator,
   taskStatusValidator,
   taskTypeValidator,
-} from "./schoolManagementValidators";
+} from "./organizationManagementValidators";
 
 const profileKey = v.union(
   v.literal("sales_only"),
@@ -46,7 +46,7 @@ const auditAggregateType = v.union(
   v.literal("lead"),
   v.literal("deal"),
   v.literal("user"),
-  v.literal("school"),
+  v.literal("organization"),
   v.literal("settings"),
   v.literal("quote"),
   v.literal("invoice"),
@@ -185,7 +185,7 @@ export default defineSchema({
     .index("by_workDate", ["workDate"]),
 
   ai_clinic_cohorts: defineTable({
-    school: v.string(),
+    organization: v.string(),
     teachers: v.number(),
     status: v.union(
       v.literal("Confirmed"),
@@ -232,12 +232,12 @@ export default defineSchema({
     .index("by_ownerName", ["ownerName"])
     .index("by_updatedAt", ["updatedAt"]),
 
-  crm_schools: defineTable({
+  crm_organizations: defineTable({
     archivedAt: v.optional(v.string()),
     archivedByUserId: v.optional(v.id("users")),
     name: v.string(),
-    type: schoolTypeValidator,
-    status: schoolStatusValidator,
+    type: organizationTypeValidator,
+    status: organizationStatusValidator,
     location: v.string(),
     region: v.string(),
     website: v.string(),
@@ -260,7 +260,7 @@ export default defineSchema({
     industry: v.optional(v.string()),
     city: v.optional(v.string()),
     employeeBand: v.optional(v.string()),
-    terms: v.optional(schoolTermValidator),
+    terms: v.optional(organizationTermValidator),
     createdAt: v.string(),
     updatedAt: v.string(),
     createdByUserId: v.id("users"),
@@ -296,29 +296,29 @@ export default defineSchema({
     mailingCountry: v.optional(v.string()),
     preferredCommunicationMethod: optionalPreferredCommunicationMethodValidator,
     relationshipStrength: optionalRelationshipStrengthValidator,
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.string(),
     decisionRole: optionalDecisionRoleValidator,
     influenceLevel: optionalInfluenceLevelValidator,
-    isPrimaryForSchool: v.boolean(),
+    isPrimaryForOrganization: v.boolean(),
     notes: v.string(),
     createdAt: v.string(),
     updatedAt: v.string(),
     createdByUserId: v.id("users"),
     updatedByUserId: v.id("users"),
   })
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_accountId", ["accountId"])
     .index("by_email", ["email"])
     .index("by_ownerName", ["ownerName"])
-    .index("by_isPrimaryForSchool", ["isPrimaryForSchool"])
+    .index("by_isPrimaryForOrganization", ["isPrimaryForOrganization"])
     .index("by_decisionRole", ["decisionRole"])
     .index("by_influenceLevel", ["influenceLevel"]),
 
-  crm_school_decision_processes: defineTable({
-    schoolId: v.id("crm_schools"),
+  crm_organization_decision_processes: defineTable({
+    organizationId: v.id("crm_organizations"),
     initiator: v.string(),
     evaluator: v.string(),
     budgetOwner: v.string(),
@@ -332,7 +332,7 @@ export default defineSchema({
     createdByUserId: v.id("users"),
     updatedByUserId: v.id("users"),
   })
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_expectedDecisionAt", ["expectedDecisionAt"]),
 
   crm_tasks: defineTable({
@@ -403,7 +403,7 @@ export default defineSchema({
       v.literal("lead"),
       v.literal("deal"),
       v.literal("contact"),
-      v.literal("school"),
+      v.literal("organization"),
       v.literal("quote"),
       v.literal("invoice"),
       v.literal("demo_confirmation"),
@@ -489,7 +489,7 @@ export default defineSchema({
       v.literal("tasks"),
       v.literal("leads"),
       v.literal("deals"),
-      v.literal("schools"),
+      v.literal("organizations"),
       v.literal("contacts"),
       v.literal("demos"),
       v.literal("quotes"),
@@ -527,7 +527,7 @@ export default defineSchema({
       v.literal("lead"),
       v.literal("deal"),
       v.literal("contact"),
-      v.literal("school"),
+      v.literal("organization"),
     ),
     targetId: v.string(),
     contactId: v.optional(v.id("crm_contacts")),
@@ -564,7 +564,7 @@ export default defineSchema({
       v.literal("leads"),
       v.literal("deals"),
       v.literal("contacts"),
-      v.literal("schools"),
+      v.literal("organizations"),
     ),
     accountId: v.string(),
     templateName: v.string(),
@@ -615,7 +615,7 @@ export default defineSchema({
       v.literal("lead"),
       v.literal("deal"),
       v.literal("contact"),
-      v.literal("school"),
+      v.literal("organization"),
     ),
     targetId: v.string(),
     contactId: v.optional(v.id("crm_contacts")),
@@ -666,7 +666,7 @@ export default defineSchema({
     recipientName: v.string(),
     company: v.string(),
     targetType: v.optional(
-      v.union(v.literal("lead"), v.literal("deal"), v.literal("contact"), v.literal("school")),
+      v.union(v.literal("lead"), v.literal("deal"), v.literal("contact"), v.literal("organization")),
     ),
     targetId: v.optional(v.string()),
     // First part of the message, for the Activity report.
@@ -701,7 +701,7 @@ export default defineSchema({
     phone: v.string(),
     ownerUserId: v.optional(v.id("users")),
     targetType: v.optional(
-      v.union(v.literal("lead"), v.literal("deal"), v.literal("contact"), v.literal("school")),
+      v.union(v.literal("lead"), v.literal("deal"), v.literal("contact"), v.literal("organization")),
     ),
     targetId: v.optional(v.string()),
     displayName: v.string(),
@@ -750,7 +750,7 @@ export default defineSchema({
       status: v.union(v.literal("pending"), v.literal("sending"), v.literal("sent"), v.literal("failed")),
       error: v.optional(v.string()), providerEmailId: v.optional(v.string()), claimedAt: v.optional(v.string()), sentAt: v.optional(v.string()),
     })),
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     contactId: v.optional(v.id("crm_contacts")),
     sourceLeadId: v.optional(v.id("crm_leads")),
     sourceDealId: v.optional(v.id("crm_deals")),
@@ -783,7 +783,7 @@ export default defineSchema({
     createdByUserId: v.id("users"),
     updatedByUserId: v.id("users"),
   })
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_contactId", ["contactId"])
     .index("by_sourceLeadId", ["sourceLeadId"])
     .index("by_sourceDealId", ["sourceDealId"])
@@ -869,8 +869,8 @@ export default defineSchema({
     .index("by_contact_createdAt", ["contactId", "createdAt"])
     .index("by_user_activityDate", ["userId", "activityDate"]),
 
-  crm_school_activity_entries: defineTable({
-    schoolId: v.id("crm_schools"),
+  crm_organization_activity_entries: defineTable({
+    organizationId: v.id("crm_organizations"),
     contactId: v.optional(v.id("crm_contacts")),
     userId: v.id("users"),
     userName: v.string(),
@@ -886,7 +886,7 @@ export default defineSchema({
     sourceAuditEventId: v.optional(v.id("audit_events")),
   })
     .index("by_user_activityDate", ["userId", "activityDate"])
-    .index("by_school_createdAt", ["schoolId", "createdAt"])
+    .index("by_organization_createdAt", ["organizationId", "createdAt"])
     .index("by_sourceAuditEventId", ["sourceAuditEventId"]),
 
   crm_deal_activity_entries: defineTable({
@@ -1232,11 +1232,11 @@ export default defineSchema({
   }).index("by_user_meeting", ["userId", "meetingId"]),
 
   // Lead-form Leads waiting for the 08:00 daily summary email (bucketAlerts.ts); rows are removed
-  // once the summary has gone out. Names and schools only, no contact details.
+  // once the summary has gone out. Names and organizations only, no contact details.
   lead_bucket_alert_queue: defineTable({
     leadId: v.string(),
     name: v.string(),
-    school: v.string(),
+    organization: v.string(),
     campaign: v.string(),
     sourceLabel: v.string(),
     returningOwner: v.optional(v.string()),
@@ -1319,8 +1319,8 @@ export default defineSchema({
     quoteNumber: v.optional(v.string()),
     legacyQuoteNumber: v.optional(v.string()),
     importSource: v.optional(v.literal("legacy_pdf")),
-    schoolName: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationName: v.string(),
+    organizationId: v.optional(v.id("crm_organizations")),
     sourceAccountId: v.optional(v.id("crm_accounts")),
     convertedInvoiceId: v.optional(v.id("crm_invoices")),
     sourceDealId: v.optional(v.id("crm_deals")),
@@ -1380,8 +1380,8 @@ export default defineSchema({
   })
     .index("by_quoteNumber", ["quoteNumber"])
     .index("by_status", ["status"])
-    .index("by_schoolName", ["schoolName"])
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationName", ["organizationName"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_quoteDate", ["quoteDate"])
     .index("by_convertedInvoiceId", ["convertedInvoiceId"])
     .index("by_sourceDealId", ["sourceDealId"])
@@ -1403,8 +1403,8 @@ export default defineSchema({
   // Customer statements issued from Invoices (downloaded or emailed); numbered ST0001, ST0002...
   crm_customer_statements: defineTable({
     statementNumber: v.string(),
-    schoolName: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationName: v.string(),
+    organizationId: v.optional(v.id("crm_organizations")),
     invoiceId: v.id("crm_invoices"),
     fromDate: v.string(),
     toDate: v.string(),
@@ -1414,7 +1414,7 @@ export default defineSchema({
     emailedTo: v.optional(v.string()),
   })
     .index("by_statementNumber", ["statementNumber"])
-    .index("by_schoolName", ["schoolName"]),
+    .index("by_organizationName", ["organizationName"]),
 
   crm_quote_items: defineTable({
     quoteId: v.id("crm_quotes"),
@@ -1430,8 +1430,8 @@ export default defineSchema({
 
   crm_invoices: defineTable({
     invoiceNumber: v.string(),
-    schoolName: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationName: v.string(),
+    organizationId: v.optional(v.id("crm_organizations")),
     sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceQuoteId: v.optional(v.id("crm_quotes")),
     deliveryNoteId: v.optional(v.id("crm_delivery_notes")),
@@ -1478,8 +1478,8 @@ export default defineSchema({
   })
     .index("by_status", ["status"])
     .index("by_invoiceNumber", ["invoiceNumber"])
-    .index("by_schoolName", ["schoolName"])
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationName", ["organizationName"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_sourceQuoteId", ["sourceQuoteId"])
     .index("by_deliveryNoteId", ["deliveryNoteId"])
     .index("by_updatedAt", ["updatedAt"]),
@@ -1511,8 +1511,8 @@ export default defineSchema({
     invoiceId: v.id("crm_invoices"),
     sourceQuoteId: v.optional(v.id("crm_quotes")),
     invoiceNumber: v.string(),
-    schoolName: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationName: v.string(),
+    organizationId: v.optional(v.id("crm_organizations")),
     sourceAccountId: v.optional(v.id("crm_accounts")),
     deliveryDate: v.string(),
     ownerName: v.string(),
@@ -1557,7 +1557,7 @@ export default defineSchema({
     ),
     name: v.string(),
     account: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     contactName: v.string(),
     contactEmail: v.string(),
     stage: v.union(
@@ -1602,7 +1602,7 @@ export default defineSchema({
     updatedByUserId: v.id("users"),
   })
     .index("by_account", ["account"])
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_stage", ["stage"])
     .index("by_status", ["status"])
     .index("by_sourceLeadId", ["sourceLeadId"])
@@ -1806,7 +1806,7 @@ export default defineSchema({
     userId: v.id("users"),
     module: v.union(
       v.literal("tasks"),
-      v.literal("schools"),
+      v.literal("organizations"),
       v.literal("contacts"),
       v.literal("accounts"),
       v.literal("demos"),
@@ -1878,7 +1878,7 @@ export default defineSchema({
     contactName: v.optional(v.string()),
     company: v.string(),
     title: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     email: v.string(),
     phone: v.string(),
     mobile: v.optional(v.string()),
@@ -1902,8 +1902,8 @@ export default defineSchema({
     firstContactDate: v.optional(v.string()),
     lastContactDate: v.optional(v.string()),
     numberOfTimesContacted: v.optional(v.number()),
-    schoolType: v.optional(v.string()),
-    terms: v.optional(schoolTermValidator),
+    organizationType: v.optional(v.string()),
+    terms: v.optional(organizationTermValidator),
     streetAddress: v.optional(v.string()),
     state: v.optional(v.string()),
     dataSource: v.optional(v.string()),
@@ -1939,7 +1939,7 @@ export default defineSchema({
     updatedByUserId: v.id("users"),
   })
     .index("by_company", ["company"])
-    .index("by_schoolId", ["schoolId"])
+    .index("by_organizationId", ["organizationId"])
     .index("by_sourceContactId", ["sourceContactId"])
     .index("by_status", ["status"])
     .index("by_ownerName", ["ownerName"])

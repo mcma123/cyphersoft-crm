@@ -45,8 +45,8 @@ test("organizer, owner, demo salesperson, sales managers and admins can change p
 
 test("diffs added and removed team members and emails case-insensitively", () => {
   const diff = diffAttendees(
-    { userIds: ["a", "b"], emails: ["Client@School.co.za", "old@x.com"] },
-    { userIds: ["b", "c"], emails: ["client@school.co.za", "new@x.com"] },
+    { userIds: ["a", "b"], emails: ["Client@Organization.co.za", "old@x.com"] },
+    { userIds: ["b", "c"], emails: ["client@organization.co.za", "new@x.com"] },
   );
   assert.deepEqual(diff, {
     addedUserIds: ["c"],
@@ -79,15 +79,15 @@ test("maps Google guests to team members and outside emails", () => {
       { email: "organizer@acme.co.za", organizer: true, self: true },
       { email: "Barry@acme.co.za" },
       { email: "julie.sales@acme.co.za" },
-      { email: "principal@school.co.za" },
+      { email: "principal@organization.co.za" },
       { email: "room@resource.calendar.google.com", resource: true },
     ],
     users,
     "organizer@acme.co.za",
   );
   assert.deepEqual(mapped.userIds, ["user-barry", "user-julie"]);
-  assert.deepEqual(mapped.emails, ["barry@acme.co.za", "julie.sales@acme.co.za", "principal@school.co.za"]);
-  assert.equal(sameSet(mapped.emails, ["PRINCIPAL@school.co.za", "barry@acme.co.za", "julie.sales@acme.co.za"]), true);
+  assert.deepEqual(mapped.emails, ["barry@acme.co.za", "julie.sales@acme.co.za", "principal@organization.co.za"]);
+  assert.equal(sameSet(mapped.emails, ["PRINCIPAL@organization.co.za", "barry@acme.co.za", "julie.sales@acme.co.za"]), true);
   assert.equal(sameSet(["a"], ["a", "b"]), false);
 });
 

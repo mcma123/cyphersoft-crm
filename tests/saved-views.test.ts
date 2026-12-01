@@ -9,12 +9,12 @@ import {
   type SavedViewConfiguration,
 } from "../convex/savedViews.lib.ts";
 import { normalizeTaskViewConfiguration, taskViewSort, withTaskViewSort } from "../src/features/tasks/application/task-views.ts";
-import { normalizeSchoolViewConfiguration, schoolViewSort } from "../src/features/schools/application/school-views.ts";
+import { normalizeOrganizationViewConfiguration, organizationViewSort } from "../src/features/organizations/application/organization-views.ts";
 import { contactViewSort, normalizeContactViewConfiguration } from "../src/features/contacts/application/contact-views.ts";
 import { accountViewSort, normalizeAccountViewConfiguration } from "../src/features/accounts/application/account-views.ts";
 import { demoViewSort, normalizeDemoViewConfiguration } from "../src/features/demos/application/demo-views.ts";
 import { sortRecords } from "../convex/listSort.lib.ts";
-import { SCHOOL_SORT_ACCESSORS, SCHOOL_SORT_OPTIONS } from "../convex/schoolSort.lib.ts";
+import { ORGANIZATION_SORT_ACCESSORS, ORGANIZATION_SORT_OPTIONS } from "../convex/organizationSort.lib.ts";
 import { TASK_SORT_ACCESSORS, TASK_SORT_OPTIONS } from "../src/features/tasks/application/task-sort.ts";
 
 const base: SavedViewConfiguration = {
@@ -70,9 +70,9 @@ test("module view normalizers keep a valid sortKey/sortDir", () => {
   assert.deepEqual(tasks.options, { scope: "all", archiveScope: "active", sortKey: "priority", sortDir: "asc" });
   assert.deepEqual(taskViewSort(tasks), { key: "priority", dir: "asc" });
 
-  const schools = normalizeSchoolViewConfiguration({ options: { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" } });
-  assert.deepEqual(schools.options, { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" });
-  assert.deepEqual(schoolViewSort(schools), { key: "learnerCount", dir: "desc" });
+  const organizations = normalizeOrganizationViewConfiguration({ options: { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" } });
+  assert.deepEqual(organizations.options, { archiveScope: "archived", sortKey: "learnerCount", sortDir: "desc" });
+  assert.deepEqual(organizationViewSort(organizations), { key: "learnerCount", dir: "desc" });
 
   const contacts = normalizeContactViewConfiguration({ options: { sortKey: "lastName" } });
   assert.deepEqual(contactViewSort(contacts), { key: "lastName", dir: "asc" });
@@ -89,9 +89,9 @@ test("invalid or default sorts fall back and are not stored", () => {
   assert.deepEqual(tasks.options, { scope: "mine", archiveScope: "active" });
   assert.deepEqual(taskViewSort(tasks), { key: "dueDate", dir: "asc" });
 
-  const schools = normalizeSchoolViewConfiguration({ options: { sortKey: "dueDate", sortDir: "desc" } });
-  assert.deepEqual(schools.options, { archiveScope: "active" });
-  assert.deepEqual(schoolViewSort(schools), { key: "updatedAt", dir: "desc" });
+  const organizations = normalizeOrganizationViewConfiguration({ options: { sortKey: "dueDate", sortDir: "desc" } });
+  assert.deepEqual(organizations.options, { archiveScope: "active" });
+  assert.deepEqual(organizationViewSort(organizations), { key: "updatedAt", dir: "desc" });
 
   assert.deepEqual(demoViewSort(normalizeDemoViewConfiguration({ options: { sortKey: "learnerCount" } })), {
     key: "scheduled",
@@ -111,7 +111,7 @@ test("invalid or default sorts fall back and are not stored", () => {
   assert.deepEqual(withTaskViewSort(changed, { key: "dueDate", dir: "asc" }).options, { scope: "mine", archiveScope: "active" });
 });
 
-test("task priority and school accessors order records as labelled", () => {
+test("task priority and organization accessors order records as labelled", () => {
   const base = { dueDate: null, completedAt: null, updatedAt: "2026-01-01" };
   const tasks = [
     { id: "a", title: "A", priority: "Low", ...base },
@@ -122,14 +122,14 @@ test("task priority and school accessors order records as labelled", () => {
     sortRecords(tasks, { key: "priority", dir: "desc" }, TASK_SORT_OPTIONS, TASK_SORT_ACCESSORS).map((task) => task.id),
     ["b", "c", "a"],
   );
-  const school = { name: "x", learnerCount: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01" };
-  const schools = [
-    { _id: "1", ...school, nextFollowUpAt: "" },
-    { _id: "2", ...school, nextFollowUpAt: "2026-03-01" },
-    { _id: "3", ...school, nextFollowUpAt: "2026-02-01" },
+  const organization = { name: "x", learnerCount: 1, createdAt: "2026-01-01", updatedAt: "2026-01-01" };
+  const organizations = [
+    { _id: "1", ...organization, nextFollowUpAt: "" },
+    { _id: "2", ...organization, nextFollowUpAt: "2026-03-01" },
+    { _id: "3", ...organization, nextFollowUpAt: "2026-02-01" },
   ];
   assert.deepEqual(
-    sortRecords(schools, { key: "nextFollowUpAt", dir: "asc" }, SCHOOL_SORT_OPTIONS, SCHOOL_SORT_ACCESSORS).map((s) => s._id),
+    sortRecords(organizations, { key: "nextFollowUpAt", dir: "asc" }, ORGANIZATION_SORT_OPTIONS, ORGANIZATION_SORT_ACCESSORS).map((s) => s._id),
     ["3", "2", "1"],
   );
 });

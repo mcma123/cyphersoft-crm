@@ -16,7 +16,7 @@ export const leadImportColumns = [
   "First Contact Date",
   "Last Contact Date",
   "No. of Times Contacted",
-  "School Type",
+  "Organization Type",
   "Terms",
   "Street Address",
   "State",
@@ -34,7 +34,7 @@ export const leadImportAcceptedHeaders = [
   "Contact",
   "Lead Name",
   "Converted Contact",
-  "School Name",
+  "Organization Name",
   "Account Name",
   "Role",
   "Deal Value (R)",
@@ -113,17 +113,17 @@ function importedRating(row: Record<string, unknown>) {
   return undefined;
 }
 
-function importedSchoolType(row: Record<string, unknown>) {
-  const explicitType = stringValue(rowValue(row, "School Type"));
+function importedOrganizationType(row: Record<string, unknown>) {
+  const explicitType = stringValue(rowValue(row, "Organization Type"));
   if (explicitType) return explicitType;
 
   const workbookType = stringValue(rowValue(row, "Type")).toLowerCase();
   const typeAliases: Record<string, string> = {
     primary: "Primary",
-    "high school": "High School",
+    "high organization": "High Organization",
     combined: "Combined",
     independent: "Private",
-    "independent school": "Private",
+    "independent organization": "Private",
     private: "Private",
     public: "Public",
     international: "International",
@@ -153,7 +153,7 @@ export function mapLeadImportRow(row: Record<string, unknown>) {
           "Converted Contact",
         ),
       ) || undefined,
-    company: stringValue(rowValue(row, "Company", "School Name", "Account Name")),
+    company: stringValue(rowValue(row, "Company", "Organization Name", "Account Name")),
     title: stringValue(rowValue(row, "Title", "Role")) || undefined,
     phone: stringValue(rowValue(row, "Phone")) || undefined,
     mobile: stringValue(rowValue(row, "Mobile")) || undefined,
@@ -178,7 +178,7 @@ export function mapLeadImportRow(row: Record<string, unknown>) {
         ),
       ) || undefined,
     numberOfTimesContacted: numberValue(rowValue(row, "No. of Times Contacted")),
-    schoolType: importedSchoolType(row),
+    organizationType: importedOrganizationType(row),
     terms: importedTerms(row),
     streetAddress: stringValue(rowValue(row, "Street Address")) || undefined,
     state: stringValue(rowValue(row, "State")) || undefined,

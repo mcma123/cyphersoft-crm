@@ -36,9 +36,9 @@ function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function demoMeetingTitle(schoolName: string, productLabel: string) {
+export function demoMeetingTitle(organizationName: string, productLabel: string) {
   const product = productLabel.trim();
-  return `${schoolName} demo${product ? ` – ${product}` : ""}`.slice(0, 200);
+  return `${organizationName} demo${product ? ` – ${product}` : ""}`.slice(0, 200);
 }
 
 export function useDemoMeetingProviders(enabled: boolean) {
@@ -220,7 +220,7 @@ export function OnlineMeetingFields({
           <Input
             id="demo-meeting-email"
             type="email"
-            placeholder="client@school.co.za"
+            placeholder="client@organization.co.za"
             value={emailInput}
             onChange={(event) => setEmailInput(event.target.value)}
             onKeyDown={onEmailKeyDown}
@@ -261,7 +261,7 @@ type MeetingDemo = {
   id: string;
   type: string;
   status: string;
-  schoolName: string;
+  organizationName: string;
   productLabel: string;
   scheduledDate: string;
   scheduledTime: string;
@@ -331,7 +331,7 @@ export function DemoMeetingPanel({
       await providers.createDemoMeeting({
         demoId: demo.id,
         draft,
-        title: demoMeetingTitle(demo.schoolName, demo.productLabel),
+        title: demoMeetingTitle(demo.organizationName, demo.productLabel),
         date: demo.scheduledDate,
         time: demo.scheduledTime,
         requestKey,

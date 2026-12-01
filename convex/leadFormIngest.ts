@@ -166,7 +166,7 @@ export async function reengageLead(
   return {
     id: String(lead._id),
     name: alertLeadName(lead.firstName, lead.lastName, lead.email),
-    school: (lead.company ?? "").trim(),
+    organization: (lead.company ?? "").trim(),
     campaign: details.campaign.trim(),
     returningOwner: (lead.ownerName ?? "").trim() || "Unassigned",
   };
@@ -304,7 +304,7 @@ export async function ingestLeadFormSubmissions(
     createdLeads.push({
       id: String(leadId),
       name: [submission.firstName, submission.lastName].map((part) => part.trim()).filter(Boolean).join(" ") || submission.email.trim(),
-      school: submission.company.trim(),
+      organization: submission.company.trim(),
       campaign: submission.campaignName.trim(),
     });
   }

@@ -20,7 +20,7 @@ import { loadMatches, matchArgs } from "./emailRecipients";
 import { reclassifyDealOpportunity, reclassifyLeadOpportunity } from "./leadOpportunity.lib";
 import { formatLeadNoteDate, getWorkspaceTimeZone } from "./leads";
 import { isRecordArchived } from "./recordArchive.lib";
-import { requireSchoolManagementAccess } from "./schoolManagementAccess";
+import { requireOrganizationManagementAccess } from "./organizationManagementAccess";
 import { buildFollowUpTaskTitle, isValidTaskDueDate } from "./taskFollowUp.lib";
 import {
   firstWhatsAppNumber,
@@ -37,7 +37,7 @@ export const whatsappModuleValidator = v.union(
   v.literal("leads"),
   v.literal("deals"),
   v.literal("contacts"),
-  v.literal("schools"),
+  v.literal("organizations"),
 );
 
 export const paramMappingValidator = v.array(
@@ -54,23 +54,23 @@ export const paramMappingValidator = v.array(
   }),
 );
 
-type Target = { type: "lead" | "deal" | "contact" | "school"; id: string; contactId?: Id<"crm_contacts">; email?: string };
+type Target = { type: "lead" | "deal" | "contact" | "organization"; id: string; contactId?: Id<"crm_contacts">; email?: string };
 type Outcome = ResolvedSource<Target>["outcome"];
 
 const NO_NUMBER = "No WhatsApp number (mobile or phone) on the record.";
 const ARCHIVED = "The record is archived.";
-const TABLE = { leads: "crm_leads", deals: "crm_deals", contacts: "crm_contacts", schools: "crm_schools" } as const;
+const TABLE = { leads: "crm_leads", deals: "crm_deals", contacts: "crm_contacts", organizations: "crm_organizations" } as const;
 const NOUN: Record<WhatsAppRecipientModule, string> = {
   leads: "leads",
   deals: "deals",
   contacts: "contacts",
-  schools: "schools",
+  organizations: "organizations",
 };
-const LINKED: Record<WhatsAppRecipientModule, "lead" | "deal" | "contact" | "school"> = {
+const LINKED: Record<WhatsAppRecipientModule, "lead" | "deal" | "contact" | "organization"> = {
   leads: "lead",
   deals: "deal",
   contacts: "contact",
-  schools: "school",
+  organizations: "organization",
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ async function resolveLead(ctx: QueryCtx | MutationCtx, lead: Doc<"crm_leads">, 
 }
 
 async function contactCompany(ctx: QueryCtx | MutationCtx, contact: Doc<"crm_contacts">) {
-  if (contact.schoolId) return (await ctx.db.get(contact.schoolId))?.name ?? "";
+  if (contact.organizationId) return (await ctx.db.get(contact.organizationId))?.name ?? "";
   if (contact.accountId) return (await ctx.db.get(contact.accountId))?.name ?? "";
   return "";
 }
@@ -150,7 +150,7 @@ const contactNumber = (contact: Doc<"crm_contacts">) =>
 
 export async function resolveWhatsAppRecipient(
   ctx: QueryCtx | MutationCtx,
-  type: "lead" | "deal" | "contact" | "school",
+  type: "lead" | "deal" | "contact" | "organization",
   id: string,
 ): Promise<Outcome> {
   switch (type) {
@@ -184,32 +184,32 @@ export async function resolveWhatsAppRecipient(
         email: contact.email || undefined,
       });
     }
-    case "school": {
-      const school = await ctx.db.get(id as Id<"crm_schools">);
-      if (!school) return { kind: "missing", reason: "The school was not found." };
-      if (isRecordArchived(school)) return { kind: "missing", reason: ARCHIVED };
-      // The school's contact with a number (primary first), else the school's own phone.
+    case "organization": {
+      const organization = await ctx.db.get(id as Id<"crm_organizations">);
+      if (!organization) return { kind: "missing", reason: "The organization was not found." };
+      if (isRecordArchived(organization)) return { kind: "missing", reason: ARCHIVED };
+      // The organization's contact with a number (primary first), else the organization's own phone.
       const contacts = (
         await ctx.db
           .query("crm_contacts")
-          .withIndex("by_schoolId", (index) => index.eq("schoolId", school._id))
+          .withIndex("by_organizationId", (index) => index.eq("organizationId", organization._id))
           .collect()
       )
         .filter((contact) => !isRecordArchived(contact) && contactNumber(contact))
-        .sort((a, b) => Number(Boolean(b.isPrimaryForSchool)) - Number(Boolean(a.isPrimaryForSchool)));
+        .sort((a, b) => Number(Boolean(b.isPrimaryForOrganization)) - Number(Boolean(a.isPrimaryForOrganization)));
       const contact = contacts[0];
       if (contact) {
-        return checked(ctx, contactNumber(contact), contact.fullName, school.name, {
-          type: "school",
-          id: school._id,
+        return checked(ctx, contactNumber(contact), contact.fullName, organization.name, {
+          type: "organization",
+          id: organization._id,
           contactId: contact._id,
           email: contact.email || undefined,
         });
       }
-      return checked(ctx, firstWhatsAppNumber(school.phone), "", school.name, {
-        type: "school",
-        id: school._id,
-        email: school.email || undefined,
+      return checked(ctx, firstWhatsAppNumber(organization.phone), "", organization.name, {
+        type: "organization",
+        id: organization._id,
+        email: organization.email || undefined,
       });
     }
   }
@@ -218,7 +218,7 @@ export async function resolveWhatsAppRecipient(
 function sourceLabel(module: WhatsAppRecipientModule, doc: Record<string, unknown>) {
   if (module === "leads") return String(doc.company || doc.name || "Lead");
   if (module === "deals") return String(doc.name || doc.account || "Deal");
-  if (module === "schools") return String(doc.name ?? "School");
+  if (module === "organizations") return String(doc.name ?? "Organization");
   return String(doc.fullName ?? "Contact");
 }
 
@@ -576,12 +576,12 @@ async function applyAcceptedMessage(
       });
       await audit("deal.whatsapp_sent", "deal", deal._id, deal.contactName || deal.account);
     }
-  } else if (message.targetType === "school") {
-    const school = await ctx.db.get(message.targetId as Id<"crm_schools">);
-    if (school) {
-      await ctx.db.patch(school._id, {
+  } else if (message.targetType === "organization") {
+    const organization = await ctx.db.get(message.targetId as Id<"crm_organizations">);
+    if (organization) {
+      await ctx.db.patch(organization._id, {
         lastContactAt: sentAt,
-        touchpoints: (school.touchpoints ?? 0) + 1,
+        touchpoints: (organization.touchpoints ?? 0) + 1,
         updatedAt: sentAt,
         updatedByUserId: actor._id,
       });
@@ -741,7 +741,7 @@ export const getSendContext = internalQuery({
 export const createWhatsAppFollowUpTasks = mutation({
   args: { sendId: v.id("crm_whatsapp_sends"), dueDate: v.string(), title: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolManagementAccess(ctx, "tasks", "create");
+    const actor = await requireOrganizationManagementAccess(ctx, "tasks", "create");
     const send = await ctx.db.get(args.sendId);
     if (!send || send.actorUserId !== actor._id) throw new ConvexError("WhatsApp send not found.");
     if (send.followUpTasksCreatedAt) return { created: 0, alreadyCreated: true };

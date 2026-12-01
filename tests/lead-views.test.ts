@@ -70,7 +70,7 @@ test("counts leads using each view's exact filters and search", () => {
       leadOwner: "Michael",
       firstName: "Debby",
       lastName: "Singh",
-      company: "Benoni Christian School",
+      company: "Benoni Christian Organization",
       score: 80,
     },
     {
@@ -84,7 +84,7 @@ test("counts leads using each view's exact filters and search", () => {
       leadOwner: "Bucket",
       firstName: "Debby",
       lastName: "Mokoena",
-      company: "Another School",
+      company: "Another Organization",
       score: 80,
     },
   ];

@@ -202,7 +202,7 @@ test("email log kinds and search helpers", () => {
   assert.deepEqual(normalizeEmailLogKinds(undefined), []);
   const search = normalizeEmailLogSearch("  Acme   High ");
   assert.equal(search, "acme high");
-  const row = { recipientEmail: "a@b.co", senderName: "Ann", targetLabel: "ACME  High School", subject: null };
+  const row = { recipientEmail: "a@b.co", senderName: "Ann", targetLabel: "ACME  High Organization", subject: null };
   assert.equal(emailLogMatchesSearch(row, search), true);
   assert.equal(emailLogMatchesSearch(row, normalizeEmailLogSearch("A@B.CO")), true);
   assert.equal(emailLogMatchesSearch(row, "zzz"), false);

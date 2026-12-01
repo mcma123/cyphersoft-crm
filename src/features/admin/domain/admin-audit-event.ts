@@ -33,12 +33,12 @@ export const adminAuditEventTypes = [
   "deal.email_sent",
   "deal.updated",
   "deal.deleted",
-  "school.created",
-  "school.updated",
-  "school.reassigned",
-  "school.archived",
-  "school.deleted",
-  "school.decision_process_updated",
+  "organization.created",
+  "organization.updated",
+  "organization.reassigned",
+  "organization.archived",
+  "organization.deleted",
+  "organization.decision_process_updated",
   "user.created",
   "user.profile_changed",
   "user.password_reset",
@@ -87,7 +87,7 @@ export const adminAuditEventTypes = [
   "deal.restored",
   "contact.archived",
   "contact.restored",
-  "school.restored",
+  "organization.restored",
   "task.archived",
   "task.restored",
   "account.archived",
@@ -107,7 +107,7 @@ export type AdminAuditAggregateType =
   | "lead_intelligence"
   | "lead"
   | "deal"
-  | "school"
+  | "organization"
   | "user"
   | "settings"
   | "quote"

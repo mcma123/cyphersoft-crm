@@ -47,12 +47,12 @@ function editValuesFor(contact: ContactRow, ownerValue: string): ContactEditValu
     whatsapp: contact.whatsapp ?? "",
     preferredCommunicationMethod: contact.preferredCommunicationMethod ?? "",
     relationshipStrength: contact.relationshipStrength ?? "",
-    schoolId: contact.schoolId ?? "",
+    organizationId: contact.organizationId ?? "",
     accountId: contact.accountId ?? "",
     ownerUserId: ownerValue,
     decisionRole: contact.decisionRole ?? "",
     influenceLevel: contact.influenceLevel ?? "",
-    isPrimaryForSchool: contact.isPrimaryForSchool,
+    isPrimaryForOrganization: contact.isPrimaryForOrganization,
     emailOptOut: contact.emailOptOut,
     notes: contact.notes ?? "",
   };
@@ -74,7 +74,7 @@ export function ContactDetailSheet({
   canBookDemo,
   ownerOptions,
   ownerValue,
-  schoolOptions,
+  organizationOptions,
   accountOptions,
   meetingAction,
   taskAction,
@@ -92,7 +92,7 @@ export function ContactDetailSheet({
   canBookDemo: boolean;
   ownerOptions: Option[];
   ownerValue: string;
-  schoolOptions: Array<{ id: string; name: string }>;
+  organizationOptions: Array<{ id: string; name: string }>;
   accountOptions: Array<{ id: string; name: string }>;
   meetingAction?: ReactNode;
   taskAction?: ReactNode;
@@ -247,11 +247,11 @@ export function ContactDetailSheet({
           <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Contact</div>
           <SheetTitle className="flex flex-wrap items-center gap-2">
             {contact.fullName}
-            {contact.isPrimaryForSchool ? <Badge variant="secondary">Primary contact</Badge> : null}
+            {contact.isPrimaryForOrganization ? <Badge variant="secondary">Primary contact</Badge> : null}
             {isArchived ? <Badge variant="outline">Archived</Badge> : null}
           </SheetTitle>
           <SheetDescription>
-            {[contact.title ?? contact.position, contact.schoolName ?? contact.accountName, `Owner: ${contact.ownerName}`]
+            {[contact.title ?? contact.position, contact.organizationName ?? contact.accountName, `Owner: ${contact.ownerName}`]
               .filter(Boolean)
               .join(" · ")}
           </SheetDescription>
@@ -288,7 +288,7 @@ export function ContactDetailSheet({
             </Button>
             {editable ? meetingAction : null}
             {editable ? taskAction : null}
-            {editable && contact.schoolId && onContactLeft ? (
+            {editable && contact.organizationId && onContactLeft ? (
               <Button variant="outline" className="gap-2" onClick={onContactLeft}>
                 <UserMinus className="h-4 w-4" /> Contact left
               </Button>
@@ -335,9 +335,9 @@ export function ContactDetailSheet({
               {selectField("influenceLevel", "Influence", INFLUENCE_LEVELS)}
               {selectField("ownerUserId", "Owner", ownerOptions, false)}
               {selectField(
-                "schoolId",
-                "School",
-                schoolOptions.map((school) => ({ value: school.id, label: school.name })),
+                "organizationId",
+                "Organization",
+                organizationOptions.map((organization) => ({ value: organization.id, label: organization.name })),
               )}
               {selectField(
                 "accountId",
@@ -348,11 +348,11 @@ export function ContactDetailSheet({
             <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
-                  checked={values.isPrimaryForSchool}
-                  disabled={!editable || !values.schoolId}
-                  onCheckedChange={(checked) => set("isPrimaryForSchool")(checked === true)}
+                  checked={values.isPrimaryForOrganization}
+                  disabled={!editable || !values.organizationId}
+                  onCheckedChange={(checked) => set("isPrimaryForOrganization")(checked === true)}
                 />
-                Primary contact for the school
+                Primary contact for the organization
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -415,17 +415,17 @@ export function ContactDetailSheet({
                   <Input id="contact-calls" type="number" min={0} value={callsMade} onChange={(event) => setCallsMade(event.target.value)} />
                 </div>
               </div>
-              <fieldset className="space-y-3 rounded-lg border p-3" disabled={!canBookDemo || !contact.schoolId}>
+              <fieldset className="space-y-3 rounded-lg border p-3" disabled={!canBookDemo || !contact.organizationId}>
                 <legend className="px-1 text-sm font-semibold">
                   <CalendarDays className="mr-1 inline h-4 w-4" /> Book a demo
                 </legend>
-                {!contact.schoolId ? (
-                  <p className="text-xs text-muted-foreground">Link this contact to a school to book a demo.</p>
+                {!contact.organizationId ? (
+                  <p className="text-xs text-muted-foreground">Link this contact to an organization to book a demo.</p>
                 ) : !canBookDemo ? (
                   <p className="text-xs text-muted-foreground">You need Demos edit access to book demos.</p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    The demo appears in Demos and Calendar for {contact.schoolName ?? "the school"} with a 24-hour reminder.
+                    The demo appears in Demos and Calendar for {contact.organizationName ?? "the organization"} with a 24-hour reminder.
                   </p>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -512,10 +512,10 @@ export function ContactDetailSheet({
             recipient={{
               email,
               name: contact.fullName,
-              company: contact.schoolName ?? contact.accountName ?? "",
+              company: contact.organizationName ?? contact.accountName ?? "",
             }}
             sourceNoun="contact"
-            initialSubject={`Regarding ${contact.schoolName ?? contact.accountName ?? contact.fullName}`}
+            initialSubject={`Regarding ${contact.organizationName ?? contact.accountName ?? contact.fullName}`}
             open={emailOpen}
             onOpenChange={setEmailOpen}
             onSend={onSendEmail}

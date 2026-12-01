@@ -1,6 +1,6 @@
 // Pure rules for the Emails > Send recipient search. Dependency-free so the browser and tests can use it.
 
-export const EMAIL_RECIPIENT_MODULES = ["leads", "deals", "contacts", "schools", "demos", "quotes"] as const;
+export const EMAIL_RECIPIENT_MODULES = ["leads", "deals", "contacts", "organizations", "demos", "quotes"] as const;
 export type EmailRecipientModule = (typeof EMAIL_RECIPIENT_MODULES)[number];
 
 export const DEFAULT_RECIPIENT_SEARCH_LIMIT = 50;
@@ -12,7 +12,7 @@ export const EMAIL_RECIPIENT_FILTER_COLUMNS = {
   leads: [
     "leadOwner", "firstName", "lastName", "contactName", "company", "title", "phone", "mobile",
     "email", "leadSource", "leadStatus", "region", "probability", "nextFollowUp", "annualRevenue", "rating", "description",
-    "firstContactDate", "lastContactDate", "numberOfTimesContacted", "schoolType", "dataSource",
+    "firstContactDate", "lastContactDate", "numberOfTimesContacted", "organizationType", "dataSource",
     "leadConversionTime", "overallSalesDuration", "lossReason", "tag", "productInterested", "emailFollowUp",
     "whatsAppFollowUp",
   ],
@@ -137,7 +137,7 @@ export const EMAIL_RECIPIENT_PERIODS = [
 export type EmailRecipientPeriod = (typeof EMAIL_RECIPIENT_PERIODS)[number]["value"];
 
 /** Modules that record reassignments (Deals use their Lead's). */
-export const REASSIGNABLE_RECIPIENT_MODULES: readonly EmailRecipientModule[] = ["leads", "deals", "schools"];
+export const REASSIGNABLE_RECIPIENT_MODULES: readonly EmailRecipientModule[] = ["leads", "deals", "organizations"];
 
 export function recipientSortsFor(module: EmailRecipientModule) {
   return EMAIL_RECIPIENT_SORTS.filter(

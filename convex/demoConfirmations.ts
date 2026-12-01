@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { requireDemoEditor } from "./schoolManagementAccess";
+import { requireDemoEditor } from "./organizationManagementAccess";
 import { canWriteDeals } from "./dealAccess.lib";
 import { getWorkspaceTimeZone } from "./demoScheduling";
 import { prepareDemoConfirmation } from "./demoConfirmation.lib";

@@ -45,7 +45,7 @@ const RECORD_LINK: Record<string, (id: string) => string> = {
   lead: (id) => `/leads?lead=${id}`,
   deal: (id) => `/deals?deal=${id}`,
   contact: (id) => `/contacts?contact=${id}`,
-  school: () => "/schools",
+  organization: () => "/organizations",
 };
 
 function csvCell(value: unknown) {
@@ -83,7 +83,7 @@ export function WhatsAppReportsPanel() {
 
   function exportCsv() {
     if (!report) return;
-    const header = ["Date", "Recipient", "School / company", "Number", "Template", "Status", "Sent by", "Message", "Reply", "Error"];
+    const header = ["Date", "Recipient", "Organization / company", "Number", "Template", "Status", "Sent by", "Message", "Reply", "Error"];
     const rows = report.messages.map((message) =>
       [
         message.createdAt,
@@ -152,7 +152,7 @@ export function WhatsAppReportsPanel() {
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Name, school, number, template"
+              placeholder="Name, organization, number, template"
               className="pl-8"
             />
           </div>

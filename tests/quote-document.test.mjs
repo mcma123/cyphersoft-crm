@@ -41,8 +41,8 @@ function fixture(kind, count = 1) {
     kind, title: kind === "quote" ? "Quote" : "Invoice",
     number: kind === "quote" ? "QT0001" : "IN0001",
     status: kind === "quote" ? "Draft" : "Paid", date: "2026-10-06",
-    schoolName: "Test School", ownerName: "Test User", website: "https://example.com",
-    billTo: { name: "Test School", contactName: null, website: null, city: null },
+    organizationName: "Test Organization", ownerName: "Test User", website: "https://example.com",
+    billTo: { name: "Test Organization", contactName: null, website: null, city: null },
     from: { companyName: "stale sender company", representative: "Test User", website: "https://example.com" },
     payment: { bankName: "Name Bank", branchName: "Main Branch", accountNumber: "123-456-7890", reference: "Reference" },
     items: Array.from({ length: count }, (_, i) => ({ id: String(i), productName: `Product ${i + 1}`, quantity: 1, unitPriceZar: 100, lineTotalZar: 100 })),
@@ -126,32 +126,32 @@ test("fixed identity survives absent sender/payment values without mutating sour
 test("shipping follows the opportunity's specific lead and reads its current address", async () => {
   const records = {
     deal: { sourceLeadId: "lead" },
-    lead: { streetAddress: " 12 School Road \r\n Rosebank \n ", state: " Gauteng " },
+    lead: { streetAddress: " 12 Organization Road \r\n Rosebank \n ", state: " Gauteng " },
   };
   const reads = [];
   const ctx = { db: { get: async id => { reads.push(id); return records[id] ?? null; }, query: () => ({ collect: async () => [] }) } };
-  assert.deepEqual(await getQuoteShipTo(ctx, "deal", "Test School"), {
-    name: "Test School", addressLines: ["12 School Road", "Rosebank", "Gauteng"],
+  assert.deepEqual(await getQuoteShipTo(ctx, "deal", "Test Organization"), {
+    name: "Test Organization", addressLines: ["12 Organization Road", "Rosebank", "Gauteng"],
   });
   assert.deepEqual(reads, ["deal", "lead"]);
   records.lead.streetAddress = "44 Updated Road";
-  assert.deepEqual((await getQuoteShipTo(ctx, "deal", "Test School")).addressLines, ["44 Updated Road", "Gauteng"]);
+  assert.deepEqual((await getQuoteShipTo(ctx, "deal", "Test Organization")).addressLines, ["44 Updated Road", "Gauteng"]);
   records.lead = {};
-  assert.deepEqual((await getQuoteShipTo(ctx, "deal", "Test School")).addressLines, []);
+  assert.deepEqual((await getQuoteShipTo(ctx, "deal", "Test Organization")).addressLines, []);
   delete records.lead;
-  assert.equal(await getQuoteShipTo(ctx, "deal", "Test School"), undefined);
-  assert.equal(await getQuoteShipTo(ctx, "missing-deal", "Test School"), undefined);
-  assert.equal(await getQuoteShipTo(ctx, undefined, "Test School"), undefined);
+  assert.equal(await getQuoteShipTo(ctx, "deal", "Test Organization"), undefined);
+  assert.equal(await getQuoteShipTo(ctx, "missing-deal", "Test Organization"), undefined);
+  assert.equal(await getQuoteShipTo(ctx, undefined, "Test Organization"), undefined);
 });
 
 for (const kind of ["quote", "invoice"]) {
   test(`${kind} shipping is separate from billing in previews and both PDFs`, async () => {
     const document = fixture(kind);
     document.billTo.addressLines = ["Billing Address Only"];
-    document.shipTo = { name: "Test School", addressLines: ["12 School Road", "Rosebank", "Gauteng", "2196"] };
+    document.shipTo = { name: "Test Organization", addressLines: ["12 Organization Road", "Rosebank", "Gauteng", "2196"] };
     const html = renderToStaticMarkup(createElement(QuoteDocumentPreview, { document }));
     const shipSection = html.split("SHIP TO")[1].split("QUOTE")[0].split("INVOICE")[0];
-    assert.ok(shipSection.includes("12 School Road"));
+    assert.ok(shipSection.includes("12 Organization Road"));
     assert.ok(!shipSection.includes("Billing Address Only"));
     for (const bytes of [new Uint8Array(createQuoteDocumentPdf(document).output("arraybuffer")), createEmailDocumentPdf(document)]) {
       const pdf = await getDocument({ data: bytes, useSystemFonts: true }).promise;
@@ -177,32 +177,32 @@ for (const kind of ["quote", "invoice"]) {
 }
 
 
-test("older documents resolve one school or company lead and track address edits", async () => {
-  const leads = [{ _id: "lead-a", company: " Test  School ", streetAddress: "12 School Road", state: "Gauteng", schoolId: "school-a" }];
+test("older documents resolve one organization or company lead and track address edits", async () => {
+  const leads = [{ _id: "lead-a", company: " Test  Organization ", streetAddress: "12 Organization Road", state: "Gauteng", organizationId: "organization-a" }];
   const ctx = { db: {
     get: async id => id === "standalone-deal" ? {} : null,
     query: () => ({
       collect: async () => leads,
       withIndex: (index, filter) => {
-        let schoolId;
-        filter({ eq: (field, value) => { schoolId = value; } });
-        return { collect: async () => leads.filter(l => l.schoolId === schoolId) };
+        let organizationId;
+        filter({ eq: (field, value) => { organizationId = value; } });
+        return { collect: async () => leads.filter(l => l.organizationId === organizationId) };
       },
     }),
   } };
   for (const dealId of [undefined, "standalone-deal"]) {
-    assert.deepEqual((await getQuoteShipTo(ctx, dealId, "test school")).addressLines, ["12 School Road", "Gauteng"]);
+    assert.deepEqual((await getQuoteShipTo(ctx, dealId, "test organization")).addressLines, ["12 Organization Road", "Gauteng"]);
   }
-  assert.ok(await getQuoteShipTo(ctx, undefined, "Different display name", "school-a"));
+  assert.ok(await getQuoteShipTo(ctx, undefined, "Different display name", "organization-a"));
   leads[0].streetAddress = "44 New Road";
-  assert.deepEqual((await getQuoteShipTo(ctx, undefined, "TEST SCHOOL")).addressLines, ["44 New Road", "Gauteng"]);
+  assert.deepEqual((await getQuoteShipTo(ctx, undefined, "TEST ORGANIZATION")).addressLines, ["44 New Road", "Gauteng"]);
   leads[0].streetAddress = "";
   leads[0].state = "";
-  assert.deepEqual((await getQuoteShipTo(ctx, undefined, "Test School")).addressLines, []);
-  leads.push({ _id: "lead-b", company: "Test School", streetAddress: "Wrong Address", schoolId: "school-a" });
-  assert.equal(await getQuoteShipTo(ctx, undefined, "Test School"), undefined);
-  assert.equal(await getQuoteShipTo(ctx, undefined, "Test School", "school-a"), undefined);
-  assert.equal(await getQuoteShipTo(ctx, undefined, "Unknown School"), undefined);
+  assert.deepEqual((await getQuoteShipTo(ctx, undefined, "Test Organization")).addressLines, []);
+  leads.push({ _id: "lead-b", company: "Test Organization", streetAddress: "Wrong Address", organizationId: "organization-a" });
+  assert.equal(await getQuoteShipTo(ctx, undefined, "Test Organization"), undefined);
+  assert.equal(await getQuoteShipTo(ctx, undefined, "Test Organization", "organization-a"), undefined);
+  assert.equal(await getQuoteShipTo(ctx, undefined, "Unknown Organization"), undefined);
 });
 
 test("proforma invoices are titled so, and paid invoices show Ship via and Tracking in every output", async () => {
@@ -245,7 +245,7 @@ for (const kind of ["quote", "invoice", "deliveryNote"]) {
   test(`${kind} long Bill To / Ship To addresses wrap inside their columns in both PDFs`, async () => {
     const document = fixture(kind === "deliveryNote" ? "invoice" : kind);
     document.billTo.addressLines = [LONG_ADDRESS, "Gauteng"];
-    document.shipTo = { name: "Test School", addressLines: [LONG_ADDRESS, "Gauteng"] };
+    document.shipTo = { name: "Test Organization", addressLines: [LONG_ADDRESS, "Gauteng"] };
     if (kind === "deliveryNote") {
       document.kind = "deliveryNote";
       document.title = "Delivery Note";

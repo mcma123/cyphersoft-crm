@@ -27,12 +27,12 @@ export const RECIPIENT_MODULE_OPTIONS: Array<{
   value: EmailRecipientModule;
   label: string;
   noun: string;
-  permission: { mod: "leads" | "deals" | "contacts" | "schools" | "demos" | "quotes"; action: "edit" | "assign" };
+  permission: { mod: "leads" | "deals" | "contacts" | "organizations" | "demos" | "quotes"; action: "edit" | "assign" };
 }> = [
   { value: "leads", label: "Leads", noun: "lead", permission: { mod: "leads", action: "assign" } },
   { value: "deals", label: "Deals", noun: "deal", permission: { mod: "deals", action: "edit" } },
   { value: "contacts", label: "Contacts", noun: "contact", permission: { mod: "contacts", action: "edit" } },
-  { value: "schools", label: "Schools", noun: "school", permission: { mod: "schools", action: "edit" } },
+  { value: "organizations", label: "Organizations", noun: "organization", permission: { mod: "organizations", action: "edit" } },
   { value: "demos", label: "Demos", noun: "demo", permission: { mod: "demos", action: "edit" } },
   { value: "quotes", label: "Quotes", noun: "quote", permission: { mod: "quotes", action: "edit" } },
 ];

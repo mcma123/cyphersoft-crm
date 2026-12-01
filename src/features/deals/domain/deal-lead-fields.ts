@@ -10,7 +10,7 @@ export const dealLeadFields = [
   // Set automatically when the lead is contacted (call, email, WhatsApp); shown read-only.
   { name: "lastContactDate", label: "Last Contact Date", readOnly: true },
   { name: "numberOfTimesContacted", label: "No. of Times Contacted", type: "number" },
-  { name: "schoolType", label: "School Type" },
+  { name: "organizationType", label: "Organization Type" },
   { name: "terms", label: "Terms", options: ["Third term", "Fourth term"] },
   { name: "streetAddress", label: "Street Address" },
   { name: "state", label: "Region" },

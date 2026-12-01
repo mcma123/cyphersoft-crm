@@ -80,7 +80,7 @@ import {
   resolveRegion,
   sameRegion,
 } from "./region.lib";
-import { loadSchoolRegions } from "./schoolRegions";
+import { loadOrganizationRegions } from "./organizationRegions";
 import {
   leadNextFollowUpMap,
   leadTaskTagsMap,
@@ -88,7 +88,7 @@ import {
   matchesNextFollowUp,
   nextFollowUpOptions,
 } from "./leadFollowUp.lib";
-import { schoolTerms, schoolTermValidator, schoolTypes } from "./schoolManagementValidators";
+import { organizationTerms, organizationTermValidator, organizationTypes } from "./organizationManagementValidators";
 import { forecastProbabilityValidator } from "./forecastShared";
 import { normalizeLossReason } from "./lossReasons.lib";
 import { canonicalLeadSource, normalizeLeadSource } from "./leadSources.lib";
@@ -97,8 +97,8 @@ import {
   requireDemoEditor,
   requireQualifiedLeadEditor,
   requireQualifiedLeadViewer,
-  requireSchoolEditor,
-} from "./schoolManagementAccess";
+  requireOrganizationEditor,
+} from "./organizationManagementAccess";
 import {
   buildMergePatch,
   mergeUniqueNotes,
@@ -150,7 +150,7 @@ const leadMergeFields = [
   "annualRevenue",
   "rating",
   "description",
-  "schoolType",
+  "organizationType",
   "terms",
   "streetAddress",
   "state",
@@ -160,7 +160,7 @@ const leadMergeFields = [
   "lossReason",
   "tag",
   "productInterested",
-  "schoolId",
+  "organizationId",
 ] as const;
 
 const leadMergeChoiceValidator = v.object({ field: v.string(), sourceId: v.id("crm_leads") });
@@ -191,7 +191,7 @@ const leadFilterColumnValidator = v.union(
   v.literal("firstContactDate"),
   v.literal("lastContactDate"),
   v.literal("numberOfTimesContacted"),
-  v.literal("schoolType"),
+  v.literal("organizationType"),
   v.literal("dataSource"),
   v.literal("leadConversionTime"),
   v.literal("overallSalesDuration"),
@@ -204,7 +204,7 @@ const leadFilterColumnValidator = v.union(
   // (leadProbability.lib.ts) and the earliest open follow-up task's due date (leadFollowUp.lib.ts).
   v.literal("probability"),
   v.literal("nextFollowUp"),
-  // The lead's Region (state), else its linked school's region (region.lib.ts).
+  // The lead's Region (state), else its linked organization's region (region.lib.ts).
   v.literal("region"),
   // Bulk-emailed 10% leads that have not booked (leadEmailFollowUp.lib.ts).
   v.literal("emailFollowUp"),
@@ -237,7 +237,7 @@ type LeadFilterColumn =
   | "firstContactDate"
   | "lastContactDate"
   | "numberOfTimesContacted"
-  | "schoolType"
+  | "organizationType"
   | "dataSource"
   | "leadConversionTime"
   | "overallSalesDuration"
@@ -269,8 +269,8 @@ const leadFieldValidators = {
   firstContactDate: v.optional(v.string()),
   lastContactDate: v.optional(v.string()),
   numberOfTimesContacted: v.optional(v.number()),
-  schoolType: v.optional(v.string()),
-  terms: v.optional(schoolTermValidator),
+  organizationType: v.optional(v.string()),
+  terms: v.optional(organizationTermValidator),
   streetAddress: v.optional(v.string()),
   state: v.optional(v.string()),
   dataSource: v.optional(v.string()),
@@ -302,8 +302,8 @@ type LeadInput = {
   firstContactDate?: string;
   lastContactDate?: string;
   numberOfTimesContacted?: number;
-  schoolType?: string;
-  terms?: (typeof schoolTerms)[number];
+  organizationType?: string;
+  terms?: (typeof organizationTerms)[number];
   streetAddress?: string;
   state?: string;
   dataSource?: string;
@@ -635,7 +635,7 @@ export async function canonicalizeLeadInput(
     input.numberOfTimesContacted,
     "Number of times contacted",
   );
-  const schoolId = await inferSchoolIdForLead(ctx, { company, email });
+  const organizationId = await inferOrganizationIdForLead(ctx, { company, email });
   const contactName = [firstName, lastName].filter(Boolean).join(" ");
   const importedContactName = normalizeOptionalText(input.contactName) || contactName;
   const phone = normalizeOptionalText(input.phone);
@@ -674,7 +674,7 @@ export async function canonicalizeLeadInput(
     contactName: importedContactName,
     company,
     title: normalizeOptionalText(input.title),
-    schoolId,
+    organizationId,
     email,
     phone,
     mobile,
@@ -692,7 +692,7 @@ export async function canonicalizeLeadInput(
     firstContactDate: normalizeOptionalText(input.firstContactDate),
     lastContactDate: normalizeOptionalText(input.lastContactDate),
     numberOfTimesContacted,
-    schoolType: normalizeOptionalText(input.schoolType),
+    organizationType: normalizeOptionalText(input.organizationType),
     terms: input.terms,
     streetAddress: normalizeOptionalText(input.streetAddress),
     state: normalizeOptionalText(input.state),
@@ -767,16 +767,16 @@ function isQualifiedLeadCandidate(input: {
   return isQualifiedLead(input) && !input.convertedDealId;
 }
 
-async function inferSchoolIdForLead(
+async function inferOrganizationIdForLead(
   ctx: QueryCtx | MutationCtx,
   input: {
     company: string;
     email?: string;
-    schoolId?: string;
+    organizationId?: string;
   },
 ) {
-  if (input.schoolId) {
-    return input.schoolId as never;
+  if (input.organizationId) {
+    return input.organizationId as never;
   }
 
   const normalizedCompany = normalizeTextForMatch(input.company);
@@ -784,9 +784,9 @@ async function inferSchoolIdForLead(
     return undefined;
   }
 
-  const schools = await ctx.db.query("crm_schools").collect();
-  const exactMatch = schools.find(
-    (school) => normalizeTextForMatch(school.name) === normalizedCompany,
+  const organizations = await ctx.db.query("crm_organizations").collect();
+  const exactMatch = organizations.find(
+    (organization) => normalizeTextForMatch(organization.name) === normalizedCompany,
   );
   if (exactMatch) {
     return exactMatch._id;
@@ -794,8 +794,8 @@ async function inferSchoolIdForLead(
 
   const domain = input.email?.split("@")[1]?.toLowerCase() ?? "";
   if (domain) {
-    const domainMatch = schools.find((school) => {
-      const website = school.website.trim().toLowerCase();
+    const domainMatch = organizations.find((organization) => {
+      const website = organization.website.trim().toLowerCase();
       return (
         website &&
         (website.includes(domain) || domain.includes(website.replace(/^https?:\/\//, "")))
@@ -806,53 +806,53 @@ async function inferSchoolIdForLead(
     }
   }
 
-  const fuzzyMatch = schools.find((school) => {
-    const normalizedSchool = normalizeTextForMatch(school.name);
+  const fuzzyMatch = organizations.find((organization) => {
+    const normalizedOrganization = normalizeTextForMatch(organization.name);
     return (
-      normalizedSchool.includes(normalizedCompany) || normalizedCompany.includes(normalizedSchool)
+      normalizedOrganization.includes(normalizedCompany) || normalizedCompany.includes(normalizedOrganization)
     );
   });
   return fuzzyMatch?._id;
 }
 
-function schoolTypeFromLead(value: string | undefined) {
+function organizationTypeFromLead(value: string | undefined) {
   const normalized = value?.trim().toLowerCase() ?? "";
-  return schoolTypes.find((type) => type.toLowerCase() === normalized) ?? "Primary";
+  return organizationTypes.find((type) => type.toLowerCase() === normalized) ?? "Primary";
 }
 
 // `checkPermission: false` is for system bookings (public booking links) with no signed-in user.
-export async function resolveSchoolForLeadDemo(
+export async function resolveOrganizationForLeadDemo(
   ctx: MutationCtx,
   lead: Doc<"crm_leads">,
   actor: Doc<"users">,
   nowIso: string,
   checkPermission = true,
 ) {
-  if (lead.schoolId) {
-    const linkedSchool = await ctx.db.get(lead.schoolId);
-    if (linkedSchool) return linkedSchool;
+  if (lead.organizationId) {
+    const linkedOrganization = await ctx.db.get(lead.organizationId);
+    if (linkedOrganization) return linkedOrganization;
   }
 
-  const inferredSchoolId = await inferSchoolIdForLead(ctx, {
+  const inferredOrganizationId = await inferOrganizationIdForLead(ctx, {
     company: lead.company,
     email: lead.email,
   });
-  if (inferredSchoolId) {
-    const inferredSchool = await ctx.db.get(inferredSchoolId as Id<"crm_schools">);
-    if (inferredSchool) {
+  if (inferredOrganizationId) {
+    const inferredOrganization = await ctx.db.get(inferredOrganizationId as Id<"crm_organizations">);
+    if (inferredOrganization) {
       await ctx.db.patch(lead._id, {
-        schoolId: inferredSchool._id,
+        organizationId: inferredOrganization._id,
         updatedAt: nowIso,
         updatedByUserId: actor._id,
       });
-      return inferredSchool;
+      return inferredOrganization;
     }
   }
 
-  if (checkPermission) await requireSchoolEditor(ctx);
-  const schoolId = await ctx.db.insert("crm_schools", {
+  if (checkPermission) await requireOrganizationEditor(ctx);
+  const organizationId = await ctx.db.insert("crm_organizations", {
     name: normalizeRequiredText(lead.company || lead.name, "Lead company"),
-    type: schoolTypeFromLead(lead.schoolType),
+    type: organizationTypeFromLead(lead.organizationType),
     terms: lead.terms,
     status: "Prospect",
     location: "Not provided",
@@ -874,13 +874,13 @@ export async function resolveSchoolForLeadDemo(
     createdByUserId: actor._id,
     updatedByUserId: actor._id,
   });
-  const school = await ctx.db.get(schoolId);
-  if (!school) {
-    throw new ConvexError("The lead's school could not be created.");
+  const organization = await ctx.db.get(organizationId);
+  if (!organization) {
+    throw new ConvexError("The lead's organization could not be created.");
   }
 
   await ctx.db.patch(lead._id, {
-    schoolId,
+    organizationId,
     updatedAt: nowIso,
     updatedByUserId: actor._id,
   });
@@ -888,15 +888,15 @@ export async function resolveSchoolForLeadDemo(
     occurredAt: nowIso,
     actorUserId: actor._id,
     actorDisplayName: actor.fullName,
-    eventType: "school.created",
-    aggregateType: "school",
-    aggregateId: schoolId,
-    detail: `Created school ${school.name} from lead demo booking.`,
-    data: { leadId: lead._id, status: school.status },
+    eventType: "organization.created",
+    aggregateType: "organization",
+    aggregateId: organizationId,
+    detail: `Created organization ${organization.name} from lead demo booking.`,
+    data: { leadId: lead._id, status: organization.status },
     metadata: { source: "lead-detail" },
   });
 
-  return school;
+  return organization;
 }
 
 async function appendLeadAudit(
@@ -940,7 +940,7 @@ function mapLead(document: {
   contactName?: string;
   company: string;
   title?: string;
-  schoolId?: string;
+  organizationId?: string;
   email: string;
   phone: string;
   mobile?: string;
@@ -958,8 +958,8 @@ function mapLead(document: {
   firstContactDate?: string;
   lastContactDate?: string;
   numberOfTimesContacted?: number;
-  schoolType?: string;
-  terms?: (typeof schoolTerms)[number];
+  organizationType?: string;
+  terms?: (typeof organizationTerms)[number];
   streetAddress?: string;
   state?: string;
   dataSource?: string;
@@ -995,7 +995,7 @@ function mapLead(document: {
     contactName: document.contactName ?? document.name,
     company: document.company,
     title: document.title ?? "",
-    schoolId: document.schoolId ?? null,
+    organizationId: document.organizationId ?? null,
     email: document.email,
     phone: document.phone,
     mobile: document.mobile ?? "",
@@ -1008,7 +1008,7 @@ function mapLead(document: {
     firstContactDate: document.firstContactDate ?? "",
     lastContactDate: document.lastContactDate ?? "",
     numberOfTimesContacted: document.numberOfTimesContacted ?? document.notes.length,
-    schoolType: document.schoolType ?? "",
+    organizationType: document.organizationType ?? "",
     terms: document.terms ?? "",
     streetAddress: document.streetAddress ?? "",
     state: document.state ?? "",
@@ -1313,16 +1313,16 @@ function withDerived<T extends object>(lead: T, fields: DerivedLeadFields) {
 
 /** Derived fields for one lead from per-lead reads (the indexed page path and single lookups). */
 async function readDerivedFields(ctx: QueryCtx | MutationCtx, lead: Doc<"crm_leads">): Promise<DerivedLeadFields> {
-  const [opportunity, nextFollowUp, school] = await Promise.all([
+  const [opportunity, nextFollowUp, organization] = await Promise.all([
     resolvePrimaryLeadOpportunity(ctx, lead),
     nextFollowUpForLead(ctx, lead._id),
-    !lead.state?.trim() && lead.schoolId ? ctx.db.get(lead.schoolId) : Promise.resolve(null),
+    !lead.state?.trim() && lead.organizationId ? ctx.db.get(lead.organizationId) : Promise.resolve(null),
   ]);
   const probability = opportunity?.probability ?? null;
   return {
     probability,
     nextFollowUp: nextFollowUp ?? null,
-    region: resolveRegion(lead.state, school?.region),
+    region: resolveRegion(lead.state, organization?.region),
     emailFollowUp: await emailFollowUpForLead(ctx, lead, probability),
     whatsAppFollowUp: await whatsAppFollowUpForLead(ctx, lead, probability),
   };
@@ -1337,13 +1337,13 @@ async function loadDerivedFields(
   leads: Doc<"crm_leads">[],
   need: { probability: boolean; nextFollowUp: boolean; tag: boolean; emailFollowUp: boolean; whatsAppFollowUp: boolean },
 ) {
-  const [probabilities, leadTasks, schoolRegions] = await Promise.all([
+  const [probabilities, leadTasks, organizationRegions] = await Promise.all([
     need.probability || need.emailFollowUp || need.whatsAppFollowUp
       ? loadLeadProbabilities(ctx, leads)
       : Promise.resolve(new Map<string, number>()),
     need.nextFollowUp || need.tag ? loadLeadTasks(ctx) : Promise.resolve([]),
-    // Only leads without their own Region need their school's.
-    loadSchoolRegions(ctx, leads.filter((lead) => !lead.state?.trim()).map((lead) => lead.schoolId)),
+    // Only leads without their own Region need their organization's.
+    loadOrganizationRegions(ctx, leads.filter((lead) => !lead.state?.trim()).map((lead) => lead.organizationId)),
   ]);
   const followUps = need.nextFollowUp ? leadNextFollowUpMap(leadTasks) : new Map<string, string>();
   const taskTags = need.tag ? leadTaskTagsMap(leadTasks) : new Map<string, string[]>();
@@ -1356,7 +1356,7 @@ async function loadDerivedFields(
   const fieldsFor = (lead: Doc<"crm_leads">): DerivedLeadFields => ({
     probability: probabilities.get(String(lead._id)) ?? null,
     nextFollowUp: followUps.get(String(lead._id)) ?? null,
-    region: resolveRegion(lead.state, lead.schoolId ? schoolRegions.get(String(lead.schoolId)) : undefined),
+    region: resolveRegion(lead.state, lead.organizationId ? organizationRegions.get(String(lead.organizationId)) : undefined),
     emailFollowUp: emailFollowUps.get(String(lead._id)) ?? "",
     whatsAppFollowUp: whatsAppFollowUps.get(String(lead._id)) ?? "",
   });
@@ -1660,13 +1660,13 @@ export const listLeadFilterOptions = query({
     }
     if (args.column === "region") {
       const active = (await ctx.db.query("crm_leads").collect()).filter((lead) => !isRecordArchived(lead));
-      const schoolRegions = await loadSchoolRegions(
+      const organizationRegions = await loadOrganizationRegions(
         ctx,
-        active.filter((lead) => !lead.state?.trim()).map((lead) => lead.schoolId),
+        active.filter((lead) => !lead.state?.trim()).map((lead) => lead.organizationId),
       );
       return distinctRegions(
         active.map((lead) =>
-          resolveRegion(lead.state, lead.schoolId ? schoolRegions.get(String(lead.schoolId)) : undefined),
+          resolveRegion(lead.state, lead.organizationId ? organizationRegions.get(String(lead.organizationId)) : undefined),
         ),
       );
     }
@@ -1891,7 +1891,7 @@ export const createLead = mutation({
         detail: `Lead ${lead.company} entered the qualified lead pool.`,
         data: {
           company: lead.company,
-          schoolId: lead.schoolId ?? null,
+          organizationId: lead.organizationId ?? null,
           score: lead.score,
         },
       });
@@ -1901,22 +1901,22 @@ export const createLead = mutation({
   },
 });
 
-export const listSchoolLeadMatches = query({
+export const listOrganizationLeadMatches = query({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     contactId: v.optional(v.id("crm_contacts")),
   },
   handler: async (ctx, args) => {
     await requireLeadViewer(ctx);
     const contact = args.contactId ? await ctx.db.get(args.contactId) : null;
-    if (contact && contact.schoolId !== args.schoolId) {
-      throw new ConvexError("The selected contact does not belong to this school.");
+    if (contact && contact.organizationId !== args.organizationId) {
+      throw new ConvexError("The selected contact does not belong to this organization.");
     }
     const email = normalizeForecastRecipientEmail(contact?.email ?? "");
     const name = normalizeTextForMatch(contact?.fullName ?? "");
     const leads = await ctx.db.query("crm_leads").collect();
     return leads
-      .filter((lead) => lead.schoolId === args.schoolId && !isRecordArchived(lead))
+      .filter((lead) => lead.organizationId === args.organizationId && !isRecordArchived(lead))
       .filter((lead) => lead.leadStatus !== "Converted" && lead.leadStatus !== "Disqualified")
       .filter((lead) => {
         if (!contact) return true;
@@ -1934,24 +1934,24 @@ export const listSchoolLeadMatches = query({
   },
 });
 
-export const createLeadFromSchool = mutation({
+export const createLeadFromOrganization = mutation({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     contactId: v.optional(v.id("crm_contacts")),
     ...leadFieldValidators,
   },
   handler: async (ctx, args) => {
     const viewer = await requireLeadEditor(ctx);
-    const school = await ctx.db.get(args.schoolId);
-    if (!school) throw new ConvexError("School not found.");
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization) throw new ConvexError("Organization not found.");
     const contact = args.contactId ? await ctx.db.get(args.contactId) : null;
-    if (contact && contact.schoolId !== school._id) {
-      throw new ConvexError("The selected contact does not belong to this school.");
+    if (contact && contact.organizationId !== organization._id) {
+      throw new ConvexError("The selected contact does not belong to this organization.");
     }
-    const { schoolId, contactId: _contactId, ...input } = args;
+    const { organizationId, contactId: _contactId, ...input } = args;
     const lead = await canonicalizeLeadInput(
       ctx,
-      { ...input, company: school.name, leadOwner: viewer.fullName },
+      { ...input, company: organization.name, leadOwner: viewer.fullName },
       viewer.fullName,
       { requireContactDetails: true, ownershipMode: "actor", lossReason: {}, leadSource: {}, tag: {} },
     );
@@ -1961,7 +1961,7 @@ export const createLeadFromSchool = mutation({
     const id = await ctx.db.insert("crm_leads", {
       ...lead,
       lastContactDate: undefined,
-      schoolId,
+      organizationId,
       ownerUserId: viewer._id,
       ownerName: viewer.fullName,
       leadOwner: viewer.fullName,
@@ -1980,8 +1980,8 @@ export const createLeadFromSchool = mutation({
       actorDisplayName: viewer.fullName,
       eventType: "lead.created",
       leadId: id,
-      detail: `Lead created from school ${school.name}.`,
-      data: { schoolId, contactId: contact?._id ?? null },
+      detail: `Lead created from organization ${organization.name}.`,
+      data: { organizationId, contactId: contact?._id ?? null },
     });
     return { id };
   },
@@ -1992,7 +1992,7 @@ type ContactLeadOutcome =
   | { status: "existing"; leadId: Id<"crm_leads"> }
   | { status: "skipped"; reason: ContactLeadSkipReason | "not-found" };
 
-/** An open lead already made from (or matching) this contact: same school, else same company. */
+/** An open lead already made from (or matching) this contact: same organization, else same company. */
 async function findExistingContactLead(
   ctx: MutationCtx,
   contact: Doc<"crm_contacts">,
@@ -2004,10 +2004,10 @@ async function findExistingContactLead(
     .collect();
   const linkedOpen = linked.find((lead) => matchesOpenLead({ email: lead.email, fullName: lead.contactName || lead.name }, lead));
   if (linkedOpen) return linkedOpen;
-  const candidates = contact.schoolId
+  const candidates = contact.organizationId
     ? await ctx.db
         .query("crm_leads")
-        .withIndex("by_schoolId", (q) => q.eq("schoolId", contact.schoolId))
+        .withIndex("by_organizationId", (q) => q.eq("organizationId", contact.organizationId))
         .collect()
     : await ctx.db
         .query("crm_leads")
@@ -2024,12 +2024,12 @@ async function convertContactToLeadRecord(
 ): Promise<ContactLeadOutcome> {
   const contact = await ctx.db.get(contactId);
   if (!contact) return { status: "skipped", reason: "not-found" };
-  const school = contact.schoolId ? await ctx.db.get(contact.schoolId) : null;
+  const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
   const account = contact.accountId ? await ctx.db.get(contact.accountId) : null;
   const mapped = contactToLeadInput(contact, {
-    schoolName: school?.name,
+    organizationName: organization?.name,
     accountName: account?.name,
-    schoolRegion: school?.region,
+    organizationRegion: organization?.region,
   });
   if (!mapped.ok) return { status: "skipped", reason: mapped.reason };
 
@@ -2053,7 +2053,7 @@ async function convertContactToLeadRecord(
   const id = await ctx.db.insert("crm_leads", {
     ...lead,
     lastContactDate: undefined,
-    schoolId: contact.schoolId ?? lead.schoolId,
+    organizationId: contact.organizationId ?? lead.organizationId,
     sourceContactId: contact._id,
     ownerUserId: owner._id,
     ownerName: owner.fullName,
@@ -2074,7 +2074,7 @@ async function convertContactToLeadRecord(
     eventType: "lead.created",
     leadId: id,
     detail: `Lead created from contact ${contact.fullName}.`,
-    data: { contactId: contact._id, schoolId: contact.schoolId ?? null, source: "contact-convert" },
+    data: { contactId: contact._id, organizationId: contact.organizationId ?? null, source: "contact-convert" },
   });
   return { status: "created", leadId: id };
 }
@@ -2705,7 +2705,7 @@ export const updateLead = mutation({
 
     await ctx.db.patch(leadId, {
       ...nextLead,
-      schoolId: nextLead.schoolId ?? existing.schoolId,
+      organizationId: nextLead.organizationId ?? existing.organizationId,
       ownerUserId: nextOwnerUserId,
       updatedAt: now,
       updatedByUserId: viewer._id,
@@ -2768,7 +2768,7 @@ export const updateLead = mutation({
         detail: `Lead ${updatedLead.company} entered the qualified lead pool.`,
         data: {
           company: updatedLead.company,
-          schoolId: updatedLead.schoolId ?? null,
+          organizationId: updatedLead.organizationId ?? null,
           score: updatedLead.score,
         },
       });
@@ -2820,7 +2820,7 @@ export const updateLeadStatus = mutation({
         detail: `Lead ${existing.company} was marked as qualified.`,
         data: {
           company: existing.company,
-          schoolId: existing.schoolId ?? null,
+          organizationId: existing.organizationId ?? null,
           score: existing.score,
         },
       });
@@ -3109,12 +3109,12 @@ async function applyLeadFieldUpdate(
       throw new ConvexError("The selected lead owner is not active or cannot work with leads.");
     }
   }
-  let schoolId: Id<"crm_schools"> | undefined;
-  if (update.field === "school" && update.value) {
-    const normalized = ctx.db.normalizeId("crm_schools", update.value);
-    const school = normalized ? await ctx.db.get(normalized) : null;
-    if (!school || isRecordArchived(school)) throw new ConvexError("Choose an active school.");
-    schoolId = school._id;
+  let organizationId: Id<"crm_organizations"> | undefined;
+  if (update.field === "organization" && update.value) {
+    const normalized = ctx.db.normalizeId("crm_organizations", update.value);
+    const organization = normalized ? await ctx.db.get(normalized) : null;
+    if (!organization || isRecordArchived(organization)) throw new ConvexError("Choose an active organization.");
+    organizationId = organization._id;
   }
 
   for (const leadId of leadIds) {
@@ -3177,11 +3177,11 @@ async function applyLeadFieldUpdate(
         }
         break;
       }
-      case "school":
-        if (lead.schoolId !== schoolId) patch.schoolId = schoolId;
+      case "organization":
+        if (lead.organizationId !== organizationId) patch.organizationId = organizationId;
         break;
       case "terms":
-        if (lead.terms !== value) patch.terms = value as (typeof schoolTerms)[number] | undefined;
+        if (lead.terms !== value) patch.terms = value as (typeof organizationTerms)[number] | undefined;
         break;
       case "rating": {
         // Same default and score derivation as lead saves (canonicalizeLeadInput): blank means Unrated.
@@ -3194,7 +3194,7 @@ async function applyLeadFieldUpdate(
       }
       case "lossReason":
       case "industry":
-      case "schoolType":
+      case "organizationType":
       case "state":
       case "tag":
         if ((lead[update.field] || undefined) !== value) patch[update.field] = value;
@@ -3224,7 +3224,7 @@ async function applyLeadFieldUpdate(
     if (update.field === "status" && activeOpportunityLeadStatuses.has(updatedLead.status)) {
       await ensurePrimaryLeadOpportunity(ctx, updatedLead, viewer, now);
     }
-    // Rating, school type, and state reach Deals at query time (leadDetailsForDeal); loss reason and
+    // Rating, organization type, and state reach Deals at query time (leadDetailsForDeal); loss reason and
     // industry are Lead-only, so the new fields skip re-patching linked Deals.
     if (leadDealProjectedBulkFields.has(update.field)) {
       await syncLeadDealDetails(ctx, updatedLead);
@@ -3247,7 +3247,7 @@ async function applyLeadFieldUpdate(
         detail: `Lead ${updatedLead.company} was marked as qualified.`,
         data: {
           company: updatedLead.company,
-          schoolId: updatedLead.schoolId ?? null,
+          organizationId: updatedLead.organizationId ?? null,
           score: updatedLead.score,
         },
       });
@@ -3258,7 +3258,7 @@ async function applyLeadFieldUpdate(
 }
 
 // Lead bulk fields that re-run syncLeadDealDetails (sharedDealProjection) on linked Deals, as before.
-const leadDealProjectedBulkFields = new Set<string>(["status", "source", "school", "terms"]);
+const leadDealProjectedBulkFields = new Set<string>(["status", "source", "organization", "terms"]);
 
 // Bulk update: one or more allowlisted column/value pairs (leadBulkUpdate.lib.ts) applied to up to
 // 100 leads in one transaction, so any invalid value rolls the whole batch back.
@@ -3312,8 +3312,8 @@ export const bulkUpdateLeadFields = mutation({
   },
 });
 
-// "Contact left the school": replaces the lead's contact person (email, mobile and title belong to the
-// person; a blank phone keeps the school number) and keeps the previous contact as an attributed lead
+// "Contact left the organization": replaces the lead's contact person (email, mobile and title belong to the
+// person; a blank phone keeps the organization number) and keeps the previous contact as an attributed lead
 // note. Contact values never go into audit data.
 export const replaceLeadContact = mutation({
   args: {
@@ -3361,7 +3361,7 @@ export const replaceLeadContact = mutation({
       contactName: newName,
       name: newName,
       email,
-      // A blank phone keeps the existing number, which is often the school switchboard.
+      // A blank phone keeps the existing number, which is often the organization switchboard.
       phone: phone || lead.phone,
       mobile,
       title,
@@ -3369,7 +3369,7 @@ export const replaceLeadContact = mutation({
         ...lead.notes,
         {
           date: formatLeadNoteDate(now, timeZone),
-          text: `Previous contact ${previousName || "(unnamed)"}${previousDetails ? ` (${previousDetails})` : ""} left the school. New contact: ${newName}.`,
+          text: `Previous contact ${previousName || "(unnamed)"}${previousDetails ? ` (${previousDetails})` : ""} left the organization. New contact: ${newName}.`,
           authorUserId: viewer._id,
           authorName: viewer.fullName,
           createdAt: nowIso,
@@ -3497,10 +3497,10 @@ async function logLeadActivityEntry(
         timeZone,
         { requireFuture: true, now },
       );
-      const school = await resolveSchoolForLeadDemo(ctx, lead, viewer, nowIso);
+      const organization = await resolveOrganizationForLeadDemo(ctx, lead, viewer, nowIso);
       const attendeeName = [lead.firstName, lead.lastName].filter(Boolean).join(" ").trim();
       scheduledDemoId = await ctx.db.insert("crm_demos", {
-        schoolId: school._id,
+        organizationId: organization._id,
         sourceLeadId: lead._id,
         salespersonUserId: viewer._id,
         salespersonName: viewer.fullName,
@@ -3532,10 +3532,10 @@ async function logLeadActivityEntry(
         eventType: "demo.scheduled",
         aggregateType: "demo",
         aggregateId: scheduledDemoId,
-        detail: `Scheduled demo for ${school.name} from lead ${lead.company}.`,
+        detail: `Scheduled demo for ${organization.name} from lead ${lead.company}.`,
         data: {
           leadId: lead._id,
-          schoolId: school._id,
+          organizationId: organization._id,
           scheduledDate: demoSchedule.scheduledDate,
           scheduledTime: demoSchedule.scheduledTime,
           type,
@@ -3713,10 +3713,10 @@ export const bulkLogLeadActivity = mutation({
       }
       let demoId: Id<"crm_demos"> | undefined;
       if (args.demoCompleted) {
-        const school = await resolveSchoolForLeadDemo(ctx, lead, viewer, nowIso);
+        const organization = await resolveOrganizationForLeadDemo(ctx, lead, viewer, nowIso);
         const attendeeName = [lead.firstName, lead.lastName].filter(Boolean).join(" ").trim();
         demoId = await insertCompletedDemo(ctx, viewer, {
-          schoolId: school._id,
+          organizationId: organization._id,
           sourceLeadId: lead._id,
           salespersonUserId: viewer._id,
           salespersonName: viewer.fullName,
@@ -3893,7 +3893,7 @@ export const backfillPrimaryOpportunities = internalMutation({
   },
 });
 
-export const backfillQualifiedLeadSchoolLinks = mutation({
+export const backfillQualifiedLeadOrganizationLinks = mutation({
   args: {},
   handler: async (ctx) => {
     await requireQualifiedLeadEditor(ctx);
@@ -3901,20 +3901,20 @@ export const backfillQualifiedLeadSchoolLinks = mutation({
     let linked = 0;
 
     for (const lead of leads) {
-      if (lead.schoolId) {
+      if (lead.organizationId) {
         continue;
       }
 
-      const schoolId = await inferSchoolIdForLead(ctx, {
+      const organizationId = await inferOrganizationIdForLead(ctx, {
         company: lead.company,
         email: lead.email,
       });
-      if (!schoolId) {
+      if (!organizationId) {
         continue;
       }
 
       await ctx.db.patch(lead._id, {
-        schoolId,
+        organizationId,
         updatedAt: new Date().toISOString(),
       });
       linked += 1;
@@ -3929,19 +3929,19 @@ export const listQualifiedLeads = query({
     ownerName: v.optional(v.string()),
     source: v.optional(v.string()),
     scoreBand: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     converted: v.optional(v.boolean()),
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireQualifiedLeadViewer(ctx);
 
-    const [leads, schools] = await Promise.all([
+    const [leads, organizations] = await Promise.all([
       ctx.db.query("crm_leads").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
     ]);
 
-    const schoolMap = new Map(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
     const search = args.search?.trim().toLowerCase() ?? "";
     const ownerName = args.ownerName?.trim() ?? "";
     const source = args.source?.trim() ?? "";
@@ -3951,7 +3951,7 @@ export const listQualifiedLeads = query({
       .filter((lead) => !isRecordArchived(lead) && isQualifiedLead(lead))
       .filter((lead) => (ownerName ? lead.ownerName === ownerName : true))
       .filter((lead) => (source ? lead.source === source : true))
-      .filter((lead) => (args.schoolId ? lead.schoolId === args.schoolId : true))
+      .filter((lead) => (args.organizationId ? lead.organizationId === args.organizationId : true))
       .filter((lead) =>
         args.converted === undefined
           ? true
@@ -3977,7 +3977,7 @@ export const listQualifiedLeads = query({
           lead.email,
           lead.source,
           lead.ownerName,
-          lead.schoolId ? (schoolMap.get(lead.schoolId)?.name ?? "") : "",
+          lead.organizationId ? (organizationMap.get(lead.organizationId)?.name ?? "") : "",
         ]
           .join(" ")
           .toLowerCase();
@@ -3987,8 +3987,8 @@ export const listQualifiedLeads = query({
         id: lead._id,
         name: lead.name,
         company: lead.company,
-        schoolId: lead.schoolId ?? null,
-        schoolName: lead.schoolId ? (schoolMap.get(lead.schoolId)?.name ?? null) : null,
+        organizationId: lead.organizationId ?? null,
+        organizationName: lead.organizationId ? (organizationMap.get(lead.organizationId)?.name ?? null) : null,
         score: lead.score,
         scoreBand: scoreBandForLead(lead.score),
         source: lead.source,
@@ -4018,10 +4018,10 @@ export const listQualifiedLeads = query({
         sources: Array.from(new Set(leads.map((lead) => lead.source))).sort((a, b) =>
           a.localeCompare(b),
         ),
-        schools: schools
-          .map((school) => ({
-            id: school._id,
-            name: school.name,
+        organizations: organizations
+          .map((organization) => ({
+            id: organization._id,
+            name: organization.name,
           }))
           .sort((left, right) => left.name.localeCompare(right.name)),
         scoreBands: ["75-79", "80-89", "90+"],

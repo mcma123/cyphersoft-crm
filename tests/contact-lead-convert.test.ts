@@ -14,7 +14,7 @@ import { DROPDOWN_FIELD_DEFS, isLockedOption } from "../convex/dropdownOptions.l
 
 const contact = {
   fullName: "Thandi  Mokoena",
-  email: " thandi@school.co.za ",
+  email: " thandi@organization.co.za ",
   phone: "011 555 0100",
   mobile: "082 555 0100",
   title: "",
@@ -36,8 +36,8 @@ test("names use stored first/last, else split the full name", () => {
   assert.deepEqual(contactLeadName({ fullName: "John Smith", firstName: "John" }), { firstName: "John", lastName: "Smith" });
 });
 
-test("maps a contact to lead fields with school, region, and fixed defaults", () => {
-  const result = contactToLeadInput(contact, { schoolName: "Sunrise Primary", accountName: "Acme", schoolRegion: "Gauteng" });
+test("maps a contact to lead fields with organization, region, and fixed defaults", () => {
+  const result = contactToLeadInput(contact, { organizationName: "Sunrise Primary", accountName: "Acme", organizationRegion: "Gauteng" });
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.input, {
@@ -45,7 +45,7 @@ test("maps a contact to lead fields with school, region, and fixed defaults", ()
     lastName: "Mokoena",
     contactName: "Thandi Mokoena",
     company: "Sunrise Primary",
-    email: "thandi@school.co.za",
+    email: "thandi@organization.co.za",
     phone: "011 555 0100",
     mobile: "082 555 0100",
     title: "Principal",
@@ -57,8 +57,8 @@ test("maps a contact to lead fields with school, region, and fixed defaults", ()
   });
 });
 
-test("company falls back school → account → contact name; region prefers mailing province", () => {
-  const withAccount = contactToLeadInput({ ...contact, mailingStateProvince: "KZN" }, { accountName: "Acme", schoolRegion: "Gauteng" });
+test("company falls back organization → account → contact name; region prefers mailing province", () => {
+  const withAccount = contactToLeadInput({ ...contact, mailingStateProvince: "KZN" }, { accountName: "Acme", organizationRegion: "Gauteng" });
   assert.ok(withAccount.ok);
   if (withAccount.ok) {
     assert.equal(withAccount.input.company, "Acme");
@@ -81,7 +81,7 @@ test("archived and email-less contacts are skipped", () => {
 });
 
 test("open-lead matching: email ignores case, name match, closed/archived ignored", () => {
-  const lead = { email: "THANDI@school.co.za", name: "Someone else", leadStatus: "New" };
+  const lead = { email: "THANDI@organization.co.za", name: "Someone else", leadStatus: "New" };
   assert.equal(matchesOpenLead(contact, lead), true);
   assert.equal(matchesOpenLead(contact, { email: "x@y.z", name: "thandi mokoena", leadStatus: "Working" }), true);
   assert.equal(matchesOpenLead(contact, { ...lead, leadStatus: "Converted" }), false);

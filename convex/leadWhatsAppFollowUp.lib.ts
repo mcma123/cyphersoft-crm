@@ -65,7 +65,7 @@ type WhatsAppSources = {
 
 /**
  * Lead id -> WhatsApp follow-up value; leads that do not qualify are absent. `phones` are the lead's
- * normalised mobile/phone numbers, so WhatsApps sent from Contacts or Schools to the same number count.
+ * normalised mobile/phone numbers, so WhatsApps sent from Contacts or Organizations to the same number count.
  */
 export function leadWhatsAppFollowUpMap(
   leads: ReadonlyArray<{ _id: string; phones: readonly string[] }>,

@@ -66,10 +66,10 @@ test("merge substitutions preserve formatting and escape recipient values", () =
     content: [{ type: "mergeField", attrs: { token: "{{company}}" }, marks: [{ type: "bold" }] }],
   });
   const personalized = personalizeEmailDocument(template, (text) =>
-    text.replace("{{company}}", '<img src=x onerror="attack"> & School'),
+    text.replace("{{company}}", '<img src=x onerror="attack"> & Organization'),
   );
   const html = renderEmailBody("", personalized);
-  assert.match(html, /<strong>&lt;img src=x onerror=&quot;attack&quot;&gt; &amp; School<\/strong>/);
+  assert.match(html, /<strong>&lt;img src=x onerror=&quot;attack&quot;&gt; &amp; Organization<\/strong>/);
   assert.ok(!html.includes("<img"));
 });
 

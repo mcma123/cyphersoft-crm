@@ -402,7 +402,7 @@ export function ForecastPage() {
                   <Input
                     value={page.filters.search}
                     onChange={(event) => page.setSearch(event.target.value)}
-                    placeholder="Search school, contact, product…"
+                    placeholder="Search organization, contact, product…"
                     className="pl-9"
                   />
                 </div>
@@ -512,7 +512,7 @@ export function ForecastPage() {
                           aria-label="Select opportunities on this page"
                         />
                       </TableHead>
-                      <TableHead>School / opportunity</TableHead>
+                      <TableHead>Organization / opportunity</TableHead>
                       <TableHead>Contact</TableHead>
                       <TableHead>Lead source</TableHead>
                       <TableHead>Product</TableHead>

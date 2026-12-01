@@ -12,7 +12,7 @@ function quote(id: string, sourceDealId: string): DealQuoteLink {
     id,
     sourceDealId,
     quoteNumber: `QT${id}`,
-    school: "Example School",
+    organization: "Example Organization",
     status: "Draft",
     date: "2026-10-02",
     total: 1_000,

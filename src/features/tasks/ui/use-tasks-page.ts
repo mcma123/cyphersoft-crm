@@ -104,7 +104,7 @@ export function useTaskBulkEmailPreview(taskIds: string[], open: boolean) {
   ) as BulkEmailPreview | undefined;
 }
 
-type SchoolOption = {
+type OrganizationOption = {
   id: string;
   name: string;
 };
@@ -189,7 +189,7 @@ export function useTasksPage() {
       searchText: "",
       options: { ...current.options, ...(nextScope ? { scope: nextScope } : {}) },
     }));
-  const ensureSeedData = useMutation(api.schools.ensureSeedData);
+  const ensureSeedData = useMutation(api.organizations.ensureSeedData);
 
   const result = useQuery(
     api.tasks.listTasks,
@@ -211,8 +211,8 @@ export function useTasksPage() {
       : "skip",
   ) as TaskListResult | undefined;
 
-  const schoolOptions = useQuery(api.schools.listSchoolOptions, canEdit ? {} : "skip") as
-    | SchoolOption[]
+  const organizationOptions = useQuery(api.organizations.listOrganizationOptions, canEdit ? {} : "skip") as
+    | OrganizationOption[]
     | undefined;
   const createTask = useMutation(api.tasks.createTask);
   const assignableOwners = useAssignableOwners(canEdit);
@@ -244,13 +244,13 @@ export function useTasksPage() {
     [result?.tasks, sort.key, sort.dir],
   );
 
-  const schoolMap = useMemo(
-    () => new Map((schoolOptions ?? []).map((school) => [school.id, school.name])),
-    [schoolOptions],
+  const organizationMap = useMemo(
+    () => new Map((organizationOptions ?? []).map((organization) => [organization.id, organization.name])),
+    [organizationOptions],
   );
 
   async function handleCreateTask(values: Record<string, string>) {
-    const linkedSchoolId = values.schoolId || "";
+    const linkedOrganizationId = values.organizationId || "";
     const owner = ownerSelectionPayload(values.ownerUserId);
     await createTask({
       title: values.title,
@@ -266,10 +266,10 @@ export function useTasksPage() {
           : undefined,
       ownerUserId: owner.ownerUserId as never,
       ownerName: owner.ownerName,
-      linkedEntityType: linkedSchoolId ? "school" : "internal",
-      linkedEntityId: linkedSchoolId || undefined,
-      linkedEntityLabel: linkedSchoolId
-        ? (schoolMap.get(linkedSchoolId) ?? "School")
+      linkedEntityType: linkedOrganizationId ? "organization" : "internal",
+      linkedEntityId: linkedOrganizationId || undefined,
+      linkedEntityLabel: linkedOrganizationId
+        ? (organizationMap.get(linkedOrganizationId) ?? "Organization")
         : "Internal work",
       isRecurring: values.isRecurring === "Yes",
       recurrenceRule: values.recurrenceRule || undefined,
@@ -492,7 +492,7 @@ export function useTasksPage() {
       linkedEntityTypes: [],
       tags: [],
     },
-    schoolOptions: schoolOptions ?? [],
+    organizationOptions: organizationOptions ?? [],
     ownerOptions: ownerSelectOptions(assignableOwners),
     currentOwnerId,
     handleCreateTask,

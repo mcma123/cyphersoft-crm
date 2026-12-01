@@ -22,12 +22,12 @@ const itemValidator = v.object({
 const invoiceValidator = v.object({
   quickbooksNumber: v.string(),
   invoiceDate: v.string(), // YYYY-MM-DD
-  schoolId: v.optional(v.id("crm_schools")),
-  newSchool: v.optional(
+  organizationId: v.optional(v.id("crm_organizations")),
+  newOrganization: v.optional(
     v.object({ name: v.string(), contactName: v.optional(v.string()), location: v.string(), city: v.string() }),
   ),
-  // A person billed directly (no school record): stored as schoolName only.
-  schoolName: v.optional(v.string()),
+  // A person billed directly (no organization record): stored as organizationName only.
+  organizationName: v.optional(v.string()),
   shippingZar: v.number(),
   taxRatePercent: v.optional(v.number()), // default 15; 0 for exports
   discountZar: v.optional(v.number()),
@@ -94,20 +94,20 @@ export const importPaidInvoices = internalMutation({
         );
       }
 
-      // School: an existing one, or find/create by exact name.
-      let schoolId = source.schoolId;
-      if (!schoolId && source.newSchool) {
+      // Organization: an existing one, or find/create by exact name.
+      let organizationId = source.organizationId;
+      if (!organizationId && source.newOrganization) {
         const match = await ctx.db
-          .query("crm_schools")
-          .withIndex("by_name", (q) => q.eq("name", source.newSchool!.name))
+          .query("crm_organizations")
+          .withIndex("by_name", (q) => q.eq("name", source.newOrganization!.name))
           .first();
-        schoolId =
+        organizationId =
           match?._id ??
-          (await ctx.db.insert("crm_schools", {
-            name: source.newSchool.name,
+          (await ctx.db.insert("crm_organizations", {
+            name: source.newOrganization.name,
             type: "Primary",
             status: "Active customer",
-            location: source.newSchool.location,
+            location: source.newOrganization.location,
             region: "Unspecified",
             website: "",
             phone: "",
@@ -121,13 +121,13 @@ export const importPaidInvoices = internalMutation({
             notes: `Created from QuickBooks invoice ${source.quickbooksNumber}.`,
             lastContactAt: "",
             nextFollowUpAt: "",
-            contactName: source.newSchool.contactName,
+            contactName: source.newOrganization.contactName,
             dealsCount: 0,
             openDeals: 0,
             touchpoints: 0,
             totalValueZar: 0,
             industry: "Education",
-            city: source.newSchool.city,
+            city: source.newOrganization.city,
             employeeBand: "",
             createdAt: now,
             updatedAt: now,
@@ -135,14 +135,14 @@ export const importPaidInvoices = internalMutation({
             updatedByUserId: owner._id,
           }));
       }
-      const school = schoolId ? await ctx.db.get(schoolId) : null;
-      const schoolName = school?.name ?? source.schoolName?.trim();
-      if (!schoolName) throw new ConvexError(`${invoiceNumber}: school not found.`);
+      const organization = organizationId ? await ctx.db.get(organizationId) : null;
+      const organizationName = organization?.name ?? source.organizationName?.trim();
+      if (!organizationName) throw new ConvexError(`${invoiceNumber}: organization not found.`);
 
       const invoiceId = await ctx.db.insert("crm_invoices", {
         invoiceNumber,
-        schoolName,
-        schoolId: school?._id,
+        organizationName,
+        organizationId: organization?._id,
         taxRatePercent,
         shippingZar: source.shippingZar,
         adjustments,

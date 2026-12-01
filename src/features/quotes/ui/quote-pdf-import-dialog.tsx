@@ -21,8 +21,8 @@ import {
 
 type ImportResult = {
   quoteNumber: string;
-  schoolName: string;
-  createdSchool: boolean;
+  organizationName: string;
+  createdOrganization: boolean;
   createdProducts: string[];
 };
 
@@ -39,7 +39,7 @@ function importPayload(parsed: LegacyQuotePdf): ApprovedPdfQuoteImportPayload {
   return {
     legacyQuoteNumber: parsed.legacyQuoteNumber,
     quoteDate: parsed.quoteDate,
-    schoolName: parsed.suggestedSchoolName,
+    organizationName: parsed.suggestedOrganizationName,
     contactName: parsed.contactName || undefined,
     taxRatePercent: parsed.taxRatePercent,
     subtotalZar: parsed.subtotalZar,
@@ -121,7 +121,7 @@ export function QuotePdfImportDialog({
     setIsWorking(false);
     if (imported) {
       toast.success(`${imported} approved quote${imported === 1 ? "" : "s"} imported`, {
-        description: "Schools and products were matched automatically.",
+        description: "Organizations and products were matched automatically.",
       });
     }
     if (failed) {
@@ -151,8 +151,8 @@ export function QuotePdfImportDialog({
         <DialogHeader>
           <DialogTitle>Import approved legacy quotes</DialogTitle>
           <DialogDescription>
-            Select quote or estimate PDFs and they will import immediately. Schools and products are
-            matched automatically; missing schools are created as prospects and missing products as
+            Select quote or estimate PDFs and they will import immediately. Organizations and products are
+            matched automatically; missing organizations are created as prospects and missing products as
             draft, on-request catalog items. Invoices and pro-formas are rejected.
           </DialogDescription>
         </DialogHeader>
@@ -232,8 +232,8 @@ export function QuotePdfImportDialog({
                 {entry.result ? (
                   <div className="mt-3 rounded-md bg-muted/40 p-3 text-sm">
                     <div>
-                      School: <span className="font-medium">{entry.result.schoolName}</span>
-                      {entry.result.createdSchool ? " (created automatically)" : " (matched)"}
+                      Organization: <span className="font-medium">{entry.result.organizationName}</span>
+                      {entry.result.createdOrganization ? " (created automatically)" : " (matched)"}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {entry.result.createdProducts.length

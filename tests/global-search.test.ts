@@ -11,9 +11,9 @@ import {
 test("global search ranks exact and prefix matches ahead of partial matches", () => {
   assert.equal(searchRank("Reddam House", ["Reddam House", "Cape Town"], "reddam house"), 0);
   assert.equal(searchRank("Reddam House", ["Reddam House", "Cape Town"], "redd"), 1);
-  assert.equal(searchRank("School account", ["Barry Berkowitz"], "barry"), 2);
-  assert.equal(searchRank("School account", ["Barry Berkowitz"], "berko"), 3);
-  assert.equal(searchRank("School account", ["Barry Berkowitz"], "missing"), null);
+  assert.equal(searchRank("Organization account", ["Barry Berkowitz"], "barry"), 2);
+  assert.equal(searchRank("Organization account", ["Barry Berkowitz"], "berko"), 3);
+  assert.equal(searchRank("Organization account", ["Barry Berkowitz"], "missing"), null);
 });
 
 test("global search applies relevance, recency, and per-group limits", () => {
@@ -21,8 +21,8 @@ test("global search applies relevance, recency, and per-group limits", () => {
     [
       {
         value: "older prefix",
-        primary: "Alpha School",
-        fields: ["Alpha School"],
+        primary: "Alpha Organization",
+        fields: ["Alpha Organization"],
         updatedAt: "2026-01-01T00:00:00.000Z",
       },
       {
@@ -33,8 +33,8 @@ test("global search applies relevance, recency, and per-group limits", () => {
       },
       {
         value: "partial",
-        primary: "School Alpha",
-        fields: ["School Alpha"],
+        primary: "Organization Alpha",
+        fields: ["Organization Alpha"],
         updatedAt: "2026-03-01T00:00:00.000Z",
       },
     ],
@@ -56,7 +56,7 @@ test("every search result opens its own record through the module's deep link", 
     globalSearchDestination({ id: "rec-1", type, title: "Rosebank High", subtitle: "" });
   assert.deepEqual(open("lead"), { to: "/leads", search: { lead: "rec-1" } });
   assert.deepEqual(open("deal"), { to: "/deals", search: { deal: "rec-1" } });
-  assert.deepEqual(open("school"), { to: "/schools", search: { school: "rec-1" } });
+  assert.deepEqual(open("organization"), { to: "/organizations", search: { organization: "rec-1" } });
   assert.deepEqual(open("contact"), { to: "/contacts", search: { contact: "rec-1" } });
   assert.deepEqual(open("quote"), { to: "/quotes", search: { quote: "rec-1" } });
   assert.deepEqual(open("invoice"), { to: "/quotes", search: { section: "invoices", invoice: "rec-1" } });
@@ -92,7 +92,7 @@ test("a phone search matches the number in any common format", () => {
   }
   assert.equal(nationalPhoneDigits("+27 (0)82 123 4567"), "821234567");
   // Not a phone search: names, emails, quote numbers and short digit runs.
-  for (const query of ["Eastern Hills", "ian@school.co.za", "QT0103", "2026", "12345"]) {
+  for (const query of ["Eastern Hills", "ian@organization.co.za", "QT0103", "2026", "12345"]) {
     assert.equal(phoneSearchKey(query), null, query);
   }
 
@@ -108,7 +108,7 @@ test("records linked to a matched lead are listed after the direct matches", () 
   const results = rankSearchRecords(
     [
       { value: "linked-demo", primary: "Eastern Hills Academy", fields: [], related: true, updatedAt: "2026-11-10" },
-      { value: "unrelated", primary: "Other School", fields: [], updatedAt: "2026-11-11" },
+      { value: "unrelated", primary: "Other Organization", fields: [], updatedAt: "2026-11-11" },
       { value: "direct", primary: "Booked 0821234567", fields: ["0821234567"], updatedAt: "2026-01-01" },
     ],
     "082 123 4567",

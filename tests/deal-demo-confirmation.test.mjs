@@ -32,7 +32,7 @@ function fixture() {
   const lead = {
     _id: "lead",
     name: "Prospect",
-    company: "School",
+    company: "Organization",
     email: "person@example.com",
     notes: [],
     status: "New",
@@ -42,8 +42,8 @@ function fixture() {
   };
   const deal = {
     _id: "deal",
-    name: "School",
-    account: "School",
+    name: "Organization",
+    account: "Organization",
     contactName: "Prospect",
     contactEmail: lead.email,
     ownerName: "Actor",
@@ -156,9 +156,9 @@ function fixture() {
 function bookingFixture() {
   const f = fixture();
   f.tables.users[0].profileKey = "sales_only";
-  f.deal.schoolId = "school";
+  f.deal.organizationId = "organization";
   f.lead.phone = "";
-  f.tables.crm_schools = [{ _id: "school", name: "School", website: "", ownerUserId: "actor" }];
+  f.tables.crm_organizations = [{ _id: "organization", name: "Organization", website: "", ownerUserId: "actor" }];
   f.tables.user_email_settings = [
     { _id: "sender", userId: "actor", emailAddress: "actor@cyphersoft.co.za" },
   ];

@@ -41,7 +41,7 @@ export const ALLOWED_EMAIL_ATTACHMENT_TYPES: Record<string, string> = {
 export const BULK_EMAIL_VARIABLES = [
   { token: "{{first_name}}", label: "First name" },
   { token: "{{name}}", label: "Full name" },
-  { token: "{{company}}", label: "School / company" },
+  { token: "{{company}}", label: "Organization / company" },
   { token: "{{sender_name}}", label: "Your name" },
   // A personal link where the recipient picks a time on the sender's Google Calendar (bookingLinks.ts).
   { token: "{{booking_link}}", label: "Booking link" },
@@ -122,7 +122,7 @@ export function renderBulkEmailTemplate(template: string, values: BulkEmailRecip
   const replacements: Record<string, string> = {
     first_name: values.firstName.trim() || "there",
     name: values.name.trim() || values.company.trim() || "there",
-    company: values.company.trim() || "your school",
+    company: values.company.trim() || "your organization",
     sender_name: values.senderName.trim(),
     booking_link: values.bookingLink?.trim() ?? "",
   };
@@ -217,11 +217,11 @@ export function groupBulkEmailRecipients<TTarget>(sources: Array<ResolvedSource<
   return { recipients: Array.from(recipients.values()), missing, suppressed };
 }
 
-// Primary school contacts win; opted-out contacts and invalid addresses are never chosen.
-export function pickEmailableContact<T extends { email: string; emailOptOut?: boolean; isPrimaryForSchool?: boolean }>(
+// Primary organization contacts win; opted-out contacts and invalid addresses are never chosen.
+export function pickEmailableContact<T extends { email: string; emailOptOut?: boolean; isPrimaryForOrganization?: boolean }>(
   contacts: T[],
 ) {
   return contacts
     .filter((contact) => !contact.emailOptOut && isValidRecipientEmail(contact.email))
-    .sort((a, b) => Number(Boolean(b.isPrimaryForSchool)) - Number(Boolean(a.isPrimaryForSchool)))[0];
+    .sort((a, b) => Number(Boolean(b.isPrimaryForOrganization)) - Number(Boolean(a.isPrimaryForOrganization)))[0];
 }

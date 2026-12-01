@@ -16,7 +16,7 @@ const leads = [
   {
     _id: "a",
     name: "Zanele Dube",
-    company: "Benoni School",
+    company: "Benoni Organization",
     value: 1000,
     annualRevenue: 5000,
     score: 40,

@@ -225,22 +225,22 @@ function leadLabel(lead: Doc<"crm_leads"> | null) {
   };
 }
 
-function schoolLabel(school: Doc<"crm_schools"> | null, contact: Doc<"crm_contacts"> | null) {
-  if (!school) return { primaryLabel: "Deleted school", secondaryLabel: "School" };
+function organizationLabel(organization: Doc<"crm_organizations"> | null, contact: Doc<"crm_contacts"> | null) {
+  if (!organization) return { primaryLabel: "Deleted organization", secondaryLabel: "Organization" };
   const contactName = contact
     ? [contact.firstName, contact.lastName].filter(Boolean).join(" ").trim()
     : "";
   return {
-    primaryLabel: school.name,
-    secondaryLabel: contactName || contact?.email || "School",
+    primaryLabel: organization.name,
+    secondaryLabel: contactName || contact?.email || "Organization",
   };
 }
 
-function contactLabel(contact: Doc<"crm_contacts"> | null, school: Doc<"crm_schools"> | null) {
+function contactLabel(contact: Doc<"crm_contacts"> | null, organization: Doc<"crm_organizations"> | null) {
   if (!contact) return { primaryLabel: "Deleted contact", secondaryLabel: "Contact" };
   return {
     primaryLabel: contact.fullName || contact.email || "Unnamed contact",
-    secondaryLabel: school?.name || contact.email || "Contact",
+    secondaryLabel: organization?.name || contact.email || "Contact",
   };
 }
 
@@ -853,20 +853,20 @@ export const getMetricReport = query({
       const demos = (await loadSourcedDemos(ctx, subject._id, args.dateFrom, args.dateTo)).filter(
         (item) => item.sourceClass === wanted,
       );
-      const schools = await Promise.all(demos.map(({ demo }) => ctx.db.get(demo.schoolId)));
+      const organizations = await Promise.all(demos.map(({ demo }) => ctx.db.get(demo.organizationId)));
       const breakdown = new Map<string, number>();
       const records = demos.map(({ demo, lead, leadSource }, index) => {
         breakdown.set(leadSource, (breakdown.get(leadSource) ?? 0) + 1);
-        const school = schools[index];
+        const organization = organizations[index];
         const label = lead
           ? {
               ...leadLabel(lead),
-              secondaryLabel: school?.name || lead.company || "Lead",
+              secondaryLabel: organization?.name || lead.company || "Lead",
             }
-          : schoolLabel(school, null);
+          : organizationLabel(organization, null);
         return {
           id: `demo:${demo._id}`,
-          recordType: lead ? ("lead" as const) : ("school" as const),
+          recordType: lead ? ("lead" as const) : ("organization" as const),
           activityDate: demo.completedDate!,
           occurredAt: demo.completedAt ?? demo.updatedAt,
           ...label,
@@ -970,7 +970,7 @@ export const getMetricReport = query({
         activityDate: dateKeyInTimeZone(new Date(quote.createdAt), timeZone),
         occurredAt: quote.createdAt,
         primaryLabel: quote.quoteNumber || quote.legacyQuoteNumber || "Quote",
-        secondaryLabel: quote.schoolName,
+        secondaryLabel: quote.organizationName,
         count: 1,
         status: quote.status,
         detail: quote.reviewStatus?.replaceAll("_", " ") ?? "",
@@ -1010,7 +1010,7 @@ export const getMetricReport = query({
           activityDate: dateKeyInTimeZone(new Date(quote.reviewedAt!), timeZone),
           occurredAt: quote.reviewedAt!,
           primaryLabel: quote.quoteNumber || quote.legacyQuoteNumber || "Quote",
-          secondaryLabel: quote.schoolName,
+          secondaryLabel: quote.organizationName,
           count: 1,
           status: quote.status,
           detail: reviewer ? `Approved by ${reviewer}` : "Approved",
@@ -1114,7 +1114,7 @@ export const getMetricReport = query({
       };
     }
 
-    const [logs, leadEntries, schoolEntries, dealEntries, contactEntries] = await Promise.all([
+    const [logs, leadEntries, organizationEntries, dealEntries, contactEntries] = await Promise.all([
       ctx.db
         .query("crm_activity_logs")
         .withIndex("by_user_date", (index) =>
@@ -1134,7 +1134,7 @@ export const getMetricReport = query({
         )
         .collect(),
       ctx.db
-        .query("crm_school_activity_entries")
+        .query("crm_organization_activity_entries")
         .withIndex("by_user_activityDate", (index) =>
           index
             .eq("userId", subject._id)
@@ -1163,7 +1163,7 @@ export const getMetricReport = query({
     ]);
 
     const relevantLeadEntries = leadEntries.filter((entry) => metricEntryCount(args.metric, entry));
-    const relevantSchoolEntries = schoolEntries.filter((entry) =>
+    const relevantOrganizationEntries = organizationEntries.filter((entry) =>
       metricEntryCount(args.metric, entry),
     );
     const relevantDealEntries = dealEntries.filter((entry) => metricEntryCount(args.metric, entry));
@@ -1171,14 +1171,14 @@ export const getMetricReport = query({
     const entryContacts = await Promise.all(
       relevantContactEntries.map((entry) => ctx.db.get(entry.contactId)),
     );
-    const entryContactSchools = await Promise.all(
-      entryContacts.map((contact) => (contact?.schoolId ? ctx.db.get(contact.schoolId) : Promise.resolve(null))),
+    const entryContactOrganizations = await Promise.all(
+      entryContacts.map((contact) => (contact?.organizationId ? ctx.db.get(contact.organizationId) : Promise.resolve(null))),
     );
-    const [leads, schools, contacts, deals] = await Promise.all([
+    const [leads, organizations, contacts, deals] = await Promise.all([
       Promise.all(relevantLeadEntries.map((entry) => ctx.db.get(entry.leadId))),
-      Promise.all(relevantSchoolEntries.map((entry) => ctx.db.get(entry.schoolId))),
+      Promise.all(relevantOrganizationEntries.map((entry) => ctx.db.get(entry.organizationId))),
       Promise.all(
-        relevantSchoolEntries.map((entry) =>
+        relevantOrganizationEntries.map((entry) =>
           entry.contactId ? ctx.db.get(entry.contactId) : Promise.resolve(null),
         ),
       ),
@@ -1187,7 +1187,7 @@ export const getMetricReport = query({
 
     const linkedRows: Array<{
       id: string;
-      recordType: "lead" | "school" | "deal" | "contact";
+      recordType: "lead" | "organization" | "deal" | "contact";
       activityDate: string;
       occurredAt: string;
       primaryLabel: string;
@@ -1209,12 +1209,12 @@ export const getMetricReport = query({
             ? `${entry.demoScheduledDate}${entry.demoScheduledTime ? ` at ${entry.demoScheduledTime}` : ""}`
             : entry.note,
       })),
-      ...relevantSchoolEntries.map((entry, index) => ({
-        id: `school:${entry._id}`,
-        recordType: "school" as const,
+      ...relevantOrganizationEntries.map((entry, index) => ({
+        id: `organization:${entry._id}`,
+        recordType: "organization" as const,
         activityDate: entry.activityDate,
         occurredAt: entry.createdAt,
-        ...schoolLabel(schools[index], contacts[index]),
+        ...organizationLabel(organizations[index], contacts[index]),
         count: metricEntryCount(args.metric, entry),
         detail:
           args.metric === "demos_booked" && entry.demoScheduledDate
@@ -1238,7 +1238,7 @@ export const getMetricReport = query({
         recordType: "contact" as const,
         activityDate: entry.activityDate,
         occurredAt: entry.createdAt,
-        ...contactLabel(entryContacts[index], entryContactSchools[index]),
+        ...contactLabel(entryContacts[index], entryContactOrganizations[index]),
         count: metricEntryCount(args.metric, entry),
         detail:
           args.metric === "demos_booked" && entry.demoScheduledDate
@@ -1248,7 +1248,7 @@ export const getMetricReport = query({
     ];
     if (args.metric === "demos_booked") {
       const listedDemoIds = new Set(
-        [...relevantLeadEntries, ...relevantSchoolEntries, ...relevantDealEntries, ...relevantContactEntries]
+        [...relevantLeadEntries, ...relevantOrganizationEntries, ...relevantDealEntries, ...relevantContactEntries]
           .map((entry) => entry.scheduledDemoId)
           .filter(Boolean)
           .map(String),
@@ -1274,16 +1274,16 @@ export const getMetricReport = query({
         // The counter went to the demo's salesperson, or to whoever booked it when none was set.
         const creditedUserId = demo.salespersonUserId ?? audit?.actorUserId ?? demo.createdByUserId;
         if (creditedUserId !== subject._id) continue;
-        const [lead, school] = await Promise.all([
+        const [lead, organization] = await Promise.all([
           demo.sourceLeadId ? ctx.db.get(demo.sourceLeadId) : Promise.resolve(null),
-          ctx.db.get(demo.schoolId),
+          ctx.db.get(demo.organizationId),
         ]);
         linkedRows.push({
           id: `demo:${demo._id}`,
-          recordType: lead ? ("lead" as const) : ("school" as const),
+          recordType: lead ? ("lead" as const) : ("organization" as const),
           activityDate: dateKeyInTimeZone(new Date(demo.createdAt), timeZone),
           occurredAt: demo.createdAt,
-          ...(lead ? leadLabel(lead) : schoolLabel(school, null)),
+          ...(lead ? leadLabel(lead) : organizationLabel(organization, null)),
           count: 1,
           detail: `${demoTimeLabel(demo)} · ${how}`,
           status: demo.status,
@@ -1300,14 +1300,14 @@ export const getMetricReport = query({
           demo.completedDate! >= args.dateFrom &&
           demo.completedDate! <= args.dateTo,
       );
-      const demoSchools = await Promise.all(completedDemos.map((demo) => ctx.db.get(demo.schoolId)));
+      const demoOrganizations = await Promise.all(completedDemos.map((demo) => ctx.db.get(demo.organizationId)));
       completedDemos.forEach((demo, index) => {
         linkedRows.push({
           id: `demo:${demo._id}`,
-          recordType: "school" as const,
+          recordType: "organization" as const,
           activityDate: demo.completedDate!,
           occurredAt: demo.completedAt ?? demo.updatedAt,
-          ...schoolLabel(demoSchools[index], null),
+          ...organizationLabel(demoOrganizations[index], null),
           count: 1,
           detail: [demo.productLabel, demo.outcome].filter(Boolean).join(" · "),
         });

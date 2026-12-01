@@ -34,7 +34,7 @@ test("manual saves accept a listed source, empty, or the unchanged legacy value"
 
 test("dropdown keeps a record's legacy source visible", () => {
   assert.deepEqual(leadSourceOptions("Meta"), [...LEAD_SOURCES]);
-  assert.deepEqual(leadSourceOptions("Existing school"), ["Existing school", ...LEAD_SOURCES]);
+  assert.deepEqual(leadSourceOptions("Existing organization"), ["Existing organization", ...LEAD_SOURCES]);
   assert.deepEqual(leadSourceOptions(undefined), [...LEAD_SOURCES]);
 });
 
@@ -44,7 +44,7 @@ test("spelling variants collapse to the one listed source", () => {
   }
   assert.equal(canonicalLeadSource("cold Call"), "Cold call");
   assert.equal(canonicalLeadSource("Website"), "Website");
-  assert.equal(canonicalLeadSource(" Existing school "), "Existing school");
+  assert.equal(canonicalLeadSource(" Existing organization "), "Existing organization");
   assert.deepEqual(normalizeLeadSource("Drop off"), { ok: true, value: "Drop-off" });
 });
 

@@ -51,7 +51,7 @@ export function inferContactPosition(title?: string, department?: string) {
     return "Teacher" as const;
   }
   if (/\b(board|governor|trustee)\b/.test(value)) {
-    return "School Board Member" as const;
+    return "Organization Board Member" as const;
   }
   if (/\b(owner|director|founder)\b/.test(value)) {
     return "Owner/Director" as const;

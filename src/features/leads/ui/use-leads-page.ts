@@ -53,7 +53,7 @@ export function leadPayload(values: Record<string, string>) {
     description: values.description?.trim() || undefined,
     firstContactDate: values.firstContactDate?.trim() || undefined,
     numberOfTimesContacted: numberValue(values.numberOfTimesContacted),
-    schoolType: values.schoolType?.trim() || undefined,
+    organizationType: values.organizationType?.trim() || undefined,
     terms: (values.terms?.trim() || undefined) as "Third term" | "Fourth term" | undefined,
     streetAddress: values.streetAddress?.trim() || undefined,
     state: values.state?.trim() || undefined,
@@ -435,8 +435,8 @@ export function useReplaceLeadContact() {
   return useMutation(api.leads.replaceLeadContact);
 }
 
-export function useLeadSchoolOptions(enabled: boolean) {
-  return (useQuery(api.schools.listSchoolOptions, enabled ? {} : "skip") ?? []) as Array<{
+export function useLeadOrganizationOptions(enabled: boolean) {
+  return (useQuery(api.organizations.listOrganizationOptions, enabled ? {} : "skip") ?? []) as Array<{
     id: string;
     name: string;
   }>;

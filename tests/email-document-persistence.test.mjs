@@ -61,7 +61,7 @@ function fixture() {
       {
         _id: "lead",
         name: "Person",
-        company: "School",
+        company: "Organization",
         email: "person@example.com",
         firstName: "Person",
         lastName: "",
@@ -71,7 +71,7 @@ function fixture() {
     crm_deals: [
       {
         _id: "deal",
-        account: "School",
+        account: "Organization",
         contactName: "Person",
         contactEmail: "person@example.com",
         productId: "product",
@@ -275,7 +275,7 @@ test("Forecast preparation personalizes formatting and snapshots survive templat
   const prepared = await handlers.prepareImmediateCampaign._handler(f.ctx, campaignArgs);
   assert.match(
     handlers.renderEmailBody("", prepared.recipients[0].bodyDocument),
-    /<strong>Hello School<\/strong>/,
+    /<strong>Hello Organization<\/strong>/,
   );
   assert.equal(f.tables.crm_forecast_email_recipient_snapshots.length, 1);
   f.tables.crm_forecast_email_templates[0].bodyDocument = rich("Changed {{company_name}}");

@@ -113,7 +113,7 @@ export const getOverview = query({
 
     const leads = scopeRecords(viewer, allLeads);
     // Same deals as the Deals module: quote stage and later (40%+), not archived. Earlier lead
-    // opportunities carry the school's imported revenue, not a deal amount, so they stay out of
+    // opportunities carry the organization's imported revenue, not a deal amount, so they stay out of
     // Active Deals and Pipeline Value.
     const deals = scopeRecords(viewer, allDeals).filter(
       (deal) => !isRecordArchived(deal) && isDealPipelineVisible(deal),

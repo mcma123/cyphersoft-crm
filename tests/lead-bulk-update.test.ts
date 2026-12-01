@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   LEAD_BULK_PROBABILITIES,
-  LEAD_BULK_SCHOOL_TYPES,
+  LEAD_BULK_ORGANIZATION_TYPES,
   LEAD_BULK_UPDATE_FIELDS,
   LEAD_BULK_UPDATE_LABELS,
   MAX_LEAD_BULK_NOTE_LENGTH,
@@ -10,7 +10,7 @@ import {
   normalizeLeadBulkUpdate,
 } from "../convex/leadBulkUpdate.lib.ts";
 import { LOSS_REASONS, normalizeLossReason } from "../convex/lossReasons.lib.ts";
-import { schoolTypes } from "../convex/schoolManagementValidators.ts";
+import { organizationTypes } from "../convex/organizationManagementValidators.ts";
 import { uniqueBulkFieldUpdates } from "../convex/bulkUpdate.lib.ts";
 
 test("only allowlisted lead fields can be bulk updated", () => {
@@ -26,12 +26,12 @@ test("clearable fields accept empty values and validate the rest", () => {
   // Next actions are Tasks now, so their fields are no longer bulk-updatable.
   assert.equal(normalizeLeadBulkUpdate("nextAction", "Call").ok, false);
   assert.equal(normalizeLeadBulkUpdate("nextActionDate", "2026-10-20").ok, false);
-  assert.deepEqual(normalizeLeadBulkUpdate("school", ""), { ok: true, field: "school", value: null });
+  assert.deepEqual(normalizeLeadBulkUpdate("organization", ""), { ok: true, field: "organization", value: null });
   assert.deepEqual(normalizeLeadBulkUpdate("terms", "Fourth term"), { ok: true, field: "terms", value: "Fourth term" });
   assert.equal(normalizeLeadBulkUpdate("terms", "Four Term").ok, false);
 });
 
-test("new descriptive fields: loss reason, rating, industry, school type, state", () => {
+test("new descriptive fields: loss reason, rating, industry, organization type, state", () => {
   // Loss reason text is trimmed/bounded here; list membership is enforced by the mutation.
   assert.deepEqual(normalizeLeadBulkUpdate("lossReason", ` ${LOSS_REASONS[1]} `), {
     ok: true,
@@ -49,13 +49,13 @@ test("new descriptive fields: loss reason, rating, industry, school type, state"
     assert.equal(normalizeLeadBulkUpdate(field, "x".repeat(101)).ok, false);
   }
 
-  assert.deepEqual(normalizeLeadBulkUpdate("schoolType", "High School"), { ok: true, field: "schoolType", value: "High School" });
-  assert.deepEqual(normalizeLeadBulkUpdate("schoolType", ""), { ok: true, field: "schoolType", value: null });
-  assert.equal(normalizeLeadBulkUpdate("schoolType", "University").ok, false);
+  assert.deepEqual(normalizeLeadBulkUpdate("organizationType", "High Organization"), { ok: true, field: "organizationType", value: "High Organization" });
+  assert.deepEqual(normalizeLeadBulkUpdate("organizationType", ""), { ok: true, field: "organizationType", value: null });
+  assert.equal(normalizeLeadBulkUpdate("organizationType", "University").ok, false);
 });
 
-test("lead school types mirror the school management list and every field has a label", () => {
-  assert.deepEqual([...LEAD_BULK_SCHOOL_TYPES], [...schoolTypes]);
+test("lead organization types mirror the organization management list and every field has a label", () => {
+  assert.deepEqual([...LEAD_BULK_ORGANIZATION_TYPES], [...organizationTypes]);
   for (const field of LEAD_BULK_UPDATE_FIELDS) assert.ok(LEAD_BULK_UPDATE_LABELS[field]);
 });
 
@@ -77,7 +77,7 @@ test("multi-field lead updates must name each field once", () => {
 
 test("replacement contact emails are optional but must be valid", () => {
   assert.equal(isValidLeadContactEmail(""), true);
-  assert.equal(isValidLeadContactEmail("new.head@school.co.za"), true);
+  assert.equal(isValidLeadContactEmail("new.head@organization.co.za"), true);
   assert.equal(isValidLeadContactEmail("not-an-email"), false);
 });
 

@@ -10,7 +10,7 @@ import { LeadDetailPanel, type LeadRow } from "./lead-detail-sheet";
 import { leadPayload, useAssignableLeadOwners, useLeadById } from "./use-leads-page";
 
 /**
- * Who to call, at the top of the Task pop-up: contact name and school, Mobile and Phone as click-to-call links,
+ * Who to call, at the top of the Task pop-up: contact name and organization, Mobile and Phone as click-to-call links,
  * and email. A Call or Follow-up task is a reminder only; the salesperson calls the number themselves.
  */
 export function LeadCallStrip({ leadId, active }: { leadId: string; active: boolean }) {
@@ -116,7 +116,7 @@ export function LinkedLeadPanel({
       lead={row}
       active={active}
       canEdit={canEdit}
-      canBookDemo={canEdit && can("demos", "edit") && (Boolean(row.schoolId) || can("schools", "edit"))}
+      canBookDemo={canEdit && can("demos", "edit") && (Boolean(row.organizationId) || can("organizations", "edit"))}
       currentUserName={session?.name ?? "Current user"}
       ownerOptions={owners.owners.map((owner) => ({ id: String(owner.id), fullName: owner.fullName }))}
       meetingAction={meetingAction?.(row)}
@@ -154,7 +154,7 @@ export function LinkedLeadPanel({
       onCreateQuote={(opportunityId) =>
         void navigate({
           to: "/quotes",
-          search: { section: "quotes", opportunity: opportunityId, school: row.company } as never,
+          search: { section: "quotes", opportunity: opportunityId, organization: row.company } as never,
         })
       }
       onConvert={async () => {

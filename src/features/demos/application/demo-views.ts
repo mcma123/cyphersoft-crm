@@ -9,7 +9,7 @@ import { savedViewFilterKey } from "../../../../convex/savedViews.lib.ts";
 
 // Saved-view mapping for the Demos workspace. Filters mirror `demos.listDemos` arguments.
 
-export const DEMO_VIEW_FILTER_COLUMNS = ["schoolId", "status", "outcome", "type", "salespersonName", "region"] as const;
+export const DEMO_VIEW_FILTER_COLUMNS = ["organizationId", "status", "outcome", "type", "salespersonName", "region"] as const;
 export type DemoViewFilterColumn = (typeof DEMO_VIEW_FILTER_COLUMNS)[number];
 export type DemoDisplayMode = "upcoming" | "board" | "list";
 
@@ -17,12 +17,12 @@ export type DemoViewConfiguration = SavedViewConfiguration & { displayMode: Demo
 
 export type DemoViewCriteria = {
   search?: string;
-  schoolId?: string;
+  organizationId?: string;
   status?: string;
   outcome?: string;
   type?: string;
   salespersonName?: string;
-  // The demo's school region (matched on the server, ignoring case).
+  // The demo's organization region (matched on the server, ignoring case).
   region?: string;
 };
 

@@ -26,12 +26,12 @@ try {
 function fixture({ stockQuantity = 10, twoItems = false } = {}) {
   const now = "2026-10-07T08:00:00.000Z";
   const deal = {
-    _id: "deal", name: "School", account: "School", contactName: "", contactEmail: "",
+    _id: "deal", name: "Organization", account: "Organization", contactName: "", contactEmail: "",
     ownerName: "Seller", followUpDate: "", nextAction: "", probability: 50, stage: "Quote Sent",
     status: "On Track", value: 0, productId: "", quantity: 1, updatedAt: now,
   };
   const quote = {
-    _id: "quote", quoteNumber: "QT0001", schoolName: "School", status: "Draft", quoteDate: "2026-10-07",
+    _id: "quote", quoteNumber: "QT0001", organizationName: "Organization", status: "Draft", quoteDate: "2026-10-07",
     totalZar: 100, lineCount: 1, taxRatePercent: 15, ownerName: "Seller", createdByUserId: "seller",
     updatedByUserId: "seller", createdAt: now, updatedAt: now, reviewStatus: "approved",
     revision: 1, approvedRevision: 1, sourceDealId: "deal",
@@ -483,7 +483,7 @@ test("a manager can create a quote for a salesperson, who then owns and sees it"
   const { ctx, tables, session } = fixture();
   session.userId = "manager";
   const { id } = await h.createQuote._handler(ctx, {
-    schoolName: "Other School",
+    organizationName: "Other Organization",
     allocation: { kind: "user", userId: "seller" },
     items: [{ productId: "product", quantity: 1 }],
   });
@@ -495,7 +495,7 @@ test("a manager can create a quote for a salesperson, who then owns and sees it"
   // A salesperson's allocation request is ignored: they always own their own quote.
   session.userId = "seller";
   const own = await h.createQuote._handler(ctx, {
-    schoolName: "Own School",
+    organizationName: "Own Organization",
     allocation: { kind: "webshop" },
     items: [{ productId: "product", quantity: 1 }],
   });
@@ -508,7 +508,7 @@ test("a Web Shop quote converts to a Web Shop invoice", async () => {
   const { ctx, tables, session } = fixture();
   session.userId = "admin";
   const { id } = await h.createQuote._handler(ctx, {
-    schoolName: "Webshop Customer",
+    organizationName: "Webshop Customer",
     allocation: { kind: "webshop" },
     items: [{ productId: "product", quantity: 1 }],
   });

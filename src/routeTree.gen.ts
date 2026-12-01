@@ -15,7 +15,7 @@ import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as StockRouteImport } from './routes/stock'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as QuotesRouteImport } from './routes/quotes'
 import { Route as ProductsRouteImport } from './routes/products'
@@ -74,9 +74,9 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SchoolsRoute = SchoolsRouteImport.update({
-  id: '/schools',
-  path: '/schools',
+const OrganizationsRoute = OrganizationsRouteImport.update({
+  id: '/organizations',
+  path: '/organizations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -239,7 +239,7 @@ export interface FileRoutesByFullPath {
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/schools': typeof SchoolsRoute
+  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -275,7 +275,7 @@ export interface FileRoutesByTo {
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/schools': typeof SchoolsRoute
+  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -312,7 +312,7 @@ export interface FileRoutesById {
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/schools': typeof SchoolsRoute
+  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -350,7 +350,7 @@ export interface FileRouteTypes {
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/schools'
+    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -386,7 +386,7 @@ export interface FileRouteTypes {
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/schools'
+    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -422,7 +422,7 @@ export interface FileRouteTypes {
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/schools'
+    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -459,7 +459,7 @@ export interface RootRouteChildren {
   ProductsRoute: typeof ProductsRoute
   QuotesRoute: typeof QuotesRoute
   ReportsRoute: typeof ReportsRoute
-  SchoolsRoute: typeof SchoolsRoute
+  OrganizationsRoute: typeof OrganizationsRoute
   SettingsRoute: typeof SettingsRoute
   StockRoute: typeof StockRoute
   TasksRoute: typeof TasksRoute
@@ -516,11 +516,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/schools': {
-      id: '/schools'
-      path: '/schools'
-      fullPath: '/schools'
-      preLoaderRoute: typeof SchoolsRouteImport
+    '/organizations': {
+      id: '/organizations'
+      path: '/organizations'
+      fullPath: '/organizations'
+      preLoaderRoute: typeof OrganizationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -748,7 +748,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductsRoute: ProductsRoute,
   QuotesRoute: QuotesRoute,
   ReportsRoute: ReportsRoute,
-  SchoolsRoute: SchoolsRoute,
+  OrganizationsRoute: OrganizationsRoute,
   SettingsRoute: SettingsRoute,
   StockRoute: StockRoute,
   TasksRoute: TasksRoute,

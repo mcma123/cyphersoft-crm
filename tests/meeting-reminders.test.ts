@@ -16,7 +16,7 @@ function event(overrides: Partial<ReminderEvent> = {}): ReminderEvent {
   return { id: "event-1", title: "Meeting", start: at(25), joinUrl: "https://meet/1", cancelled: false, createdByUserId: "me", ...overrides };
 }
 function demo(overrides: Partial<ReminderDemo> = {}): ReminderDemo {
-  return { id: "demo-1", title: "School demo", status: "Scheduled", scheduledAt: iso(25), salespersonUserId: "me", ...overrides };
+  return { id: "demo-1", title: "Organization demo", status: "Scheduled", scheduledAt: iso(25), salespersonUserId: "me", ...overrides };
 }
 const select = (events: ReminderEvent[], demos: ReminderDemo[] = [], userId = "me") =>
   selectUpcomingMeetings({ userId, now: NOW, until: UNTIL, events, demos });
@@ -57,7 +57,7 @@ test("a demo meeting follows the demo's current salesperson", () => {
 });
 
 test("a demo without an active meeting pops itself", () => {
-  assert.deepEqual(select([], [demo()]), [{ id: "demo:demo-1", title: "School demo", startAt: iso(25), joinUrl: null }]);
+  assert.deepEqual(select([], [demo()]), [{ id: "demo:demo-1", title: "Organization demo", startAt: iso(25), joinUrl: null }]);
   // Its meeting was cancelled in Calendar, or is gone.
   assert.deepEqual(ids(select([event({ demoId: "demo-1", cancelled: true })], [demo({ calendarEventId: "event-1" })])), ["demo:demo-1"]);
   assert.deepEqual(ids(select([], [demo({ calendarEventId: "missing" })])), ["demo:demo-1"]);
@@ -100,16 +100,16 @@ test("salesperson reminder email content and sourceRef", async () => {
   const email = salespersonReminderEmail({
     stage: "30m",
     recipientName: "Thandi Mokoena",
-    title: "Greenfield <School> demo",
+    title: "Greenfield <Organization> demo",
     when: "Thursday, 22 October 2026 at 10:00",
     zone: "Africa/Johannesburg",
     joinUrl: "https://meet.google.com/abc",
     calendarUrl: "https://crm.example/calendar",
   });
-  assert.equal(email.subject, "Starting soon: Greenfield <School> demo, Thursday, 22 October 2026 at 10:00");
+  assert.equal(email.subject, "Starting soon: Greenfield <Organization> demo, Thursday, 22 October 2026 at 10:00");
   assert.match(email.text, /^Hi Thandi,/);
   assert.match(email.text, /Join the meeting: https:\/\/meet\.google\.com\/abc/);
-  assert.match(email.html, /Greenfield &lt;School&gt; demo/);
+  assert.match(email.html, /Greenfield &lt;Organization&gt; demo/);
   assert.match(email.html, /href="https:\/\/crm\.example\/calendar"/);
   const dayBefore = salespersonReminderEmail({ stage: "24h", recipientName: "", title: "", when: "Thu", zone: "UTC" });
   assert.equal(dayBefore.subject, "Reminder: Meeting, Thu");

@@ -132,7 +132,7 @@ export const send = internalAction({
       v.object({
         id: v.string(),
         name: v.string(),
-        school: v.string(),
+        organization: v.string(),
         campaign: v.string(),
         returningOwner: v.optional(v.string()),
       }),

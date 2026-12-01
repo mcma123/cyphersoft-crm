@@ -28,17 +28,17 @@ import {
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { meetingInviteUid, zonedTimeToUtc } from "./bookingSlots.lib";
 import {
-  canAccessSchoolManagementModule,
+  canAccessOrganizationManagementModule,
   requireCalendarDeleter,
   requireCalendarEditor,
   requireCalendarViewer,
   requireDemoViewer,
-  requireSchoolManagementAccess,
-} from "./schoolManagementAccess";
+  requireOrganizationManagementAccess,
+} from "./organizationManagementAccess";
 import { itemEnd, overlappingItems } from "./scheduleConflicts.lib";
 import { loadBusyItemsForUser } from "./calendarBusy";
 import { calendarInstant } from "./calendarBusy.lib";
-import { calendarBlockScopeValidator, calendarConferenceProviderValidator } from "./schoolManagementValidators";
+import { calendarBlockScopeValidator, calendarConferenceProviderValidator } from "./organizationManagementValidators";
 import {
   meetingSenderEmail,
   canAccessMeetingLink,
@@ -92,12 +92,12 @@ function normalizeLocationMode(value: string | undefined): LocationMode {
 
 function toDemoCalendarEvent(
   document: Doc<"crm_demos">,
-  schoolMap: Map<string, Doc<"crm_schools">>,
+  organizationMap: Map<string, Doc<"crm_organizations">>,
 ) {
-  const schoolName = schoolMap.get(document.schoolId)?.name ?? "Unknown school";
+  const organizationName = organizationMap.get(document.organizationId)?.name ?? "Unknown organization";
   return {
     id: `demo:${document._id}`,
-    title: `${schoolName} demo`,
+    title: `${organizationName} demo`,
     startAt: document.scheduledAt ?? `${document.scheduledDate}T${document.scheduledTime}`,
     endAt: null,
     ownerUserId: document.salespersonUserId ?? null,
@@ -270,7 +270,7 @@ async function requireCalendarActorById(
   if (!actor || actor.status !== "active") {
     throw new ConvexError("Authenticated user is not active.");
   }
-  if (!canAccessSchoolManagementModule(actor.profileKey, "calendar", action)) {
+  if (!canAccessOrganizationManagementModule(actor.profileKey, "calendar", action)) {
     throw new ConvexError(`You do not have permission to ${action} calendar.`);
   }
   return actor;
@@ -301,7 +301,7 @@ async function organizerConnection(ctx: QueryCtx | MutationCtx, event: Doc<"crm_
 export const getCalendarIntegrationStatus = query({
   args: {},
   handler: async (ctx) => {
-    const actor = await requireSchoolManagementAccess(ctx, "calendar", "edit");
+    const actor = await requireOrganizationManagementAccess(ctx, "calendar", "edit");
     const connections = await ctx.db
       .query("calendar_provider_connections")
       .withIndex("by_user_provider", (builder) => builder.eq("userId", actor._id))
@@ -326,7 +326,7 @@ export const getCalendarIntegrationStatus = query({
 export const searchMeetingAttendees = query({
   args: { query: v.string() },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolManagementAccess(ctx, "calendar", "edit");
+    const actor = await requireOrganizationManagementAccess(ctx, "calendar", "edit");
     const search = args.query.trim().toLowerCase();
     if (search.length < 2) return [];
 
@@ -489,7 +489,7 @@ async function requireDemoAcceptingMeeting(
   actor: Doc<"users">,
   demoId: Id<"crm_demos">,
 ) {
-  if (!canAccessSchoolManagementModule(actor.profileKey, "demos", "edit")) {
+  if (!canAccessOrganizationManagementModule(actor.profileKey, "demos", "edit")) {
     throw new ConvexError("You do not have permission to edit demos.");
   }
   const demo = await ctx.db.get(demoId);
@@ -787,8 +787,8 @@ export const prepareMeetingCancellation = internalQuery({
     const event = await ctx.db.get(args.calendarEventId);
     if (!event) throw new ConvexError("Calendar event not found.");
     const ownsMeeting = event.createdByUserId === actor._id;
-    const canDelete = canAccessSchoolManagementModule(actor.profileKey, "calendar", "delete");
-    const canEdit = canAccessSchoolManagementModule(actor.profileKey, "calendar", "edit");
+    const canDelete = canAccessOrganizationManagementModule(actor.profileKey, "calendar", "delete");
+    const canEdit = canAccessOrganizationManagementModule(actor.profileKey, "calendar", "edit");
     if ((!ownsMeeting || !canEdit) && !canDelete) {
       throw new ConvexError("You may only cancel meetings you created.");
     }
@@ -832,8 +832,8 @@ export const markMeetingCancelled = internalMutation({
       }
       const ownsMeeting = event.createdByUserId === actor._id;
       const allowed =
-        (ownsMeeting && canAccessSchoolManagementModule(actor.profileKey, "calendar", "edit")) ||
-        canAccessSchoolManagementModule(actor.profileKey, "calendar", "delete");
+        (ownsMeeting && canAccessOrganizationManagementModule(actor.profileKey, "calendar", "edit")) ||
+        canAccessOrganizationManagementModule(actor.profileKey, "calendar", "delete");
       if (!allowed) throw new ConvexError("You do not have permission to cancel this meeting.");
       return { actor, event };
     })();
@@ -1141,12 +1141,12 @@ export async function loadUpcomingMeetings(
   ownerName?: string,
 ) {
   const { involvesPerson } = await personFilter(ctx, ownerName);
-  const [calendarEvents, demos, schools] = await Promise.all([
+  const [calendarEvents, demos, organizations] = await Promise.all([
     ctx.db.query("crm_calendar_events").collect(),
     ctx.db.query("crm_demos").collect(),
-    ctx.db.query("crm_schools").collect(),
+    ctx.db.query("crm_organizations").collect(),
   ]);
-  const schoolMap = new Map(schools.map((school) => [school._id, school]));
+  const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
   const timeZone = await getWorkspaceTimeZone(ctx);
   const nowLocal = toWorkspaceWallTime(new Date().toISOString(), timeZone);
   const seesEveryone = viewer.profileKey === "admin" || viewer.profileKey === "sales_manager";
@@ -1179,7 +1179,7 @@ export async function loadUpcomingMeetings(
           : matchesViewerName(viewer, demo.salespersonName)),
     )
     .filter((demo) => involvesPerson(demo.salespersonName, demo.attendeeUserIds))
-    .map((demo) => toDemoCalendarEvent(demo, schoolMap));
+    .map((demo) => toDemoCalendarEvent(demo, organizationMap));
 
   return [...meetings, ...demoMeetings]
     .map((event) => ({
@@ -1238,11 +1238,11 @@ async function demoLeadDetails(ctx: QueryCtx, demo: Doc<"crm_demos">): Promise<E
     };
   }
   if (contact) {
-    const school = await ctx.db.get(demo.schoolId);
+    const organization = await ctx.db.get(demo.organizationId);
     return {
       leadId: null,
       name: contact.fullName,
-      company: school?.name ?? "",
+      company: organization?.name ?? "",
       email: contact.email,
       phone: contact.phone ?? "",
       mobile: contact.mobile ?? "",
@@ -1294,14 +1294,14 @@ export const listCalendarEvents = query({
   },
   handler: async (ctx, args) => {
     const actor = await requireCalendarViewer(ctx);
-    const [calendarEvents, demos, tasks, schools] = await Promise.all([
+    const [calendarEvents, demos, tasks, organizations] = await Promise.all([
       ctx.db.query("crm_calendar_events").collect(),
       ctx.db.query("crm_demos").collect(),
       ctx.db.query("crm_tasks").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
     ]);
 
-    const schoolMap = new Map(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
     // Meetings and demos are UTC instants; show them in the workspace time zone (tasks unchanged).
     const timeZone = await getWorkspaceTimeZone(ctx);
     const local = <T extends { startAt: string; endAt: string | null }>(event: T): T => ({
@@ -1324,7 +1324,7 @@ export const listCalendarEvents = query({
       ...demos
         .filter((demo) => shouldProjectDemo(demo, activeEventIds))
         .filter((demo) => involvesPerson(demo.salespersonName, demo.attendeeUserIds))
-        .map((demo) => local(toDemoCalendarEvent(demo, schoolMap))),
+        .map((demo) => local(toDemoCalendarEvent(demo, organizationMap))),
       ...tasks
         .filter((task) => task.status !== "Done")
         .map(toTaskCalendarEvent)
@@ -1663,10 +1663,10 @@ export async function loadUpcomingMeetingsForUser(
 
   const demos: ReminderDemo[] = [];
   for (const demo of demoDocs.values()) {
-    const school = await ctx.db.get(demo.schoolId);
+    const organization = await ctx.db.get(demo.organizationId);
     demos.push({
       id: String(demo._id),
-      title: `${school?.name ?? "School"} demo`,
+      title: `${organization?.name ?? "Organization"} demo`,
       status: demo.status,
       scheduledAt: demo.scheduledAt,
       salespersonUserId: demo.salespersonUserId ? String(demo.salespersonUserId) : undefined,
@@ -1783,7 +1783,7 @@ async function resolveAttendeeTarget(
 }
 
 function canManageTarget(viewer: Doc<"users">, target: AttendeeTarget) {
-  if (!canAccessSchoolManagementModule(viewer.profileKey, "calendar", "edit")) return false;
+  if (!canAccessOrganizationManagementModule(viewer.profileKey, "calendar", "edit")) return false;
   const createdBy = target.event?.createdByUserId ?? target.demo?.createdByUserId;
   return canManageMeetingAttendees({
     viewerUserId: String(viewer._id),
@@ -1879,7 +1879,7 @@ export const getMeetingAttendees = query({
         canManage || isAttending
           ? current.emails.filter((email) => !teamEmails.has(email.toLowerCase()))
           : [],
-      // Free-text names already on a demo without an online meeting (e.g. the school's contact),
+      // Free-text names already on a demo without an online meeting (e.g. the organization's contact),
       // leaving out the people listed above.
       otherLabel: target.event
         ? null
@@ -2135,8 +2135,8 @@ export const getAttendeeNoticeContext = internalQuery({
     const timeZone = await getWorkspaceTimeZone(ctx);
     let title = target.event?.title ?? "Demo";
     if (!target.event && target.demo) {
-      const school = await ctx.db.get(target.demo.schoolId);
-      title = `${school?.name ?? "School"} demo`;
+      const organization = await ctx.db.get(target.demo.organizationId);
+      title = `${organization?.name ?? "Organization"} demo`;
     }
     const startMs = target.event
       ? calendarInstant(target.event.startAt, timeZone)

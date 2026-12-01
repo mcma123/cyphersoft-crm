@@ -15,7 +15,7 @@ type DealViewCountRecord = {
   description?: string;
   tag?: string;
   createdAt?: string;
-  // Set by dealViews.getCounts when a view filters by Region (lead Region, else school region).
+  // Set by dealViews.getCounts when a view filters by Region (lead Region, else organization region).
   region?: string;
 };
 

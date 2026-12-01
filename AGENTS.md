@@ -115,7 +115,7 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:record-archive`
   - `npm run test:lead-archive`
   - `npm run test:deal-archive`
-  - `npm run test:school-archive`
+  - `npm run test:organization-archive`
   - `npm run test:task-archive`
   - `npm run test:account-archive`
   - `npm run test:owner-selection`
@@ -123,12 +123,12 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:bulk-update`
   - `npm run test:lead-bulk-update`
   - `npm run test:deal-bulk-fields`
-  - `npm run test:school-bulk-fields`
+  - `npm run test:organization-bulk-fields`
   - `npm run test:contact-bulk-update`
   - `npm run test:task-bulk-fields`
   - `npm run test:demo-bulk-fields`
   - `npm run test:task-views`
-  - `npm run test:school-views`
+  - `npm run test:organization-views`
   - `npm run test:contact-views`
   - `npm run test:account-views`
   - `npm run test:demo-views`
@@ -145,11 +145,11 @@ This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is bei
   - `npm run test:proforma-rule`
   - `npm run test:salesperson-filter`
   - `npm run test:lead-access`
-  - `npm run test:school-pagination`
-  - `npm run test:school-reassignment`
+  - `npm run test:organization-pagination`
+  - `npm run test:organization-reassignment`
   - `npm run test:lead-reassignment`
   - `npm run test:lead-opportunity`
-  - `npm run test:account-school-migration`
+  - `npm run test:account-organization-migration`
   - `npm run test:crm-record-merge`
   - `npm run test:list-sort`
   - `npm run test:added-period`

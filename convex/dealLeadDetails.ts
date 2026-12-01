@@ -62,7 +62,7 @@ export async function saveDealLead(ctx: MutationCtx, actor: Doc<"users">, input:
   const primary = existing ? await resolvePrimaryLeadOpportunity(ctx, existing) : null;
   const value = !existing || primary?._id === deal?._id ? input.value ?? existing?.value ?? 0 : existing.value;
   // Last Contact Date is read-only here; recordLeadActivity refreshes it.
-  const record = { ...lead, lastContactDate: existing?.lastContactDate, value, annualRevenue: value, ownerUserId: owner?._id ?? existing?.ownerUserId, schoolId: lead.schoolId ?? existing?.schoolId ?? deal?.schoolId,
+  const record = { ...lead, lastContactDate: existing?.lastContactDate, value, annualRevenue: value, ownerUserId: owner?._id ?? existing?.ownerUserId, organizationId: lead.organizationId ?? existing?.organizationId ?? deal?.organizationId,
     updatedAt: now, updatedByUserId: actor._id };
   const id = existing ? existing._id : await ctx.db.insert("crm_leads", {
     ...record, notes: [], createdAt: now, createdByUserId: actor._id, primaryOpportunityId: deal?._id,

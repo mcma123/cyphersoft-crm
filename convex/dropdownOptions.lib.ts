@@ -107,8 +107,8 @@ export const DROPDOWN_FIELD_DEFS: Record<DropdownField, DropdownFieldDef> = {
     description:
       "Products a lead is interested in (one or more). Filled in automatically from the lead's description; salespeople can pick more, including Active products from the Products module, and add new options from the lead.",
     // Keep in step with PRODUCT_INTEREST_OPTIONS (leadProductInterest.lib.ts), which the auto-fill writes.
-    defaults: ["Cubroid Coding Blocks", "Customised School App", "Coding & Robotics"],
-    locked: ["Cubroid Coding Blocks", "Customised School App", "Coding & Robotics"],
+    defaults: ["Cubroid Coding Blocks", "Customised Organization App", "Coding & Robotics"],
+    locked: ["Cubroid Coding Blocks", "Customised Organization App", "Coding & Robotics"],
   },
 };
 
@@ -118,8 +118,8 @@ export const SYSTEM_DROPDOWNS: ReadonlyArray<{ label: string; modules: string; r
   { label: "Lead status", modules: "Leads", reason: "Feeds Forecast, demo booking and lead conversion rules." },
   { label: "Task status, type and priority", modules: "Tasks", reason: "Done completes tasks; Follow-up drives automatic follow-up tasks and calendar entries." },
   { label: "Demo type, status and outcome", modules: "Demos", reason: "Online creates Meet/Zoom links; completion rules and demo counters depend on status." },
-  { label: "School type and status", modules: "Schools, Leads", reason: "Stored as fixed values; summaries and new-school defaults depend on them." },
-  { label: "Terms", modules: "Schools, Leads", reason: "Stored as fixed values (Three Term / Four Term)." },
+  { label: "Organization type and status", modules: "Organizations, Leads", reason: "Stored as fixed values; summaries and new-organization defaults depend on them." },
+  { label: "Terms", modules: "Organizations, Leads", reason: "Stored as fixed values (Three Term / Four Term)." },
   { label: "Contact role, position, decision role and influence", modules: "Contacts, Organogram", reason: "Drive organogram grouping and decision-maker counts." },
   { label: "Product stock mode and status, quote status", modules: "Products, Quotes", reason: "Drive stock deduction and quote approval rules." },
 ];

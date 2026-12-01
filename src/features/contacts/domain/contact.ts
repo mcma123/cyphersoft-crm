@@ -1,5 +1,5 @@
 export const CONTACT_ROLES = [
-  "School stakeholder",
+  "Organization stakeholder",
   "Account stakeholder",
   "Shared stakeholder",
 ] as const;
@@ -12,7 +12,7 @@ export const CONTACT_POSITIONS = [
   "Procurement Officer",
   "IT Coordinator",
   "Teacher",
-  "School Board Member",
+  "Organization Board Member",
   "Owner/Director",
   "Other",
 ] as const;
@@ -67,13 +67,13 @@ export type Contact = {
   mailingCountry: string | null;
   preferredCommunicationMethod: PreferredCommunicationMethod | null;
   relationshipStrength: RelationshipStrength | null;
-  schoolId: string | null;
+  organizationId: string | null;
   accountId: string | null;
   ownerUserId: string | null;
   ownerName: string;
   decisionRole: DecisionRole | null;
   influenceLevel: InfluenceLevel | null;
-  isPrimaryForSchool: boolean;
+  isPrimaryForOrganization: boolean;
   notes: string | null;
 };
 
@@ -88,12 +88,12 @@ export type UpsertContactCommand = {
   whatsapp?: string;
   preferredCommunicationMethod?: string;
   relationshipStrength?: string;
-  schoolId?: string;
+  organizationId?: string;
   accountId?: string;
   ownerName?: string;
   decisionRole?: string;
   influenceLevel?: string;
-  isPrimaryForSchool?: boolean;
+  isPrimaryForOrganization?: boolean;
   notes?: string;
 };
 
@@ -110,5 +110,5 @@ export function isInfluenceLevel(value: string): value is InfluenceLevel {
 }
 
 export function normalizeContactRole(value?: string): ContactRole {
-  return value && isContactRole(value) ? value : "School stakeholder";
+  return value && isContactRole(value) ? value : "Organization stakeholder";
 }

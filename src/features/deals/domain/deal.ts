@@ -75,7 +75,7 @@ import type { DealLeadDetails } from "./deal-lead-fields";
 
 export type Deal = {
   leadDetails?: DealLeadDetails;
-  // The linked lead's Region, else the school's (set by the server; filterable).
+  // The linked lead's Region, else the organization's (set by the server; filterable).
   region?: string;
   ownerUserId?: string | null;
   id: string;
@@ -95,7 +95,7 @@ export type Deal = {
   tag: string;
   productId: string | null;
   quantity: number;
-  schoolId?: string | null;
+  organizationId?: string | null;
   sourceLeadId?: string | null;
   sourceQuoteId?: string | null;
   sourceContactId?: string | null;

@@ -15,7 +15,7 @@ import {
 import { personalizeEmailDocument } from "./emailDocument.lib";
 import { bookingLinkFor } from "./emailTemplates.lib";
 
-// Shared by the single-record sends (Lead, Deal, Contact, School drawers): the same template
+// Shared by the single-record sends (Lead, Deal, Contact, Organization drawers): the same template
 // variables, booking links, and attachments as Emails > Send, for one recipient.
 
 export type RecordEmailRecipient = {

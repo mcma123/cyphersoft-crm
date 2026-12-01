@@ -14,7 +14,7 @@ import {
   Settings,
   ShieldCheck,
   LogOut,
-  School,
+  Building2,
   Network,
   Crosshair,
   FileText,
@@ -72,8 +72,8 @@ const SALES: NavItem[] = [
   },
 ];
 
-const SCHOOL_MGMT: NavItem[] = [
-  { title: "Schools", url: "/schools", icon: School, mod: "schools" },
+const ORGANIZATION_MGMT: NavItem[] = [
+  { title: "Organizations", url: "/organizations", icon: Building2, mod: "organizations" },
   { title: "Organogram", url: "/organogram", icon: Network, mod: "organogram" },
   { title: "Contacts", url: "/contacts", icon: Users, mod: "contacts" },
   { title: "Tasks", url: "/tasks", icon: ListChecks, mod: "tasks" },
@@ -104,7 +104,7 @@ export function AppSidebar() {
 
   const filter = (items: NavItem[]) => items.filter((i) => can(i.mod));
   const sales = filter(SALES);
-  const schoolMgmt = filter(SCHOOL_MGMT);
+  const organizationMgmt = filter(ORGANIZATION_MGMT);
   const system = filter(SYSTEM);
 
   const renderGroup = (label: string, items: NavItem[]) =>
@@ -177,7 +177,7 @@ export function AppSidebar() {
 
       <SidebarContent className="px-1">
         {renderGroup("Sales", sales)}
-        {renderGroup("School Management", schoolMgmt)}
+        {renderGroup("Organization Management", organizationMgmt)}
         {renderGroup("System", system)}
       </SidebarContent>
 

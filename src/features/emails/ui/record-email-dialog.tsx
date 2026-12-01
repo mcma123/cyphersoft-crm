@@ -23,7 +23,7 @@ export type RecordEmailValues = {
 export const RECORD_EMAIL_MESSAGE = "Hi {{first_name}},\n\n\n\nKind regards\n{{sender_name}}";
 
 /**
- * "Create an Email" for one record (Lead, Deal, Contact, School drawers): the Emails > Send composer
+ * "Create an Email" for one record (Lead, Deal, Contact, Organization drawers): the Emails > Send composer
  * (templates, variables, rich text, price list and attachments, Save as template) for one recipient.
  * Each module keeps its own send action, which fills in the variables on the server.
  */

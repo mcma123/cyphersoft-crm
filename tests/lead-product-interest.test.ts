@@ -5,7 +5,7 @@ import { productInterestFromText } from "../convex/leadProductInterest.lib.ts";
 test("lead-form descriptions name the product", () => {
   assert.equal(
     productInterestFromText(
-      "Meta lead form · SYS · Cubroid Coding Blocks · Leads · submitted 05 Nov 2026, 07:25\nAd: SYS · Cubroid · AI Coding · Image 1\nWhich age group are you looking to support?: Primary school",
+      "Meta lead form · SYS · Cubroid Coding Blocks · Leads · submitted 05 Nov 2026, 07:25\nAd: SYS · Cubroid · AI Coding · Image 1\nWhich age group are you looking to support?: Primary organization",
     ),
     "Cubroid Coding Blocks",
   );
@@ -15,16 +15,16 @@ test("lead-form descriptions name the product", () => {
   );
   assert.equal(
     productInterestFromText(
-      "Meta lead form · SYS · Customised School Apps · November 2026 · submitted 05 Nov 2026, 07:32\nAd: SYS | Customised School Apps | Lead Form\nWhat would you like your school's app to help with?: Parent communication and engagement",
+      "Meta lead form · SYS · Customised Organization Apps · November 2026 · submitted 05 Nov 2026, 07:32\nAd: SYS | Customised Organization Apps | Lead Form\nWhat would you like your organization's app to help with?: Parent communication and engagement",
     ),
-    "Customised School App",
+    "Customised Organization App",
   );
 });
 
 test("app-form answers and other product mentions are recognised", () => {
-  assert.equal(productInterestFromText("Events and school calendars, Parent communication and engagement"), "Customised School App");
-  assert.equal(productInterestFromText("Forms and permission slips, Fee Management and Payments"), "Customised School App");
-  assert.equal(productInterestFromText("Tracking teachers' CPTD points"), "Customised School App");
+  assert.equal(productInterestFromText("Events and organization calendars, Parent communication and engagement"), "Customised Organization App");
+  assert.equal(productInterestFromText("Forms and permission slips, Fee Management and Payments"), "Customised Organization App");
+  assert.equal(productInterestFromText("Tracking teachers' CPTD points"), "Customised Organization App");
   assert.equal(productInterestFromText("Enquired with Dave about Robotics tables"), "Coding & Robotics");
   assert.equal(productInterestFromText("mTiny purchase over decades"), "Coding & Robotics");
   assert.equal(productInterestFromText("Coding Club grade 8 & 9 learners"), "Coding & Robotics");
@@ -37,11 +37,11 @@ test("no product named stays blank; the tag is a fallback", () => {
   );
   assert.equal(productInterestFromText("", ""), "");
   assert.equal(productInterestFromText(undefined, "Cubroid"), "Cubroid Coding Blocks");
-  assert.equal(productInterestFromText("", "School Apps"), "Customised School App");
+  assert.equal(productInterestFromText("", "Organization Apps"), "Customised Organization App");
   assert.equal(productInterestFromText("", "Coding & Robotics"), "Coding & Robotics");
   assert.equal(productInterestFromText("", "Campaign"), "");
   // The description wins over the tag.
-  assert.equal(productInterestFromText("Cubroid Coding Blocks", "School Apps"), "Cubroid Coding Blocks");
+  assert.equal(productInterestFromText("Cubroid Coding Blocks", "Organization Apps"), "Cubroid Coding Blocks");
 });
 
 import {
@@ -62,7 +62,7 @@ test("a lead's products: the list, else the legacy single value", () => {
 });
 
 test("manual product lists take the listed spelling and reject unlisted names", () => {
-  const options = ["Cubroid Coding Blocks", "Customised School App", "AI Camera"];
+  const options = ["Cubroid Coding Blocks", "Customised Organization App", "AI Camera"];
   assert.deepEqual(normalizeProductInterests(["ai camera", "cubroid  coding blocks", "AI Camera"], options), {
     ok: true,
     value: ["AI Camera", "Cubroid Coding Blocks"],

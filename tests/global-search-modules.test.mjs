@@ -33,10 +33,10 @@ function fixture(userId) {
     ],
     crm_accounts: [],
     crm_contacts: [],
-    crm_schools: [
-      { _id: "school-1", name: "Rosebank High", status: "Prospect", updatedAt: now },
-      { _id: "school-2", name: "Parkview Hall", status: "Prospect", updatedAt: now },
-      { _id: "school-old", name: "Rosebank Old", status: "Prospect", archivedAt: now, updatedAt: now },
+    crm_organizations: [
+      { _id: "organization-1", name: "Rosebank High", status: "Prospect", updatedAt: now },
+      { _id: "organization-2", name: "Parkview Hall", status: "Prospect", updatedAt: now },
+      { _id: "organization-old", name: "Rosebank Old", status: "Prospect", archivedAt: now, updatedAt: now },
     ],
     crm_leads: [
       { _id: "lead-archived", company: "Greenside Primary", firstName: "Thandi", lastName: "Mokoena",
@@ -44,21 +44,21 @@ function fixture(userId) {
     ],
     crm_deals: [],
     crm_quotes: [
-      { _id: "q-mine", quoteNumber: "QT0091", schoolName: "Rosebank High", ownerName: "Seller", status: "Draft",
+      { _id: "q-mine", quoteNumber: "QT0091", organizationName: "Rosebank High", ownerName: "Seller", status: "Draft",
         totalZar: 12500, createdByUserId: "seller", updatedAt: now },
-      { _id: "q-other", quoteNumber: "QT0092", schoolName: "Rosebank High", ownerName: "Other Seller", status: "Draft",
+      { _id: "q-other", quoteNumber: "QT0092", organizationName: "Rosebank High", ownerName: "Other Seller", status: "Draft",
         totalZar: 900, createdByUserId: "other", updatedAt: now },
-      { _id: "q-archived", quoteNumber: "QT0093", schoolName: "Rosebank High", ownerName: "Seller", status: "Draft",
+      { _id: "q-archived", quoteNumber: "QT0093", organizationName: "Rosebank High", ownerName: "Seller", status: "Draft",
         totalZar: 100, createdByUserId: "seller", archivedAt: now, updatedAt: now },
     ],
     crm_invoices: [
-      { _id: "in-mine", invoiceNumber: "IN0012", schoolName: "Rosebank High", ownerName: "Seller", status: "Approved",
+      { _id: "in-mine", invoiceNumber: "IN0012", organizationName: "Rosebank High", ownerName: "Seller", status: "Approved",
         totalZar: 12500, sourceQuoteId: "q-mine", createdByUserId: "seller", updatedAt: now },
-      { _id: "in-other", invoiceNumber: "IN0013", schoolName: "Rosebank High", ownerName: "Other Seller", status: "Paid",
+      { _id: "in-other", invoiceNumber: "IN0013", organizationName: "Rosebank High", ownerName: "Other Seller", status: "Paid",
         totalZar: 900, sourceQuoteId: "q-other", createdByUserId: "other", updatedAt: now },
     ],
     crm_delivery_notes: [
-      { _id: "dn-mine", deliveryNoteNumber: "DN0004", invoiceNumber: "IN0012", schoolName: "Rosebank High",
+      { _id: "dn-mine", deliveryNoteNumber: "DN0004", invoiceNumber: "IN0012", organizationName: "Rosebank High",
         ownerName: "Seller", deliveryDate: "2026-10-20", sourceQuoteId: "q-mine", updatedAt: now },
     ],
     crm_tasks: [
@@ -68,12 +68,12 @@ function fixture(userId) {
         linkedEntityLabel: "Rosebank High", archivedAt: now, updatedAt: now },
     ],
     crm_demos: [
-      { _id: "demo-1", schoolId: "school-1", productLabel: "Workbook", salespersonName: "Seller", status: "Scheduled",
+      { _id: "demo-1", organizationId: "organization-1", productLabel: "Workbook", salespersonName: "Seller", status: "Scheduled",
         scheduledDate: "2026-10-28", scheduledTime: "10:00", attendees: [], updatedAt: now },
-      { _id: "demo-archived-lead", schoolId: "school-2", productLabel: "App", salespersonName: "Seller",
+      { _id: "demo-archived-lead", organizationId: "organization-2", productLabel: "App", salespersonName: "Seller",
         status: "Scheduled", scheduledDate: "2026-10-29", scheduledTime: "09:00", attendees: [],
         sourceLeadId: "lead-archived", updatedAt: now },
-      { _id: "demo-cancelled", schoolId: "school-1", productLabel: "Workbook", salespersonName: "Seller",
+      { _id: "demo-cancelled", organizationId: "organization-1", productLabel: "Workbook", salespersonName: "Seller",
         status: "Cancelled", scheduledDate: "2026-10-21", scheduledTime: "10:00", attendees: [], updatedAt: now },
     ],
     crm_products: [
@@ -94,9 +94,9 @@ function fixture(userId) {
 
 const ids = (items) => items.map((item) => item.id).sort();
 
-test("a salesperson finds schools, their own quote documents, every task, demos, and products", async () => {
+test("a salesperson finds organizations, their own quote documents, every task, demos, and products", async () => {
   const results = await h.search._handler(fixture("seller"), { query: "rosebank" });
-  assert.deepEqual(ids(results.schools), ["school-1"]);
+  assert.deepEqual(ids(results.organizations), ["organization-1"]);
   assert.deepEqual(ids(results.quotes), ["q-mine"]);
   assert.deepEqual(ids(results.invoices), ["in-mine"]);
   assert.deepEqual(ids(results.deliveryNotes), ["dn-mine"]);
@@ -123,9 +123,9 @@ test("managers see every active quote document", async () => {
   assert.deepEqual(ids(results.invoices), ["in-mine", "in-other"]);
 });
 
-test("a product/stock manager sees schools, products, and only their own quotes, never tasks or demos", async () => {
+test("a product/stock manager sees organizations, products, and only their own quotes, never tasks or demos", async () => {
   const results = await h.search._handler(fixture("stock"), { query: "rosebank" });
-  assert.deepEqual(ids(results.schools), ["school-1"]);
+  assert.deepEqual(ids(results.organizations), ["organization-1"]);
   assert.deepEqual(ids(results.products), ["p-1"]);
   assert.deepEqual(results.quotes, []);
   assert.deepEqual(results.tasks, []);

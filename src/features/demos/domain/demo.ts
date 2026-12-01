@@ -25,7 +25,7 @@ export type DemoOutcome = (typeof DEMO_OUTCOMES)[number];
 
 export type Demo = {
   id: string;
-  schoolId: string;
+  organizationId: string;
   contactId: string | null;
   salespersonUserId: string | null;
   salespersonName: string;
@@ -42,7 +42,7 @@ export type Demo = {
 };
 
 export type UpsertDemoCommand = {
-  schoolId: string;
+  organizationId: string;
   contactId?: string;
   salespersonName?: string;
   scheduledDate?: string;

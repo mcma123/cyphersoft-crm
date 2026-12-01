@@ -17,7 +17,7 @@ export type LegacyQuotePdf = {
   legacyQuoteNumber: string;
   quoteDate: string;
   contactName: string;
-  suggestedSchoolName: string;
+  suggestedOrganizationName: string;
   taxRatePercent: number;
   subtotalZar: number;
   taxZar: number;
@@ -31,7 +31,7 @@ export type LegacyQuotePdf = {
 export type ApprovedPdfQuoteImportPayload = {
   legacyQuoteNumber: string;
   quoteDate: string;
-  schoolName: string;
+  organizationName: string;
   contactName?: string;
   taxRatePercent: number;
   subtotalZar: number;
@@ -108,7 +108,7 @@ function normalizeName(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
 
-function schoolHintFromFileName(fileName: string) {
+function organizationHintFromFileName(fileName: string) {
   return normalizeName(
     fileName
       .replace(/\.pdf$/i, "")
@@ -124,7 +124,7 @@ function schoolHintFromFileName(fileName: string) {
 function addressDetails(lines: readonly TextLine[], fileName: string) {
   const addressHeader = lines.find((line) => /^ADDRESS\b/i.test(line.text));
   const itemHeader = lines.find((line) => /\bDESCRIPTION\b/i.test(line.text));
-  if (!addressHeader || !itemHeader) return { contactName: "", suggestedSchoolName: "" };
+  if (!addressHeader || !itemHeader) return { contactName: "", suggestedOrganizationName: "" };
   const addressLines = lines
     .filter(
       (line) =>
@@ -142,29 +142,29 @@ function addressDetails(lines: readonly TextLine[], fileName: string) {
     )
     .filter(Boolean);
   const institutionPattern =
-    /\b(?:school|academy|college|primary|secondary|pre[- ]?(?:school|primary|prep)|prep|centre|center|outreach|tutorial|educare|creche|daycare|nursery|institute)\b/i;
+    /\b(?:organization|academy|college|primary|secondary|pre[- ]?(?:organization|primary|prep)|prep|centre|center|outreach|tutorial|educare|creche|daycare|nursery|institute)\b/i;
   const addressPattern =
     /^\d|\b(?:road|rd|street|st|avenue|ave|drive|dr|lane|ln|extension|boulevard|blvd)\b/i;
-  const schoolIndex = addressLines.findIndex((line) => institutionPattern.test(line));
-  if (schoolIndex < 0) {
+  const organizationIndex = addressLines.findIndex((line) => institutionPattern.test(line));
+  if (organizationIndex < 0) {
     return {
       contactName: addressLines.find((line) => !addressPattern.test(line)) ?? "",
-      suggestedSchoolName: schoolHintFromFileName(fileName) || addressLines[0] || "",
+      suggestedOrganizationName: organizationHintFromFileName(fileName) || addressLines[0] || "",
     };
   }
-  const resolvedSchoolIndex = schoolIndex;
-  const accountName = addressLines[resolvedSchoolIndex] ?? "";
+  const resolvedOrganizationIndex = organizationIndex;
+  const accountName = addressLines[resolvedOrganizationIndex] ?? "";
   const contactName =
     addressLines.find(
       (line, index) =>
-        index !== resolvedSchoolIndex &&
+        index !== resolvedOrganizationIndex &&
         !institutionPattern.test(line) &&
         !addressPattern.test(line) &&
         !line.includes(","),
     ) ?? "";
   return {
     contactName,
-    suggestedSchoolName: accountName,
+    suggestedOrganizationName: accountName,
   };
 }
 

@@ -27,7 +27,7 @@ import { formatCurrency } from "@/core/utils/money";
 export type ConversionQueueRow = {
   id: string;
   quoteNumber: string;
-  school: string;
+  organization: string;
   total: number;
   requestedAt: string;
   requestedBy: string;
@@ -120,7 +120,7 @@ export function QuoteConversionQueue({
                 />
               </TableHead>
               <TableHead>Quote</TableHead>
-              <TableHead>School</TableHead>
+              <TableHead>Organization</TableHead>
               <TableHead>Products</TableHead>
               <TableHead>Requested by</TableHead>
               <TableHead>Requested</TableHead>
@@ -148,7 +148,7 @@ export function QuoteConversionQueue({
                     />
                   </TableCell>
                   <TableCell className="font-medium">{row.quoteNumber}</TableCell>
-                  <TableCell>{row.school}</TableCell>
+                  <TableCell>{row.organization}</TableCell>
                   <TableCell className="max-w-64 text-xs text-muted-foreground">
                     {row.items.map((item) => `${item.quantity} × ${item.productName}`).join(", ")}
                   </TableCell>

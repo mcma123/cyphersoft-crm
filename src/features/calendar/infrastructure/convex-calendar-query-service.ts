@@ -1,14 +1,14 @@
 import type { CalendarEventListFilters, CalendarQueryService } from "@/features/calendar/ports";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import type { SchoolManagementReadonlyDatabase } from "@/features/schools/infrastructure/convex-school-management-database";
-import { mapCalendarEventDoc } from "@/features/schools/infrastructure/convex-school-mappers";
+import type { OrganizationManagementReadonlyDatabase } from "@/features/organizations/infrastructure/convex-organization-management-database";
+import { mapCalendarEventDoc } from "@/features/organizations/infrastructure/convex-organization-mappers";
 
 function toCalendarEventId(value: string) {
   return value as Id<"crm_calendar_events">;
 }
 
 export class ConvexCalendarQueryService implements CalendarQueryService {
-  constructor(private readonly database: SchoolManagementReadonlyDatabase) {}
+  constructor(private readonly database: OrganizationManagementReadonlyDatabase) {}
 
   async list(filters: CalendarEventListFilters = {}) {
     let documents = await this.database.query("crm_calendar_events").collect();

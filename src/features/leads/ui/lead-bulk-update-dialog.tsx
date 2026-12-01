@@ -7,14 +7,14 @@ import {
 import {
   LEAD_BULK_PROBABILITIES,
   MAX_LEAD_BULK_NOTE_LENGTH,
-  LEAD_BULK_SCHOOL_TYPES,
+  LEAD_BULK_ORGANIZATION_TYPES,
   LEAD_BULK_STATUSES,
   LEAD_BULK_UPDATE_LABELS,
 } from "../../../../convex/leadBulkUpdate.lib";
 import { formatProbability } from "../../../../convex/leadProbability.lib";
 import { LOSS_REASONS } from "../../../../convex/lossReasons.lib";
 import { LEAD_SOURCES } from "../../../../convex/leadSources.lib";
-import { useLeadSchoolOptions } from "./use-leads-page";
+import { useLeadOrganizationOptions } from "./use-leads-page";
 import { useAddRecordTag, useRecordTagOptions } from "@/features/dropdown-options/ui/record-tag-select";
 import { useDropdownOptions } from "@/features/dropdown-options/ui/use-dropdown-options";
 import { useProductInterestOptions } from "@/features/dropdown-options/ui/product-interest-select";
@@ -34,7 +34,7 @@ export function LeadBulkUpdateDialog({
   selectedCount,
   owners,
   canAssign,
-  canViewSchools,
+  canViewOrganizations,
   onApply,
   onCreateFollowUps,
 }: {
@@ -43,7 +43,7 @@ export function LeadBulkUpdateDialog({
   selectedCount: number;
   owners: Array<{ id: string; fullName: string; isCurrentUser: boolean }>;
   canAssign: boolean;
-  canViewSchools: boolean;
+  canViewOrganizations: boolean;
   onApply: (updates: BulkFieldUpdate[]) => Promise<void>;
   /** Shows the "Create follow-up task" mode; omit for users who cannot create tasks. */
   onCreateFollowUps?: (values: LeadFollowUpTaskValues) => Promise<void>;
@@ -52,7 +52,7 @@ export function LeadBulkUpdateDialog({
   useEffect(() => {
     if (open) setMode("fields");
   }, [open]);
-  const schools = useLeadSchoolOptions(open && canViewSchools);
+  const organizations = useLeadOrganizationOptions(open && canViewOrganizations);
   const tagOptions = useRecordTagOptions(open);
   const addTag = useAddRecordTag();
   const sourceOptions = useDropdownOptions("leadSource", open);
@@ -104,14 +104,14 @@ export function LeadBulkUpdateDialog({
         options: (sourceOptions ?? LEAD_SOURCES).map((source) => ({ value: source, label: source })),
       },
     );
-    if (canViewSchools) {
+    if (canViewOrganizations) {
       result.push({
-        key: "school",
-        label: "School",
+        key: "organization",
+        label: "Organization",
         type: "select",
         options: [
-          { value: CLEAR, label: "No school (unlink)" },
-          ...schools.map((school) => ({ value: school.id, label: school.name })),
+          { value: CLEAR, label: "No organization (unlink)" },
+          ...organizations.map((organization) => ({ value: organization.id, label: organization.name })),
         ],
       });
     }
@@ -137,12 +137,12 @@ export function LeadBulkUpdateDialog({
       },
       { key: "rating", label: LEAD_BULK_UPDATE_LABELS.rating, type: "text", allowEmpty: true, placeholder: "e.g. Hot, Warm, Cold" },
       {
-        key: "schoolType",
-        label: LEAD_BULK_UPDATE_LABELS.schoolType,
+        key: "organizationType",
+        label: LEAD_BULK_UPDATE_LABELS.organizationType,
         type: "select",
         options: [
           { value: CLEAR, label: "Not set (clear)" },
-          ...LEAD_BULK_SCHOOL_TYPES.map((type) => ({ value: type, label: type })),
+          ...LEAD_BULK_ORGANIZATION_TYPES.map((type) => ({ value: type, label: type })),
         ],
       },
       { key: "state", label: LEAD_BULK_UPDATE_LABELS.state, type: "text", allowEmpty: true },
@@ -167,7 +167,7 @@ export function LeadBulkUpdateDialog({
     );
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canAssign, canViewSchools, owners, schools, tagKey]);
+  }, [canAssign, canViewOrganizations, owners, organizations, tagKey]);
 
   const modeSwitch = onCreateFollowUps ? <LeadBulkModeSwitch mode={mode} onModeChange={setMode} /> : null;
 

@@ -14,7 +14,7 @@ export const WHATSAPP_SEND_INTERVAL_MS = 1100;
 /** A background chunk holds the send for this long; a retry before then reports progress instead. */
 export const WHATSAPP_CONTINUATION_LEASE_MS = 3 * 60_000;
 
-export const WHATSAPP_RECIPIENT_MODULES = ["leads", "deals", "contacts", "schools"] as const;
+export const WHATSAPP_RECIPIENT_MODULES = ["leads", "deals", "contacts", "organizations"] as const;
 export type WhatsAppRecipientModule = (typeof WHATSAPP_RECIPIENT_MODULES)[number];
 
 const SOUTH_AFRICA_COUNTRY_CODE = "27";
@@ -88,7 +88,7 @@ export function parseNumberList(value: string | null | undefined) {
 export const WHATSAPP_FIELDS = [
   { value: "first_name", label: "First name" },
   { value: "name", label: "Full name" },
-  { value: "company", label: "School / company" },
+  { value: "company", label: "Organization / company" },
   { value: "sender_name", label: "Your name" },
   { value: "booking_link", label: "Booking link" },
   { value: "custom", label: "Custom text" },
@@ -164,8 +164,8 @@ const FIELD_ALIASES: Record<string, WhatsAppField> = {
   name: "name",
   full_name: "name",
   company: "company",
-  school: "company",
-  school_name: "company",
+  organization: "company",
+  organization_name: "company",
   sender_name: "sender_name",
   booking_link: "booking_link",
   booking_url: "booking_link",

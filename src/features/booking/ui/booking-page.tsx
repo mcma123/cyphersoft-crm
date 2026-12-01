@@ -61,7 +61,7 @@ function DetailsFields({ details, onChange }: { details: Details; onChange: (nex
         <Input id="booking-email" type="email" autoComplete="email" maxLength={200} value={details.email} onChange={(event) => onChange({ ...details, email: event.target.value })} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="booking-company">School or organisation</Label>
+        <Label htmlFor="booking-company">Organization</Label>
         <Input id="booking-company" autoComplete="organization" maxLength={160} value={details.company} onChange={(event) => onChange({ ...details, company: event.target.value })} />
       </div>
       <div className="space-y-1.5">

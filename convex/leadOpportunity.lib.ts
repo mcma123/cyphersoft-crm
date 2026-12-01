@@ -72,7 +72,7 @@ export async function ensurePrimaryLeadOpportunity(
   const dealId = await ctx.db.insert("crm_deals", {
     name: lead.company || lead.name,
     account: lead.company || lead.name,
-    schoolId: lead.schoolId,
+    organizationId: lead.organizationId,
     contactName: lead.contactName || lead.name,
     contactEmail: lead.email,
     stage: stageForProbability(probability),

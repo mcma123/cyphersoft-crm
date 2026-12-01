@@ -233,7 +233,7 @@ type PreparedChat = {
   phone: string;
   displayName: string;
   company: string;
-  targetType: "lead" | "deal" | "contact" | "school" | null;
+  targetType: "lead" | "deal" | "contact" | "organization" | null;
   targetId: string | null;
   senderName: string;
 };

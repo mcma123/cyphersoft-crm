@@ -23,7 +23,7 @@ The 2026-10 ladder change is applied to existing data by `convex/forecastReclass
 - `crm_deals` remains the canonical forecast opportunity; every active Lead owns one primary Deal.
 - Legacy Lead-linked duplicate Deals remain stored for history. Campaigns and Quote selectors expose only the highest-probability, most-recent primary Deal.
 - Standalone Deals remain visible. Disqualified Leads are excluded, and Converted Leads reuse their primary opportunity.
-- Leads start at 0%, or 20% when durable contact evidence already exists. New manual, imported, and School-created Leads receive their opportunity automatically.
+- Leads start at 0%, or 20% when durable contact evidence already exists. New manual, imported, and Organization-created Leads receive their opportunity automatically.
 - Forecast notes are append-only and carry author and timestamp fields.
 - Templates belong to exactly one product and may optionally target one probability.
 - Campaign preview revalidates recipients, groups them by product, and recommends an exact-probability template before a product-wide template.
@@ -41,7 +41,7 @@ The 2026-10 ladder change is applied to existing data by `convex/forecastReclass
 - Filters cover probability, product, owner, last-contact age, and missing email.
 - A central import sheet has Leads and Contacts tabs; source modules also provide an Add to Forecast entry point. The Leads tab can bulk-add every eligible candidate for one selected product in bounded batches, independent of its search filter.
 - Administrators can confirm removal of selected opportunities or every active Lead-imported opportunity. Removal is bounded, audited, and preserves source CRM records and historical email activity.
-- Selecting an opportunity opens a controlled side drawer with source/contact/school data, product, value, probability, quote recommendation, next action, follow-up date, notes, and email history.
+- Selecting an opportunity opens a controlled side drawer with source/contact/organization data, product, value, probability, quote recommendation, next action, follow-up date, notes, and email history.
 - Admins manage templates. Forecast editors can import, update, add notes, preview campaigns, and send campaigns. Read-only Forecast users cannot mutate data.
 
 ## Delivery checklist

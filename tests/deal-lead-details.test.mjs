@@ -17,7 +17,7 @@ const { saveDealLead, sharedDealProjection, syncLeadDealDetails, leadDetailsForD
 
 const actor = { _id: "user-1", fullName: "Creator", username: "creator", status: "active", profileKey: "sales_only" };
 function fixture() {
-  const tables = { users: [{ ...actor }, { ...actor, _id: "user-2", fullName: "Other owner", username: "other" }], crm_leads: [], crm_deals: [], crm_schools: [], audit_events: [], crm_dropdown_options: [] };
+  const tables = { users: [{ ...actor }, { ...actor, _id: "user-2", fullName: "Other owner", username: "other" }], crm_leads: [], crm_deals: [], crm_organizations: [], audit_events: [], crm_dropdown_options: [] };
   const writes = [];
   const db = {
     query(table) { let filter = () => true; return {
@@ -31,9 +31,9 @@ function fixture() {
   return { ctx: { db }, tables, writes };
 }
 function input(overrides = {}) {
-  return { account: "Test School", contactName: "Jane Smith", contactEmail: "jane@example.com", ownerUserId: "user-2", value: 1450.75,
-    description: "School prospect", leadSource: "Website",
-    leadDetails: { firstName: "Jane", lastName: "Smith", leadStatus: "Working", rating: "Warm", streetAddress: "12 School Road", state: "Gauteng", terms: "Third term", numberOfTimesContacted: "2" }, ...overrides };
+  return { account: "Test Organization", contactName: "Jane Smith", contactEmail: "jane@example.com", ownerUserId: "user-2", value: 1450.75,
+    description: "Organization prospect", leadSource: "Website",
+    leadDetails: { firstName: "Jane", lastName: "Smith", leadStatus: "Working", rating: "Warm", streetAddress: "12 Organization Road", state: "Gauteng", terms: "Third term", numberOfTimesContacted: "2" }, ...overrides };
 }
 
 test("deal capture saves canonical lead information and selected durable owner without another opportunity", async () => {
@@ -46,13 +46,13 @@ test("deal capture saves canonical lead information and selected durable owner w
   assert.equal(lead.leadOwner, "Other owner");
   assert.equal(lead.value, 1450.75);
   assert.equal(lead.annualRevenue, 1450.75);
-  assert.equal(lead.streetAddress, "12 School Road");
+  assert.equal(lead.streetAddress, "12 Organization Road");
   assert.equal(leadDetailsForDeal(lead).numberOfTimesContacted, "2");
 });
 
 test("legacy deal attaches one lead and repeats update without replacing history or inserting deals", async () => {
   const { ctx, tables } = fixture();
-  const deal = { _id: "deal-1", account: "Test School", value: 1450.75, stage: "Approved", probability: 80 };
+  const deal = { _id: "deal-1", account: "Test Organization", value: 1450.75, stage: "Approved", probability: 80 };
   tables.crm_deals.push(deal);
   const first = await saveDealLead(ctx, actor, input(), deal);
   assert.equal(deal.sourceLeadId, first._id);
@@ -75,10 +75,10 @@ test("lead changes synchronize shared fields across linked deals without changin
   const deal = { _id: "deal-1", sourceLeadId: lead._id, stage: "Approved", probability: 80, value: 9000 };
   tables.crm_deals.push(deal);
   lead.email = "updated@example.com";
-  lead.company = "Updated School";
+  lead.company = "Updated Organization";
   await syncLeadDealDetails(ctx, lead);
   assert.equal(deal.contactEmail, "updated@example.com");
-  assert.equal(deal.account, "Updated School");
+  assert.equal(deal.account, "Updated Organization");
   assert.equal(deal.value, 9000);
   assert.equal(deal.probability, 80);
   assert.equal("followUpDate" in sharedDealProjection(lead), false);
@@ -131,9 +131,9 @@ test("every new lead field has one deal equivalent, and removed capture fields s
 });
 
 test("create quote navigation stays in Deals and preserves the opportunity link", () => {
-  const search = toDealsQuoteSearch({ section: "quotes", opportunity: "deal-1", school: "Test School" });
+  const search = toDealsQuoteSearch({ section: "quotes", opportunity: "deal-1", organization: "Test Organization" });
   assert.equal(search.section, "quotes");
   assert.equal(search.opportunity, "deal-1");
-  assert.equal(search.school, "Test School");
+  assert.equal(search.organization, "Test Organization");
   assert.equal(search.quote, undefined);
 });

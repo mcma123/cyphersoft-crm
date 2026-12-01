@@ -62,7 +62,7 @@ export function EmailLogRecordLinkView({ row }: { row: Pick<EmailLogRow, "target
       </Link>
     );
   return (
-    <Link to="/schools" className={className} onClick={stop}>
+    <Link to="/organizations" className={className} onClick={stop}>
       {label}
     </Link>
   );

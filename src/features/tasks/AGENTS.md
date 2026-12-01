@@ -30,7 +30,7 @@ This slice owns task workflow contracts and future task backend adapters and UI.
   - `ui/tasks-page.tsx`
 - `application`, `ports`, `infrastructure`, and `ui` directories are the intended execution boundary.
 - Keep tasks page state and Convex wiring inside this slice rather than route files.
-- Task page bootstrapping may trigger the shared school-management seed flow, but task persistence rules still belong in this slice.
+- Task page bootstrapping may trigger the shared organization-management seed flow, but task persistence rules still belong in this slice.
 - After creating a task, clear task filters and select a scope that includes the new owner so persisted records remain visible in both list and Kanban views.
 - Resolve task ownership by durable user identity when possible; username and display-name casing must not hide a user's own tasks.
 - The New task Owner field is a dropdown of CRM users (`users.listAssignableOwners`, current user first and preselected) that sends `ownerUserId`. `createTask`/`updateTask` resolve owners with `resolveOwnerSelection`: typed names must match a CRM user exactly (else "Choose an owner from the list of CRM users."), an unchanged legacy owner is kept on update, and blank defaults to the actor (create) or the existing owner (update).
@@ -42,7 +42,7 @@ This slice owns task workflow contracts and future task backend adapters and UI.
 - The Tasks Filter button owns exact Owner, Status, Priority, Type, and related-record-type filtering. Multiple filters combine with AND semantics and remain scoped by My/Team/All plus search.
 - Task spreadsheet imports accept the canonical business columns and raw Zoho headings, discard provider IDs/audit-only columns, and deduplicate without a Zoho record ID. Preserve contact name, related-record label, due/reminder/completion timestamps, recurrence, and source created/modified timestamps.
 - Every imported task is owned by the authenticated importer. Spreadsheet-supplied Task Owner values must be omitted by the current client and ignored at the Convex mutation boundary, while manual task creation retains its explicit-owner behavior.
-- Zoho task status and priority values must normalize into canonical Task values, and task type may be inferred from the subject. Imported related labels should resolve to durable Schools, Accounts, Leads, Deals, or Contacts when an exact normalized match exists, with an internal labeled fallback.
+- Zoho task status and priority values must normalize into canonical Task values, and task type may be inferred from the subject. Imported related labels should resolve to durable Organizations, Accounts, Leads, Deals, or Contacts when an exact normalized match exists, with an internal labeled fallback.
 - Clicking a task outside selection mode opens its detail drawer. Task editors save status and priority together through the focused state mutation; completion timestamps must be set for Done and cleared when a task is reopened.
 - Task notes are append-only, actor-attributed records shown newest-first in the task detail drawer. Note text must not be copied into audit metadata, and every task deletion path must remove its notes.
 - Overdue is derived: a task is overdue when it is not Done and its due date is before today, or it still carries the legacy stored `Overdue` status. The Overdue KPI, Kanban column, and Overdue status filter all use this rule; other Kanban columns exclude overdue tasks. `Overdue` is never offered as a bulk target status.

@@ -7,7 +7,7 @@ import {
 import {
   legacyProductAliasSku,
   legacyProductSkuSeed,
-  legacySchoolNameScore,
+  legacyOrganizationNameScore,
   normalizeLegacyImportKey,
 } from "../convex/quoteImport.lib.ts";
 
@@ -24,7 +24,7 @@ function quoteTokens(options?: { includesTax?: boolean; title?: string }) {
     token("DATE", 440, 660),
     token("17/09/2026", 510, 660),
     token("ADDRESS", 20, 600),
-    token("Kloof Senior Primary School", 20, 570),
+    token("Kloof Senior Primary Organization", 20, 570),
     token("42 Old Main Road", 20, 550),
     token("DESCRIPTION", 90, 500),
     token("QTY", 415, 500),
@@ -48,7 +48,7 @@ test("parses an approved quote and preserves its legacy identity", () => {
 
   assert.equal(result.legacyQuoteNumber, "1895");
   assert.equal(result.quoteDate, "2026-09-17");
-  assert.equal(result.suggestedSchoolName, "Kloof Senior Primary School");
+  assert.equal(result.suggestedOrganizationName, "Kloof Senior Primary Organization");
   assert.equal(result.contactName, "");
   assert.equal(result.taxZar, 30);
   assert.equal(result.grandTotalZar, 230);
@@ -81,25 +81,25 @@ test("rejects invoice documents even when they contain a quote reference", () =>
   );
 });
 
-test("detects a school when a contact appears first in the address block", () => {
+test("detects an organization when a contact appears first in the address block", () => {
   const tokens = quoteTokens().filter(
-    (entry) => entry.text !== "Kloof Senior Primary School" && entry.text !== "42 Old Main Road",
+    (entry) => entry.text !== "Kloof Senior Primary Organization" && entry.text !== "42 Old Main Road",
   );
   tokens.push(token("Robynne Thornton", 20, 570));
-  tokens.push(token("Kloof Junior Primary School", 20, 550));
+  tokens.push(token("Kloof Junior Primary Organization", 20, 550));
 
   const result = parseLegacyQuotePdfTokens(tokens, "Kloof Quote 1895.pdf");
 
-  assert.equal(result.suggestedSchoolName, "Kloof Junior Primary School");
+  assert.equal(result.suggestedOrganizationName, "Kloof Junior Primary Organization");
   assert.equal(result.contactName, "Robynne Thornton");
 });
 
-test("automatic import matching normalizes school names and known product aliases", () => {
+test("automatic import matching normalizes organization names and known product aliases", () => {
   assert.equal(normalizeLegacyImportKey("St. John's Pre-prep"), "stjohnspreprep");
-  assert.equal(legacySchoolNameScore("St Johns Pre-prep", "St. John's Pre-prep"), 1);
+  assert.equal(legacyOrganizationNameScore("St Johns Pre-prep", "St. John's Pre-prep"), 1);
   assert.ok(
-    legacySchoolNameScore("Kloof Senior Primary", "Kloof Junior Primary") < 0.8,
-    "different schools must not be merged by a weak partial match",
+    legacyOrganizationNameScore("Kloof Senior Primary", "Kloof Junior Primary") < 0.8,
+    "different organizations must not be merged by a weak partial match",
   );
   assert.equal(legacyProductAliasSku("Cubroid Coding Block Full Package"), "CUBROID-KIT-01");
   assert.equal(legacyProductAliasSku("mTiny Discover Kit"), "MTINY-KIT-01");

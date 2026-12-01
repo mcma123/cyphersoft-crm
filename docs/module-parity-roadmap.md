@@ -13,7 +13,7 @@ This file is the checkbox tracker for the work. Each phase box is ticked only af
 | R1 | "Whatever you've done in Leads… the functionality needs to be on everything" | Lead-style list workspace in all modules |
 | R2 | "being able to save the view" | Saved views in every list module |
 | R3 | "select multiple … and update" / "mass update certain fields throughout" | Multi-select + Select All filtered + bulk field update everywhere |
-| R4 | "a lead could leave the school" | Bulk/quick update of contact fields (email, contact person, school link) |
+| R4 | "a lead could leave the organization" | Bulk/quick update of contact fields (email, contact person, organization link) |
 | R5 | "from any module, archive a lead or mass delete" | Archive/restore + bulk delete everywhere, incl. acting on linked Leads |
 | R6 | "Even in the tasks… sending an email after mass selecting" | Bulk email from Tasks (and other modules) to linked records |
 | R7 | "send an email with the price list" | Email attachments, incl. a stored reusable price list |
@@ -27,7 +27,7 @@ This file is the checkbox tracker for the work. Each phase box is ticked only af
 - Selection/bulk toolbars are bespoke per module (Leads toolbar inline in `src/routes/leads.tsx`); no shared component.
 - Tasks: only `deleteTasks` is bulk; no bulk status, no `listTaskIds` (Select All limited to loaded list), no email.
 - "Overdue" is both a stored status and derived (`isOverdueTask`, `convex/tasks.ts:237`) → KPI vs column mismatch.
-- Archive exists only for Quotes (`quotes.setQuotesArchived`); Schools' `archiveSchool` just sets `Lost`.
+- Archive exists only for Quotes (`quotes.setQuotesArchived`); Organizations' `archiveOrganization` just sets `Lost`.
 - Multi-recipient email exists only in Forecast (`forecastEmailActions.sendCampaign`); attachments only for quote PDFs (`quoteEmails.ts`); no Convex file storage used anywhere; no price-list document.
 - No follow-up prompt anywhere; only `createFollowUpTaskForDemo` (`convex/demos.ts:146`) auto-creates one.
 
@@ -48,45 +48,45 @@ Fastest relief for the 120 overdue tasks. Complete: deployed and manually verifi
 ### [ ] Phase 2 — Shared bulk email engine + attachments + Tasks email (R6, R7, R8)
 Code complete and deployed; phase box is ticked after the manual check below.
 - [x] Convex file storage: `crm_email_attachments` (name, storageId, contentType, size, kind `price_list|general`, active, uploader). Single admin/sales-manager-managed **price list** (Settings > Price list; replacing deactivates, never deletes, earlier versions); per-send ad-hoc uploads owned by the uploader. `convex/emailAttachments.ts`.
-- [x] Recipient resolution (`convex/bulkEmails.ts` + pure `convex/bulkEmail.lib.ts`): Task → Lead email; Deal contact email then source Lead; Contact (opt-out respected); School primary emailable contact then School email; Demo contact/Lead/School; Account emailable contact. Missing and suppressed sources are reported, not sent.
-- [x] Bulk send action `bulkEmailActions.sendTaskBulkEmail`: personal sender, suppression, dedupe by normalized address, merge fields (`{{first_name}}`, `{{name}}`, `{{company}}`, `{{sender_name}}`), up to 3 attachments (10 MB each, 20 MB total), ≤100 recipients from ≤500 tasks, idempotent per request key (`crm_bulk_emails` / `crm_bulk_email_messages`), Resend idempotency per stored message, accepted-send-only activity/contact timestamps, `lead|deal|school.email_sent` + `task.email_sent` audits.
+- [x] Recipient resolution (`convex/bulkEmails.ts` + pure `convex/bulkEmail.lib.ts`): Task → Lead email; Deal contact email then source Lead; Contact (opt-out respected); Organization primary emailable contact then Organization email; Demo contact/Lead/Organization; Account emailable contact. Missing and suppressed sources are reported, not sent.
+- [x] Bulk send action `bulkEmailActions.sendTaskBulkEmail`: personal sender, suppression, dedupe by normalized address, merge fields (`{{first_name}}`, `{{name}}`, `{{company}}`, `{{sender_name}}`), up to 3 attachments (10 MB each, 20 MB total), ≤100 recipients from ≤500 tasks, idempotent per request key (`crm_bulk_emails` / `crm_bulk_email_messages`), Resend idempotency per stored message, accepted-send-only activity/contact timestamps, `lead|deal|organization.email_sent` + `task.email_sent` audits.
 - [x] Shared `src/components/bulk-email-dialog.tsx` (same visual language as `email-composer-dialog.tsx`): recipient preview (resolved / skipped with reasons), merge-field buttons, price-list checkbox, file upload, result summary.
 - [x] Tasks: "Email selected" → send → result summary → **"Mark N emailed tasks Done"** → Phase 1 follow-up prompt.
-- [x] Tests: `npm run test:bulk-email` (dedupe, missing/suppressed reporting, school contact choice, templating, content and attachment validation).
+- [x] Tests: `npm run test:bulk-email` (dedupe, missing/suppressed reporting, organization contact choice, templating, content and attachment validation).
 - [x] Deployed with `npx convex dev --once`; functions present in `convex function-spec`.
 - [ ] Manual check on `/tasks` (note: deployment has `RESEND_TEST_MODE=false`, so sends are real): upload a price list in Settings, select a task linked to your own lead/contact email, email it with the price list, mark Done, create follow-up.
 - Known limit: 50 of the 122 overdue tasks are `internal` (imported without a resolvable record), so they are reported as skipped; link them to records to email them.
 
 ### [ ] Phase 3 — Archive & restore across modules (R5)
 Code complete and deployed; phase box is ticked after the manual check below. Decision: owner-only — sales users archive only their own records; sales managers and administrators archive any.
-- [x] Optional `archivedAt/archivedByUserId` on `crm_leads`, `crm_deals`, `crm_contacts`, `crm_schools`, `crm_tasks`, `crm_accounts`; shared rules in `convex/recordArchive.lib.ts` (idempotent, audited, independent of status).
-- [x] Bulk `setLeadsArchived`, `setDealsArchived`, `setContactsArchived`, `setSchoolsArchived`, `setTasksArchived`, `setAccountsArchived` (≤100, authorize all rows first). Archived rows excluded from lists, Select All ids, saved-view counts, filter options, summaries, pickers, global search, Forecast Campaigns/KPIs/audiences, and bulk email; shared `ArchiveScopeToggle` (Active / Archived) with Restore in every module. Archived records are read-only until restored; delete still allowed.
-- [x] Schools' `archiveSchool` is now a real archive (status unchanged, no more `Lost`).
-- [x] Cross-module "Archive linked leads" (`recordArchives.archiveLinkedLeads`) from Tasks, Deals, and Schools selections; leads you may not archive are skipped and reported.
+- [x] Optional `archivedAt/archivedByUserId` on `crm_leads`, `crm_deals`, `crm_contacts`, `crm_organizations`, `crm_tasks`, `crm_accounts`; shared rules in `convex/recordArchive.lib.ts` (idempotent, audited, independent of status).
+- [x] Bulk `setLeadsArchived`, `setDealsArchived`, `setContactsArchived`, `setOrganizationsArchived`, `setTasksArchived`, `setAccountsArchived` (≤100, authorize all rows first). Archived rows excluded from lists, Select All ids, saved-view counts, filter options, summaries, pickers, global search, Forecast Campaigns/KPIs/audiences, and bulk email; shared `ArchiveScopeToggle` (Active / Archived) with Restore in every module. Archived records are read-only until restored; delete still allowed.
+- [x] Organizations' `archiveOrganization` is now a real archive (status unchanged, no more `Lost`).
+- [x] Cross-module "Archive linked leads" (`recordArchives.archiveLinkedLeads`) from Tasks, Deals, and Organizations selections; leads you may not archive are skipped and reported.
 - [x] Bulk delete added for Accounts (`deleteAccounts`) and Products (`deleteProducts`) with existing permission rules and audits.
-- [x] Tests: `test:record-archive`, `test:lead-archive`, `test:deal-archive`, `test:school-archive`, `test:task-archive`, `test:account-archive`; related suites pass. (`test:forecast-dashboard` fails at HEAD already: Node cannot resolve an extensionless import in `forecastPipeline.lib.ts`.)
+- [x] Tests: `test:record-archive`, `test:lead-archive`, `test:deal-archive`, `test:organization-archive`, `test:task-archive`, `test:account-archive`; related suites pass. (`test:forecast-dashboard` fails at HEAD already: Node cannot resolve an extensionless import in `forecastPipeline.lib.ts`.)
 - [x] Deployed with `npx convex dev --once`; functions present in `convex function-spec`.
 - [ ] Manual check: archive/restore one own record in each module; confirm a sales user cannot archive another owner's record; Archive linked leads from Tasks; archived lead disappears from Leads, global search, Campaigns, and bulk email.
 
 ### [ ] Phase 4 — Shared list-workspace kit + saved views everywhere (R1, R2)
 Code complete and deployed; phase box is ticked after the manual check below.
-- [x] Shared presentation kit: `src/components/selection-toolbar.tsx` (`SelectionToolbar`, `StartSelectionButton`) and `src/components/bulk-confirm-dialog.tsx`, adopted in Tasks, Schools, Contacts, Accounts, and Demos (Leads/Deals keep their existing toolbars).
+- [x] Shared presentation kit: `src/components/selection-toolbar.tsx` (`SelectionToolbar`, `StartSelectionButton`) and `src/components/bulk-confirm-dialog.tsx`, adopted in Tasks, Organizations, Contacts, Accounts, and Demos (Leads/Deals keep their existing toolbars).
 - [x] Generic saved views: `crm_saved_views` keyed by user + module and `convex/savedViews.ts` (same contract as `leadViews.ts`: private, auto-save, close/reopen, rename, delete view only); `crm_lead_views` / `crm_deal_views` untouched.
-- [x] Shared `SavedViewsBar` (`src/components/saved-views-bar.tsx`) + `useSavedViewsWorkspace` adopted in Tasks, Schools, Contacts, Accounts, Demos, each with a module `getSavedViewCounts` query that reuses its list filtering.
-- [x] Select All: Schools keeps `listSchoolIds` across pages; Tasks, Contacts, Accounts, and Demos list queries are unpaginated and already return the full filtered set (no extra ids query needed). Demos bulk delete now batches by 100.
-- [x] Tests: `test:saved-views`, `test:task-views`, `test:school-views`, `test:contact-views`, `test:account-views`, `test:demo-views`.
+- [x] Shared `SavedViewsBar` (`src/components/saved-views-bar.tsx`) + `useSavedViewsWorkspace` adopted in Tasks, Organizations, Contacts, Accounts, Demos, each with a module `getSavedViewCounts` query that reuses its list filtering.
+- [x] Select All: Organizations keeps `listOrganizationIds` across pages; Tasks, Contacts, Accounts, and Demos list queries are unpaginated and already return the full filtered set (no extra ids query needed). Demos bulk delete now batches by 100.
+- [x] Tests: `test:saved-views`, `test:task-views`, `test:organization-views`, `test:contact-views`, `test:account-views`, `test:demo-views`.
 - [x] Deployed with `npx convex dev --once`; functions present in `convex function-spec`.
 - [ ] Manual check: in each module create a view, change filters (auto-saves), close and reopen it, check counts, rename, delete; Select All + a bulk action through the shared toolbar.
 
 ### [ ] Phase 5 — Bulk field update + bulk email parity in every module (R3, R4, R6)
 Code complete and deployed; phase box is ticked after the manual check below.
-- [x] Per-module "Bulk update" (filter-style multi-field `BulkFieldUpdateDialog`: column + exact value rows; `bulkUpdate<Module>Fields({ids, updates})`, ≤100 records and ≤10 fields per call in one transaction, archived skipped, audited): Leads (status, owner, source, next action/date, school, terms, loss reason, rating, industry, school type, state); Deals (owner, status, next action, follow-up date, close date, lead source, loss reason); Schools (owner, status, region, type, terms, city, next follow-up date); Contacts (role, school, account, owner, department, decision role, influence level, relationship strength, preferred communication); Tasks (owner, type, due date, status, priority); Demos (salesperson, status limited to Cancelled/No-show, type, next action, follow-up date).
-- [x] "Contact left the school": Leads `replaceLeadContact` (previous contact kept as an attributed note) and Contacts `markContactLeftSchool` (archive or unlink, optional replacement contact, optional update of matching Leads at that school).
-- [x] Bulk email engine generalized (`previewBulkEmail` / `sendBulkEmail` by module) and wired into Leads, Deals, Schools, Contacts, and Demos via `RecordBulkEmailDialog`; Tasks keep their email → Mark done flow.
+- [x] Per-module "Bulk update" (filter-style multi-field `BulkFieldUpdateDialog`: column + exact value rows; `bulkUpdate<Module>Fields({ids, updates})`, ≤100 records and ≤10 fields per call in one transaction, archived skipped, audited): Leads (status, owner, source, next action/date, organization, terms, loss reason, rating, industry, organization type, state); Deals (owner, status, next action, follow-up date, close date, lead source, loss reason); Organizations (owner, status, region, type, terms, city, next follow-up date); Contacts (role, organization, account, owner, department, decision role, influence level, relationship strength, preferred communication); Tasks (owner, type, due date, status, priority); Demos (salesperson, status limited to Cancelled/No-show, type, next action, follow-up date).
+- [x] "Contact left the organization": Leads `replaceLeadContact` (previous contact kept as an attributed note) and Contacts `markContactLeftOrganization` (archive or unlink, optional replacement contact, optional update of matching Leads at that organization).
+- [x] Bulk email engine generalized (`previewBulkEmail` / `sendBulkEmail` by module) and wired into Leads, Deals, Organizations, Contacts, and Demos via `RecordBulkEmailDialog`; Tasks keep their email → Mark done flow.
 - [x] Follow-up tasks after any bulk email (`createBulkEmailFollowUpTasks`, once per batch, linked to each recipient record).
-- [x] Tests: `test:bulk-update`, `test:lead-bulk-update`, `test:deal-bulk-fields`, `test:school-bulk-fields`, `test:contact-bulk-update`, `test:task-bulk-fields`, `test:demo-bulk-fields`.
+- [x] Tests: `test:bulk-update`, `test:lead-bulk-update`, `test:deal-bulk-fields`, `test:organization-bulk-fields`, `test:contact-bulk-update`, `test:task-bulk-fields`, `test:demo-bulk-fields`.
 - [x] Deployed with `npx convex dev --once`; functions present in `convex function-spec`.
-- [ ] Manual check: Bulk update in each module; Email selected from Leads/Deals/Schools/Contacts/Demos (real sends) then Create follow-up tasks; Contact left flow on a lead and on a contact.
+- [ ] Manual check: Bulk update in each module; Email selected from Leads/Deals/Organizations/Contacts/Demos (real sends) then Create follow-up tasks; Contact left flow on a lead and on a contact.
 
 ## Open decisions (confirm before the relevant phase)
 1. ~~Price list~~ — implemented in Phase 2 as a single admin/sales-manager-managed file.
@@ -95,7 +95,7 @@ Code complete and deployed; phase box is ticked after the manual check below.
 4. ~~Follow-up default due date and owner~~ — implemented in Phase 1 as +3 calendar days (editable) and the source task's owner; change if the team prefers otherwise.
 
 ## Conventions for execution
-Follow AGENTS.md contracts: thin routes, rules in `domain`/`application`/`*.lib.ts`, `requireX` guards + `ConvexError`, audit via `appendAdminAuditEvent` (add types in `convex/adminAudit.lib.ts` and `src/features/admin/domain/admin-audit-event.ts`), keep permission matrices in sync (`static-permission-service.ts`, `src/lib/auth-store.ts`, `convex/schoolManagementAccess.ts`), batch ≤100, update owning AGENTS.md files, add `test:*` scripts.
+Follow AGENTS.md contracts: thin routes, rules in `domain`/`application`/`*.lib.ts`, `requireX` guards + `ConvexError`, audit via `appendAdminAuditEvent` (add types in `convex/adminAudit.lib.ts` and `src/features/admin/domain/admin-audit-event.ts`), keep permission matrices in sync (`static-permission-service.ts`, `src/lib/auth-store.ts`, `convex/organizationManagementAccess.ts`), batch ≤100, update owning AGENTS.md files, add `test:*` scripts.
 
 ## Verification (per phase)
 - `npx tsc --noEmit`; new `npm run test:*` for the phase; existing related tests (`test:task-access`, `test:task-details`, `test:lead-views`, `test:deal-views`, `test:quote-archive`).

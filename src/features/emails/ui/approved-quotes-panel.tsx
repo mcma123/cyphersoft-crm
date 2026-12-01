@@ -61,7 +61,7 @@ export function ApprovedQuotesPanel() {
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search quote, school, or contact"
+            placeholder="Search quote, organization, or contact"
             className="pl-8"
             aria-label="Search approved quotes"
           />
@@ -76,7 +76,7 @@ export function ApprovedQuotesPanel() {
           <TableHeader>
             <TableRow>
               <TableHead>Quote</TableHead>
-              <TableHead>School</TableHead>
+              <TableHead>Organization</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead className="text-right">Total</TableHead>
               <TableHead>Last sent</TableHead>
@@ -100,7 +100,7 @@ export function ApprovedQuotesPanel() {
               quotes.map((quote) => (
                 <TableRow key={quote.id}>
                   <TableCell className="font-medium">{quote.number}</TableCell>
-                  <TableCell>{quote.school}</TableCell>
+                  <TableCell>{quote.organization}</TableCell>
                   <TableCell>
                     <div>{quote.contactName || "—"}</div>
                     {quote.contactEmail ? (
@@ -121,7 +121,7 @@ export function ApprovedQuotesPanel() {
                           kind: "quote",
                           id: quote.id,
                           number: quote.number,
-                          school: quote.school,
+                          organization: quote.organization,
                           recipient: quote.contactEmail,
                         })
                       }

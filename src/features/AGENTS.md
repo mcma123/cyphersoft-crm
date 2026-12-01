@@ -80,8 +80,8 @@ This subtree contains the CRM feature slices.
   - Scope: authenticated self-service settings UI
 - `src/features/quotes/AGENTS.md`
   - Scope: shared Quotes workspace, standalone Quotes host, and document workflows
-- `src/features/schools/AGENTS.md`
-  - Scope: school management feature
+- `src/features/organizations/AGENTS.md`
+  - Scope: organization management feature
 - `src/features/stock/AGENTS.md`
   - Scope: read-only stock reporting derived from products
 - `src/features/tasks/AGENTS.md`

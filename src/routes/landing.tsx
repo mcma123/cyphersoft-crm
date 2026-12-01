@@ -54,7 +54,7 @@ function LandingPage() {
 
         <h1 className="sr-only">Cyphersoft CRM</h1>
         <p className="mb-8 max-w-2xl text-lg leading-8 text-muted-foreground">
-          Manage school relationships, sales activity, reporting, and online meetings in one secure
+          Manage organization relationships, sales activity, reporting, and online meetings in one secure
           workspace.
         </p>
 
@@ -62,7 +62,7 @@ function LandingPage() {
           <section className="rounded-xl border border-border bg-card/80 p-5 shadow-sm">
             <h2 className="font-semibold">Customer relationship management</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Organise leads, contacts, schools, opportunities, tasks, quotes, and sales activity.
+              Organise leads, contacts, organizations, opportunities, tasks, quotes, and sales activity.
             </p>
           </section>
           <section className="rounded-xl border border-border bg-card/80 p-5 shadow-sm">

@@ -3,7 +3,7 @@ import { quoteDueDate } from "./quoteDueDate.lib";
 import { quoteLinkedRecipientEmail, recipientNamesByEmail, searchQuoteEmailRecipients } from "./quoteEmailRecipients.lib";
 import { canViewLeads } from "./leadAccess.lib";
 import { canViewDeals } from "./dealAccess.lib";
-import { canAccessSchoolManagementModule } from "./schoolManagementAccess";
+import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 import { getQuoteShipTo, resolveQuoteLead } from "./quoteShipping.lib";
 import { QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_COMPANY_NAME } from "./quoteDocumentPolicy.lib";
 import {
@@ -73,7 +73,7 @@ import { isRecordArchived } from "./recordArchive.lib";
 import {
   legacyProductAliasSku,
   legacyProductSkuSeed,
-  legacySchoolNameScore,
+  legacyOrganizationNameScore,
   normalizeLegacyImportKey,
 } from "./quoteImport.lib";
 import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
@@ -201,35 +201,35 @@ function buildDefaultQuoteSenderSettings(
 
 const seedQuotes = [
   {
-    schoolName: "Kloof Junior Primary",
+    organizationName: "Kloof Junior Primary",
     status: "Sent",
     totalZar: 127000,
     ownerName: "Barry",
     quoteDate: "2026-06-12",
   },
   {
-    schoolName: "Cliffview Primary",
+    organizationName: "Cliffview Primary",
     status: "Draft",
     totalZar: 25160,
     ownerName: "Barry",
     quoteDate: "2026-06-10",
   },
   {
-    schoolName: "Hillcrest Academy",
+    organizationName: "Hillcrest Academy",
     status: "Accepted",
     totalZar: 11880,
     ownerName: "Barry",
     quoteDate: "2026-06-09",
   },
   {
-    schoolName: "Riverside College",
+    organizationName: "Riverside College",
     status: "Sent",
     totalZar: 24750,
     ownerName: "Andrew M.",
     quoteDate: "2026-06-12",
   },
   {
-    schoolName: "Westview College",
+    organizationName: "Westview College",
     status: "Declined",
     totalZar: 50320,
     ownerName: "Andrew M.",
@@ -463,7 +463,7 @@ function mapQuote(document: {
   _id: Id<"crm_quotes">;
   quoteNumber?: string;
   legacyQuoteNumber?: string;
-  schoolName: string;
+  organizationName: string;
   sourceAccountId?: Id<"crm_accounts">;
   sourceDealId?: Id<"crm_deals">;
   convertedInvoiceId?: Id<"crm_invoices">;
@@ -497,7 +497,7 @@ function mapQuote(document: {
     archivedAt: document.archivedAt ?? null,
     archivedByUserId: document.archivedByUserId ?? null,
     legacyQuoteNumber: document.legacyQuoteNumber ?? null,
-    school: document.schoolName,
+    organization: document.organizationName,
     sourceAccountId: document.sourceAccountId ?? null,
     sourceDealId: document.sourceDealId ?? null,
     hasInvoice: Boolean(document.convertedInvoiceId),
@@ -537,7 +537,7 @@ function quoteNumber(document: Pick<Doc<"crm_quotes">, "_id" | "quoteNumber">) {
 function mapInvoice(document: {
   _id: Id<"crm_invoices">;
   invoiceNumber: string;
-  schoolName: string;
+  organizationName: string;
   sourceAccountId?: Id<"crm_accounts">;
   sourceQuoteId?: Id<"crm_quotes">;
   deliveryNoteId?: Id<"crm_delivery_notes">;
@@ -574,7 +574,7 @@ function mapInvoice(document: {
       document.status === "Paid" || document.status === "Cancelled"
         ? 0
         : Math.max(0, roundCents(pricing.grandTotalZar - (document.amountPaidZar ?? 0))),
-    school: document.schoolName,
+    organization: document.organizationName,
     sourceAccountId: document.sourceAccountId ?? null,
     sourceQuoteId: document.sourceQuoteId ?? null,
     deliveryNoteId: document.deliveryNoteId ?? null,
@@ -602,7 +602,7 @@ function mapDeliveryNote(document: Doc<"crm_delivery_notes">) {
     invoiceId: document.invoiceId,
     invoiceNumber: document.invoiceNumber,
     sourceQuoteId: document.sourceQuoteId ?? null,
-    school: document.schoolName,
+    organization: document.organizationName,
     date: document.deliveryDate,
     lines: document.lineCount,
     owner: document.ownerName,
@@ -725,16 +725,16 @@ async function getQuoteSenderSettingsForUser(
   };
 }
 
-/** Bill To uses the same live Lead Street Address as Ship To, falling back to school/account details. */
+/** Bill To uses the same live Lead Street Address as Ship To, falling back to organization/account details. */
 function billToAddressLines(
   shipTo: { addressLines: string[] } | undefined,
-  school: { location?: string; region?: string } | null,
+  organization: { location?: string; region?: string } | null,
   account: { city?: string } | null,
 ) {
   if (shipTo?.addressLines.length) return shipTo.addressLines;
   return Array.from(
     new Set(
-      [school?.location, school?.region, account?.city]
+      [organization?.location, organization?.region, account?.city]
         .map((value) => value?.trim())
         .filter((value): value is string => Boolean(value)),
     ),
@@ -747,13 +747,13 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
     throw new ConvexError("Quote not found.");
   }
 
-  const [items, account, school, settings, senderUser, shipTo] = await Promise.all([
+  const [items, account, organization, settings, senderUser, shipTo] = await Promise.all([
     getQuoteItems(ctx, quoteId),
     quote.sourceAccountId ? ctx.db.get(quote.sourceAccountId) : Promise.resolve(null),
-    quote.schoolId ? ctx.db.get(quote.schoolId) : Promise.resolve(null),
+    quote.organizationId ? ctx.db.get(quote.organizationId) : Promise.resolve(null),
     getDocumentSettings(ctx),
     ctx.db.get(quote.createdByUserId),
-    getQuoteShipTo(ctx, quote.sourceDealId, quote.schoolName, quote.schoolId),
+    getQuoteShipTo(ctx, quote.sourceDealId, quote.organizationName, quote.organizationId),
   ]);
   const fromSettings = await getQuoteSenderSettingsForUser(
     ctx,
@@ -770,15 +770,15 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
     title: "Quote" as const,
     status: quote.status,
     date: quote.quoteDate,
-    schoolName: quote.schoolName,
+    organizationName: quote.organizationName,
     ownerName: quote.ownerName,
     website: settings.workspace.website,
     billTo: {
-      name: quote.schoolName,
+      name: quote.organizationName,
       contactName: account?.contactName ?? null,
       website: account?.website ?? null,
       city: account?.city ?? null,
-      addressLines: billToAddressLines(shipTo, school, account),
+      addressLines: billToAddressLines(shipTo, organization, account),
     },
     shipTo,
     from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
@@ -833,10 +833,10 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
     invoice.sourceQuoteId ? ctx.db.get(invoice.sourceQuoteId) : Promise.resolve(null),
   ]);
   const senderUser = await ctx.db.get(sourceQuote?.createdByUserId ?? invoice.createdByUserId);
-  const schoolId = invoice.schoolId ?? sourceQuote?.schoolId;
-  const [school, shipTo] = await Promise.all([
-    schoolId ? ctx.db.get(schoolId) : Promise.resolve(null),
-    getQuoteShipTo(ctx, sourceQuote?.sourceDealId, invoice.schoolName, schoolId),
+  const organizationId = invoice.organizationId ?? sourceQuote?.organizationId;
+  const [organization, shipTo] = await Promise.all([
+    organizationId ? ctx.db.get(organizationId) : Promise.resolve(null),
+    getQuoteShipTo(ctx, sourceQuote?.sourceDealId, invoice.organizationName, organizationId),
   ]);
   const fromSettings = await getQuoteSenderSettingsForUser(
     ctx,
@@ -857,15 +857,15 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
     title: invoice.status === "Paid" ? ("Invoice" as const) : ("Proforma Invoice" as const),
     status: invoice.status,
     date: invoice.invoiceDate,
-    schoolName: invoice.schoolName,
+    organizationName: invoice.organizationName,
     ownerName: invoice.ownerName,
     website: settings.workspace.website,
     billTo: {
-      name: invoice.schoolName,
+      name: invoice.organizationName,
       contactName: account?.contactName ?? null,
       website: account?.website ?? null,
       city: account?.city ?? null,
-      addressLines: billToAddressLines(shipTo, school, account),
+      addressLines: billToAddressLines(shipTo, organization, account),
     },
     shipTo,
     from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
@@ -920,11 +920,11 @@ async function buildDeliveryNoteDocumentPreview(
     throw new ConvexError("Delivery note not found.");
   }
 
-  const [items, invoice, account, school, settings, senderUser] = await Promise.all([
+  const [items, invoice, account, organization, settings, senderUser] = await Promise.all([
     getDeliveryNoteItems(ctx, deliveryNoteId),
     ctx.db.get(deliveryNote.invoiceId),
     deliveryNote.sourceAccountId ? ctx.db.get(deliveryNote.sourceAccountId) : Promise.resolve(null),
-    deliveryNote.schoolId ? ctx.db.get(deliveryNote.schoolId) : Promise.resolve(null),
+    deliveryNote.organizationId ? ctx.db.get(deliveryNote.organizationId) : Promise.resolve(null),
     getDocumentSettings(ctx),
     ctx.db.get(deliveryNote.createdByUserId),
   ]);
@@ -944,17 +944,17 @@ async function buildDeliveryNoteDocumentPreview(
     title: "Delivery Note" as const,
     status: "Generated",
     date: deliveryNote.deliveryDate,
-    schoolName: deliveryNote.schoolName,
+    organizationName: deliveryNote.organizationName,
     ownerName: deliveryNote.ownerName,
     website: DEFAULT_COMPANY_PROFILE.website,
     billTo: {
-      name: deliveryNote.schoolName,
+      name: deliveryNote.organizationName,
       contactName: account?.contactName ?? null,
       website: account?.website ?? null,
       city: account?.city ?? null,
       addressLines: Array.from(
         new Set(
-          [school?.location, school?.region, account?.city]
+          [organization?.location, organization?.region, account?.city]
             .map((value) => value?.trim())
             .filter((value): value is string => Boolean(value)),
         ),
@@ -1223,7 +1223,7 @@ export const ensureSeedData = mutation({
       const now = new Date().toISOString();
       await ctx.db.insert("crm_quotes", {
         quoteNumber: await allocateDocumentNumber(ctx, "quote"),
-        schoolName: quote.schoolName,
+        organizationName: quote.organizationName,
         status: quote.status as QuoteStatus,
         quoteDate: quote.quoteDate,
         ownerName: quote.ownerName,
@@ -1288,7 +1288,7 @@ export const listDealQuoteLinks = query({
                 quoteNumber: quote.quoteNumber,
                 invoiceNumber: invoiceByQuote.get(String(quote.id))?.invoiceNumber ?? null,
                 invoiceStatus: invoiceByQuote.get(String(quote.id))?.status ?? null,
-                school: quote.school,
+                organization: quote.organization,
                 status: quote.status,
                 date: quote.date,
                 total: quote.total,
@@ -1413,7 +1413,7 @@ export const listApprovedQuotesForEmail = query({
         const number = quoteNumber(quote);
         if (
           search &&
-          ![number, quote.schoolName, deal.account, deal.contactName, quote.ownerName].some((value) =>
+          ![number, quote.organizationName, deal.account, deal.contactName, quote.ownerName].some((value) =>
             value?.toLowerCase().includes(search),
           )
         ) {
@@ -1422,7 +1422,7 @@ export const listApprovedQuotesForEmail = query({
         rows.push({
           id: quote._id,
           number,
-          school: quote.schoolName,
+          organization: quote.organizationName,
           totalZar: calculateStoredQuotePricing(quote).grandTotalZar,
           ownerName: quote.ownerName,
           dealId: deal._id,
@@ -1538,7 +1538,7 @@ export const listQuoteNotifications = query({
         .map((quote) => ({
           quoteId: quote._id,
           kind: "conversion_requested" as const,
-          schoolName: quote.schoolName,
+          organizationName: quote.organizationName,
           ownerName: quote.ownerName,
           occurredAt: quote.conversionRequestedAt ?? quote.updatedAt,
           message: `${quote.ownerName} asked to convert a quote to an invoice.`,
@@ -1553,7 +1553,7 @@ export const listQuoteNotifications = query({
         .map((quote) => ({
           quoteId: quote._id,
           kind: "review_requested" as const,
-          schoolName: quote.schoolName,
+          organizationName: quote.organizationName,
           ownerName: quote.ownerName,
           occurredAt: quote.reviewSubmittedAt ?? quote.updatedAt,
           message: `${quote.ownerName} sent a quote for review.`,
@@ -1579,7 +1579,7 @@ export const listQuoteNotifications = query({
           quote.conversionStatus === "returned"
             ? ("conversion_returned" as const)
             : ("conversion_approved" as const),
-        schoolName: quote.schoolName,
+        organizationName: quote.organizationName,
         ownerName: quote.ownerName,
         occurredAt: quote.conversionReviewedAt ?? quote.updatedAt,
         message:
@@ -1603,7 +1603,7 @@ export const listQuoteNotifications = query({
           quote.reviewStatus === "approved"
             ? ("review_approved" as const)
             : ("changes_requested" as const),
-        schoolName: quote.schoolName,
+        organizationName: quote.organizationName,
         ownerName: quote.ownerName,
         occurredAt: quote.reviewedAt ?? quote.updatedAt,
         message:
@@ -1627,7 +1627,7 @@ export const searchEmailRecipients = query({
     const [leads, deals, contacts] = await Promise.all([
       canViewLeads(viewer.profileKey) ? ctx.db.query("crm_leads").collect() : [],
       canViewDeals(viewer.profileKey) ? ctx.db.query("crm_deals").collect() : [],
-      canAccessSchoolManagementModule(viewer.profileKey, "contacts", "view")
+      canAccessOrganizationManagementModule(viewer.profileKey, "contacts", "view")
         ? ctx.db.query("crm_contacts").collect()
         : [],
     ]);
@@ -1715,7 +1715,7 @@ export const getEmailRecipientNames = internalQuery({
   handler: async (ctx, args) => {
     const viewer = await requireQuoteEditorByUserId(ctx, args.actorUserId);
     const emails = args.emails.map((email) => email.trim().toLowerCase()).slice(0, 50);
-    const contacts = canAccessSchoolManagementModule(viewer.profileKey, "contacts", "view")
+    const contacts = canAccessOrganizationManagementModule(viewer.profileKey, "contacts", "view")
       ? (
           await Promise.all(
             emails.map((email) =>
@@ -1774,13 +1774,13 @@ export const getEmailOpportunity = query({
     // `approved` lets the send dialog explain the approval gate instead of failing on send.
     const deal = quote.sourceDealId ? await ctx.db.get(quote.sourceDealId) : null;
     // `recipientEmail` prefills the To field with the email of the quote's deal/lead.
-    const recipientEmail = await documentRecipientEmail(ctx, quote.sourceDealId, quote.schoolName, quote.schoolId);
+    const recipientEmail = await documentRecipientEmail(ctx, quote.sourceDealId, quote.organizationName, quote.organizationId);
     return { sourceDealId: deal ? deal._id : null, approved: isApprovedRevision(quote), recipientEmail };
   },
 });
 
 // The invoice Send dialog's To prefill: resolved through the invoice's source quote (its deal/lead),
-// otherwise the one unambiguous lead for the invoice's school.
+// otherwise the one unambiguous lead for the invoice's organization.
 export const getInvoiceEmailRecipient = query({
   args: { invoiceId: v.id("crm_invoices") },
   handler: async (ctx, args) => {
@@ -1793,8 +1793,8 @@ export const getInvoiceEmailRecipient = query({
     const recipientEmail = await documentRecipientEmail(
       ctx,
       quote?.sourceDealId,
-      quote?.schoolName ?? invoice.schoolName,
-      quote?.schoolId ?? invoice.schoolId,
+      quote?.organizationName ?? invoice.organizationName,
+      quote?.organizationId ?? invoice.organizationId,
     );
     return { recipientEmail };
   },
@@ -1803,15 +1803,15 @@ export const getInvoiceEmailRecipient = query({
 async function documentRecipientEmail(
   ctx: QueryCtx,
   sourceDealId: Id<"crm_deals"> | undefined,
-  schoolName: string,
-  schoolId: Id<"crm_schools"> | undefined,
+  organizationName: string,
+  organizationId: Id<"crm_organizations"> | undefined,
 ) {
   const deal = sourceDealId ? await ctx.db.get(sourceDealId) : null;
   const contact = deal?.sourceContactId ? await ctx.db.get(deal.sourceContactId) : null;
   const dealLead = deal?.sourceLeadId ? await ctx.db.get(deal.sourceLeadId) : null;
   const linked = quoteLinkedRecipientEmail({ deal, contact, lead: dealLead });
   if (linked) return linked;
-  const lead = await resolveQuoteLead(ctx, sourceDealId, schoolName, schoolId);
+  const lead = await resolveQuoteLead(ctx, sourceDealId, organizationName, organizationId);
   return quoteLinkedRecipientEmail({ lead });
 }
 
@@ -1840,7 +1840,7 @@ export const linkEmailOpportunity = internalMutation({
 });
 
 // Quotes row menu "Link opportunity": set, change, or clear only the quote's opportunity, or
-// create a new opportunity for the quote's school. Never touches pricing or approval state.
+// create a new opportunity for the quote's organization. Never touches pricing or approval state.
 export const linkQuoteOpportunity = mutation({
   args: {
     quoteId: v.id("crm_quotes"),
@@ -1862,9 +1862,9 @@ export const linkQuoteOpportunity = mutation({
       );
       const probability = isApprovedRevision(quote) ? 50 : 40;
       dealId = await ctx.db.insert("crm_deals", {
-        name: `${quote.schoolName} - ${quoteNumber(quote)}`,
-        account: quote.schoolName,
-        schoolId: quote.schoolId,
+        name: `${quote.organizationName} - ${quoteNumber(quote)}`,
+        account: quote.organizationName,
+        organizationId: quote.organizationId,
         contactName: "",
         contactEmail: "",
         stage: stageForProbability(probability),
@@ -1920,7 +1920,7 @@ export const reconcileQuoteOpportunities = internalMutation({
       if (
         !quote ||
         !deal ||
-        normalize(quote.schoolName) !== normalize(deal.account) ||
+        normalize(quote.organizationName) !== normalize(deal.account) ||
         !sentAt.has(String(quote._id))
       )
         throw new ConvexError("The historical quote and opportunity do not match.");
@@ -1977,7 +1977,7 @@ export const clearDanglingDealLinks = internalMutation({
     const quotes = dangling.map((quote) => ({
       quoteId: quote._id,
       quoteNumber: quoteNumber(quote),
-      schoolName: quote.schoolName,
+      organizationName: quote.organizationName,
       missingDealId: quote.sourceDealId,
     }));
     if (!args.apply || dangling.length === 0) return { applied: false, quotes };
@@ -2204,38 +2204,38 @@ function daysAfter(date: string, days: number) {
   return value.toISOString().slice(0, 10);
 }
 
-async function resolveImportedSchool(
+async function resolveImportedOrganization(
   ctx: MutationCtx,
   viewer: Doc<"users">,
-  schoolName: string,
+  organizationName: string,
   contactName: string,
   now: string,
 ) {
-  const schools = await ctx.db.query("crm_schools").collect();
-  const exact = schools.find(
-    (school) => normalizeLegacyImportKey(school.name) === normalizeLegacyImportKey(schoolName),
+  const organizations = await ctx.db.query("crm_organizations").collect();
+  const exact = organizations.find(
+    (organization) => normalizeLegacyImportKey(organization.name) === normalizeLegacyImportKey(organizationName),
   );
-  if (exact) return { school: exact, created: false };
+  if (exact) return { organization: exact, created: false };
 
   const contactKey = normalizeLegacyImportKey(contactName);
   if (contactKey) {
-    const contactMatches = schools.filter(
-      (school) => normalizeLegacyImportKey(school.contactName ?? "") === contactKey,
+    const contactMatches = organizations.filter(
+      (organization) => normalizeLegacyImportKey(organization.contactName ?? "") === contactKey,
     );
-    if (contactMatches.length === 1) return { school: contactMatches[0], created: false };
+    if (contactMatches.length === 1) return { organization: contactMatches[0], created: false };
   }
 
-  const ranked = schools
-    .map((school) => ({ school, score: legacySchoolNameScore(schoolName, school.name) }))
+  const ranked = organizations
+    .map((organization) => ({ organization, score: legacyOrganizationNameScore(organizationName, organization.name) }))
     .filter((entry) => entry.score >= 0.8)
     .sort((left, right) => right.score - left.score);
   const topMatch = ranked[0];
   if (topMatch && (ranked.length === 1 || topMatch.score - (ranked[1]?.score ?? 0) >= 0.15)) {
-    return { school: topMatch.school, created: false };
+    return { organization: topMatch.organization, created: false };
   }
 
-  const schoolId = await ctx.db.insert("crm_schools", {
-    name: schoolName,
+  const organizationId = await ctx.db.insert("crm_organizations", {
+    name: organizationName,
     type: "Primary",
     status: "Prospect",
     location: "Unspecified",
@@ -2265,9 +2265,9 @@ async function resolveImportedSchool(
     createdByUserId: viewer._id,
     updatedByUserId: viewer._id,
   });
-  const school = await ctx.db.get(schoolId);
-  if (!school) throw new ConvexError("The automatically created school could not be loaded.");
-  return { school, created: true };
+  const organization = await ctx.db.get(organizationId);
+  if (!organization) throw new ConvexError("The automatically created organization could not be loaded.");
+  return { organization, created: true };
 }
 
 async function resolveImportedProduct(
@@ -2325,7 +2325,7 @@ export const importApprovedPdfQuote = mutation({
   args: {
     legacyQuoteNumber: v.string(),
     quoteDate: v.string(),
-    schoolName: v.string(),
+    organizationName: v.string(),
     contactName: v.optional(v.string()),
     taxRatePercent: v.number(),
     subtotalZar: v.number(),
@@ -2342,11 +2342,11 @@ export const importApprovedPdfQuote = mutation({
       throw new ConvexError("Legacy quote number must be 80 characters or fewer.");
     }
     const quoteDate = importedDate(args.quoteDate);
-    const schoolName = normalizeRequiredText(args.schoolName, "School name");
+    const organizationName = normalizeRequiredText(args.organizationName, "Organization name");
     const contactName = args.contactName?.trim() ?? "";
     const now = new Date().toISOString();
-    const resolvedSchool = await resolveImportedSchool(ctx, viewer, schoolName, contactName, now);
-    const school = resolvedSchool.school;
+    const resolvedOrganization = await resolveImportedOrganization(ctx, viewer, organizationName, contactName, now);
+    const organization = resolvedOrganization.organization;
     if (args.items.length === 0) throw new ConvexError("The imported quote has no line items.");
     if (args.items.length > 100) {
       throw new ConvexError("An imported quote can contain at most 100 line items.");
@@ -2431,9 +2431,9 @@ export const importApprovedPdfQuote = mutation({
       item.lineTotalZar > largest.lineTotalZar ? item : largest,
     );
     const opportunityId = await ctx.db.insert("crm_deals", {
-      name: `${school.name} - ${quoteNumberValue}`,
-      account: school.name,
-      schoolId: school._id,
+      name: `${organization.name} - ${quoteNumberValue}`,
+      account: organization.name,
+      organizationId: organization._id,
       contactName,
       contactEmail: "",
       stage: stageForProbability(50),
@@ -2456,8 +2456,8 @@ export const importApprovedPdfQuote = mutation({
       quoteNumber: quoteNumberValue,
       legacyQuoteNumber,
       importSource: "legacy_pdf",
-      schoolName: school.name,
-      schoolId: school._id,
+      organizationName: organization.name,
+      organizationId: organization._id,
       sourceDealId: opportunityId,
       status: "Draft",
       reviewStatus: "approved",
@@ -2503,7 +2503,7 @@ export const importApprovedPdfQuote = mutation({
         quoteNumber: quoteNumberValue,
         opportunityId,
         probability: 50,
-        automaticallyCreatedSchool: resolvedSchool.created,
+        automaticallyCreatedOrganization: resolvedOrganization.created,
         automaticallyCreatedProducts: createdProductNames,
       },
       metadata: { source: "legacy-pdf" },
@@ -2524,8 +2524,8 @@ export const importApprovedPdfQuote = mutation({
       id: quoteId,
       quoteNumber: quoteNumberValue,
       opportunityId,
-      schoolName: school.name,
-      createdSchool: resolvedSchool.created,
+      organizationName: organization.name,
+      createdOrganization: resolvedOrganization.created,
       createdProducts: createdProductNames,
     };
   },
@@ -2546,7 +2546,7 @@ function quoteLineUnitPrice(
 
 export const createQuote = mutation({
   args: {
-    schoolName: v.string(),
+    organizationName: v.string(),
     sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceDealId: v.optional(v.union(v.id("crm_deals"), v.null())),
     status: v.optional(v.string()),
@@ -2565,7 +2565,7 @@ export const createQuote = mutation({
   },
   handler: async (ctx, args) => {
     const viewer = await requireQuoteEditor(ctx);
-    const schoolName = normalizeRequiredText(args.schoolName, "School");
+    const organizationName = normalizeRequiredText(args.organizationName, "Organization");
     await validateSourceDeal(ctx, args.sourceDealId);
     if (args.items.length === 0) {
       throw new ConvexError("Add at least one line item.");
@@ -2608,7 +2608,7 @@ export const createQuote = mutation({
     const owner = await resolveAllocation(ctx, viewer, args.allocation);
     const quoteId = await ctx.db.insert("crm_quotes", {
       quoteNumber: await allocateDocumentNumber(ctx, "quote"),
-      schoolName,
+      organizationName,
       sourceAccountId: args.sourceAccountId,
       sourceDealId: args.sourceDealId ?? undefined,
       convertedInvoiceId: undefined,
@@ -2657,7 +2657,7 @@ export const createQuote = mutation({
 export const updateQuote = mutation({
   args: {
     quoteId: v.id("crm_quotes"),
-    schoolName: v.string(),
+    organizationName: v.string(),
     sourceAccountId: v.optional(v.id("crm_accounts")),
     sourceDealId: v.optional(v.union(v.id("crm_deals"), v.null())),
     status: v.optional(v.string()),
@@ -2786,7 +2786,7 @@ export const updateQuote = mutation({
     const submittedForReview =
       previousReviewStatus === "approved" && reviewStatus === "pending_review";
     await ctx.db.patch(args.quoteId, {
-      schoolName: normalizeRequiredText(args.schoolName, "School"),
+      organizationName: normalizeRequiredText(args.organizationName, "Organization"),
       sourceAccountId: args.sourceAccountId,
       sourceDealId:
         args.sourceDealId === null ? undefined : (args.sourceDealId ?? existing.sourceDealId),
@@ -3238,8 +3238,8 @@ async function createDeliveryNoteForInvoice(
     invoiceId: invoice._id,
     sourceQuoteId: invoice.sourceQuoteId,
     invoiceNumber: invoice.invoiceNumber,
-    schoolName: invoice.schoolName,
-    schoolId: invoice.schoolId,
+    organizationName: invoice.organizationName,
+    organizationId: invoice.organizationId,
     sourceAccountId: invoice.sourceAccountId,
     deliveryDate: now.slice(0, 10),
     ownerName: invoice.ownerName || viewer.fullName,
@@ -3322,8 +3322,8 @@ async function createApprovedInvoiceFromQuote(
   const invoiceNumber = await allocateDocumentNumber(ctx, "invoice");
   const invoiceId = await ctx.db.insert("crm_invoices", {
     invoiceNumber,
-    schoolName: quote.schoolName,
-    schoolId: quote.schoolId,
+    organizationName: quote.organizationName,
+    organizationId: quote.organizationId,
     sourceAccountId: quote.sourceAccountId,
     sourceQuoteId: quote._id,
     taxRatePercent: quote.taxRatePercent ?? 15,
@@ -4321,7 +4321,7 @@ const statementArgs = {
   toDate: v.string(),
 };
 
-/** Every invoice of the chosen invoice's customer: the same school, or the same name when unlinked. */
+/** Every invoice of the chosen invoice's customer: the same organization, or the same name when unlinked. */
 async function loadCustomerStatement(
   ctx: QueryCtx,
   args: { invoiceId: Id<"crm_invoices">; fromDate: string; toDate: string },
@@ -4335,28 +4335,28 @@ async function loadCustomerStatement(
   const invoice = await ctx.db.get(args.invoiceId);
   if (!invoice) throw new ConvexError("Invoice not found.");
   const sourceQuote = invoice.sourceQuoteId ? await ctx.db.get(invoice.sourceQuoteId) : null;
-  const schoolId = invoice.schoolId ?? sourceQuote?.schoolId;
-  const nameKey = normalizeCustomerName(invoice.schoolName);
+  const organizationId = invoice.organizationId ?? sourceQuote?.organizationId;
+  const nameKey = normalizeCustomerName(invoice.organizationName);
 
-  const [byName, bySchool] = await Promise.all([
+  const [byName, byOrganization] = await Promise.all([
     ctx.db
       .query("crm_invoices")
-      .withIndex("by_schoolName", (index) => index.eq("schoolName", invoice.schoolName))
+      .withIndex("by_organizationName", (index) => index.eq("organizationName", invoice.organizationName))
       .collect(),
-    schoolId
+    organizationId
       ? ctx.db
           .query("crm_invoices")
-          .withIndex("by_schoolId", (index) => index.eq("schoolId", schoolId))
+          .withIndex("by_organizationId", (index) => index.eq("organizationId", organizationId))
           .collect()
       : Promise.resolve([] as Doc<"crm_invoices">[]),
   ]);
   const invoices = new Map<string, Doc<"crm_invoices">>();
-  for (const candidate of [...byName, ...bySchool]) {
-    // A same-named invoice linked to a different school belongs to another customer.
+  for (const candidate of [...byName, ...byOrganization]) {
+    // A same-named invoice linked to a different organization belongs to another customer.
     const sameCustomer =
-      candidate.schoolId && schoolId
-        ? candidate.schoolId === schoolId
-        : normalizeCustomerName(candidate.schoolName) === nameKey;
+      candidate.organizationId && organizationId
+        ? candidate.organizationId === organizationId
+        : normalizeCustomerName(candidate.organizationName) === nameKey;
     if (sameCustomer) invoices.set(String(candidate._id), candidate);
   }
 
@@ -4381,7 +4381,7 @@ async function loadCustomerStatement(
     toDate: args.toDate,
   });
 
-  // TO block: the newest invoice's Bill To (contact, school, address).
+  // TO block: the newest invoice's Bill To (contact, organization, address).
   const newest =
     [...invoices.values()].sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate))[0] ?? invoice;
   const billTo = (await buildInvoiceDocumentPreview(ctx, newest._id)).billTo;
@@ -4390,12 +4390,12 @@ async function loadCustomerStatement(
     statementNumber: null,
     statementDate: args.toDate,
     customer: {
-      name: invoice.schoolName,
+      name: invoice.organizationName,
       contactName: billTo.contactName,
       addressLines: billTo.addressLines,
     },
   };
-  return { document, schoolName: invoice.schoolName, schoolId };
+  return { document, organizationName: invoice.organizationName, organizationId };
 }
 
 async function issueStatement(
@@ -4403,13 +4403,13 @@ async function issueStatement(
   viewer: Doc<"users">,
   args: { invoiceId: Id<"crm_invoices">; fromDate: string; toDate: string },
 ) {
-  const { document, schoolName, schoolId } = await loadCustomerStatement(ctx, args);
+  const { document, organizationName, organizationId } = await loadCustomerStatement(ctx, args);
   const statementNumber = await allocateDocumentNumber(ctx, "statement");
   const issuedAt = new Date().toISOString();
   const statementId = await ctx.db.insert("crm_customer_statements", {
     statementNumber,
-    schoolName,
-    ...(schoolId ? { schoolId } : {}),
+    organizationName,
+    ...(organizationId ? { organizationId } : {}),
     invoiceId: args.invoiceId,
     fromDate: args.fromDate,
     toDate: args.toDate,
@@ -4424,7 +4424,7 @@ async function issueStatement(
     eventType: "invoice.statement_issued",
     aggregateType: "invoice",
     aggregateId: String(args.invoiceId),
-    detail: `Issued statement ${statementNumber} for ${schoolName} (${args.fromDate} to ${args.toDate}).`,
+    detail: `Issued statement ${statementNumber} for ${organizationName} (${args.fromDate} to ${args.toDate}).`,
     data: {
       statementNumber,
       fromDate: args.fromDate,

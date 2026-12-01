@@ -26,12 +26,12 @@ export const WHATSAPP_MODULE_OPTIONS: Array<{
   value: WhatsAppRecipientModule;
   label: string;
   noun: string;
-  permission: { mod: "leads" | "deals" | "contacts" | "schools"; action: "edit" | "assign" };
+  permission: { mod: "leads" | "deals" | "contacts" | "organizations"; action: "edit" | "assign" };
 }> = [
   { value: "leads", label: "Leads", noun: "lead", permission: { mod: "leads", action: "assign" } },
   { value: "deals", label: "Deals", noun: "deal", permission: { mod: "deals", action: "edit" } },
   { value: "contacts", label: "Contacts", noun: "contact", permission: { mod: "contacts", action: "edit" } },
-  { value: "schools", label: "Schools", noun: "school", permission: { mod: "schools", action: "edit" } },
+  { value: "organizations", label: "Organizations", noun: "organization", permission: { mod: "organizations", action: "edit" } },
 ];
 
 export type WhatsAppRecipientRow = {
@@ -47,7 +47,7 @@ export type WhatsAppRecipientRow = {
 const newRequestKey = () => crypto.randomUUID();
 
 /**
- * Default mapping for a template: a named placeholder takes its matching field ({{company}} -> school);
+ * Default mapping for a template: a named placeholder takes its matching field ({{company}} -> organization);
  * otherwise {{1}} first name, {{2}} your name, URL buttons the booking link, the rest custom text.
  */
 export function defaultMapping(template: WhatsAppTemplateOption | null): WhatsAppParamMapping[] {

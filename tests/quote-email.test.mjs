@@ -86,28 +86,28 @@ test("recipient search uses the entry being typed and selections append to the l
 });
 
 test("quote email recipients get names from contacts, then leads, then deals", () => {
-  const lead = { _id: "l1", name: "Rosebank lead", company: "Rosebank High", email: "Thandi@School.co.za",
+  const lead = { _id: "l1", name: "Rosebank lead", company: "Rosebank High", email: "Thandi@Organization.co.za",
     firstName: "Thandi", lastName: "Mokoena", updatedAt: "" };
   const deal = { _id: "d1", name: "Deal", account: "Rosebank High", contactName: "Sipho Dube",
-    contactEmail: "sipho@school.co.za", updatedAt: "" };
-  const contact = { email: "sipho@school.co.za", fullName: "Sipho N. Dube" };
+    contactEmail: "sipho@organization.co.za", updatedAt: "" };
+  const contact = { email: "sipho@organization.co.za", fullName: "Sipho N. Dube" };
   assert.deepEqual(
-    recipientNamesByEmail(["thandi@school.co.za", "sipho@school.co.za", "unknown@school.co.za"], [lead], [deal], [contact]),
+    recipientNamesByEmail(["thandi@organization.co.za", "sipho@organization.co.za", "unknown@organization.co.za"], [lead], [deal], [contact]),
     [
-      { email: "thandi@school.co.za", name: "Thandi Mokoena" },
-      { email: "sipho@school.co.za", name: "Sipho N. Dube" },
-      { email: "unknown@school.co.za", name: "" },
+      { email: "thandi@organization.co.za", name: "Thandi Mokoena" },
+      { email: "sipho@organization.co.za", name: "Sipho N. Dube" },
+      { email: "unknown@organization.co.za", name: "" },
     ],
   );
 });
 
 test("Send quote prefills the deal email, then its contact, then its lead", () => {
-  const lead = { email: "Lead@School.co.za" };
-  const contact = { email: "contact@school.co.za" };
-  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: " Deal@School.co.za " }, contact, lead }), "deal@school.co.za");
-  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: "" }, contact, lead }), "contact@school.co.za");
-  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: "not-an-email" }, contact: null, lead }), "lead@school.co.za");
-  assert.equal(quoteLinkedRecipientEmail({ lead }), "lead@school.co.za");
+  const lead = { email: "Lead@Organization.co.za" };
+  const contact = { email: "contact@organization.co.za" };
+  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: " Deal@Organization.co.za " }, contact, lead }), "deal@organization.co.za");
+  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: "" }, contact, lead }), "contact@organization.co.za");
+  assert.equal(quoteLinkedRecipientEmail({ deal: { contactEmail: "not-an-email" }, contact: null, lead }), "lead@organization.co.za");
+  assert.equal(quoteLinkedRecipientEmail({ lead }), "lead@organization.co.za");
   assert.equal(quoteLinkedRecipientEmail({ deal: null, contact: { email: "" }, lead: { email: "nope" } }), null);
   assert.equal(quoteLinkedRecipientEmail({}), null);
 });

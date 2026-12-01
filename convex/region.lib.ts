@@ -1,8 +1,8 @@
-// Region for list filters: the record's own value, else its linked school's region.
+// Region for list filters: the record's own value, else its linked organization's region.
 // Import-free so Node tests and the browser can load it.
 
-export function resolveRegion(own: string | null | undefined, schoolRegion?: string | null) {
-  return own?.trim() || schoolRegion?.trim() || "";
+export function resolveRegion(own: string | null | undefined, organizationRegion?: string | null) {
+  return own?.trim() || organizationRegion?.trim() || "";
 }
 
 /** Region filter match, ignoring case and surrounding spaces ("Gauteng" = "gauteng "). */

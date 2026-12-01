@@ -16,7 +16,7 @@ export type QuoteWorkspaceSearch = {
   invoice?: string;
   deliveryNote?: string;
   opportunity?: string;
-  school?: string;
+  organization?: string;
 };
 
 export function parseQuoteWorkspaceSearch(search: Record<string, unknown>): QuoteWorkspaceSearch {
@@ -28,7 +28,7 @@ export function parseQuoteWorkspaceSearch(search: Record<string, unknown>): Quot
     ...(typeof search.invoice === "string" ? { invoice: search.invoice } : {}),
     ...(typeof search.deliveryNote === "string" ? { deliveryNote: search.deliveryNote } : {}),
     ...(typeof search.opportunity === "string" ? { opportunity: search.opportunity } : {}),
-    ...(typeof search.school === "string" ? { school: search.school } : {}),
+    ...(typeof search.organization === "string" ? { organization: search.organization } : {}),
   };
 }
 

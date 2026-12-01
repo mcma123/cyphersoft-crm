@@ -62,7 +62,7 @@ export function WhatsAppPage() {
             <h1 className="text-2xl font-semibold tracking-tight">WhatsApp</h1>
             <p className="text-sm text-muted-foreground">
               {canEdit
-                ? "Send WhatsApp follow-ups to leads, deals, contacts and schools with approved templates, and track delivery, reads and replies."
+                ? "Send WhatsApp follow-ups to leads, deals, contacts and organizations with approved templates, and track delivery, reads and replies."
                 : "Review the WhatsApp messages you sent and the WhatsApp settings."}
             </p>
           </div>

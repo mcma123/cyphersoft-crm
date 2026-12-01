@@ -48,7 +48,7 @@ export function contactLeadName(contact: Pick<ContactForLead, "fullName" | "firs
 
 export function contactToLeadInput(
   contact: ContactForLead,
-  links: { schoolName?: string | null; accountName?: string | null; schoolRegion?: string | null } = {},
+  links: { organizationName?: string | null; accountName?: string | null; organizationRegion?: string | null } = {},
 ): { ok: true; input: ContactLeadInput } | { ok: false; reason: ContactLeadSkipReason } {
   if (contact.archivedAt) return { ok: false, reason: "archived" };
   const email = clean(contact.email);
@@ -62,12 +62,12 @@ export function contactToLeadInput(
       // Leads require a last name; a single-word contact repeats it rather than failing.
       lastName: lastName || firstName,
       contactName,
-      company: clean(links.schoolName) || clean(links.accountName) || contactName,
+      company: clean(links.organizationName) || clean(links.accountName) || contactName,
       email,
       phone: clean(contact.phone),
       mobile: clean(contact.mobile),
       title: clean(contact.title) || clean(contact.position),
-      state: clean(contact.mailingStateProvince) || clean(links.schoolRegion),
+      state: clean(contact.mailingStateProvince) || clean(links.organizationRegion),
       leadSource: CONTACT_LEAD_SOURCE,
       leadStatus: "New",
       rating: "Unrated",

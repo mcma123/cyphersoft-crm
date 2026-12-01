@@ -29,7 +29,7 @@ This slice owns deal pipeline behavior and UI.
 - Deal email sends require the authenticated user's configured `@<company email domain>` sender identity and use it for both From and Reply-To.
 - Deal rows, Kanban cards, and the detail drawer expose linked quote viewing. All quotes linked to the deal are viewable by deal viewers. One editable quote opens directly at `/deals?section=quotes&quote=<id>`, a read-only quote (created by another user) opens the shared `QuotePreviewDialog`, multiple quotes open a chooser, and no linked quotes render a disabled action.
 - A quote opened while a deal drawer is open carries `returnDeal` in the Deals search; closing the quote preview (`QuotesWorkspace` `onPreviewClose`) navigates back to `?deal=<id>`, reopening that drawer with the pipeline search intact. Quotes opened without an open drawer, or from the Quotes tab, close back to the quotes list.
-- The Quotes tab and embedded workspace require both Deals and Quotes access. `quoteSection` records the shared workspace section in the URL, while quote/opportunity/school inputs are translated by the Deals navigation adapter. Switching subpages keeps Pipeline hooks mounted to preserve active saved views, filters, search, and display state, but closes Pipeline dialogs.
+- The Quotes tab and embedded workspace require both Deals and Quotes access. `quoteSection` records the shared workspace section in the URL, while quote/opportunity/organization inputs are translated by the Deals navigation adapter. Switching subpages keeps Pipeline hooks mounted to preserve active saved views, filters, search, and display state, but closes Pipeline dialogs.
 - Authorized Deal-id route deep links load only pipeline-visible Deals independently of the active saved view and open the existing detail drawer.
 
 ## Work Guidance
@@ -83,7 +83,7 @@ This slice owns deal pipeline behavior and UI.
 ## Child DOX Index
 
 - No deeper child DOX docs yet.
-- Region filter: `region` comes from `mapDeal` (the linked lead's Region, else the school's); also shown as a table column.
+- Region filter: `region` comes from `mapDeal` (the linked lead's Region, else the organization's); also shown as a table column.
 - 80% (`Approved` stage) is labelled **Proforma invoice** and can't be chosen by hand: the stage pickers disable it (`isManualStageChoice`), Kanban won't drop into it (`canDropDealOnStage`), and the "Mark customer approved (80%)" bulk action was removed. It is set only when a quote is approved as an invoice. View buttons name the linked document (quote / proforma invoice / invoice).
 - Closed won (100%) is likewise never chosen by hand: stage/status pickers disable it (`isManualStatusChoice`), Kanban won't drop into it, and bulk status no longer offers it. It is set when a Sales Manager marks the invoice paid.
 - Deep link `/deals?status=<status>` (Home dashboard Won Deals / Lost Deals cards) switches to All Deals, Active scope, with only that Status filter, then removes the param (`parseDealsWorkspaceSearch` keeps it).

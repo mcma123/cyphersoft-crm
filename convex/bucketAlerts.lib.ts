@@ -7,7 +7,7 @@
 export type BucketAlertLead = {
   id: string;
   name: string;
-  school: string;
+  organization: string;
   campaign: string;
   returningOwner?: string;
 };
@@ -34,8 +34,8 @@ function escapeHtml(value: string) {
 
 function leadLabel(lead: BucketAlertLead) {
   const name = lead.name.trim();
-  const school = lead.school.trim();
-  return [name, school].filter(Boolean).join(" · ") || "Unnamed lead";
+  const organization = lead.organization.trim();
+  return [name, organization].filter(Boolean).join(" · ") || "Unnamed lead";
 }
 
 /** `sourceLabel` is the lead form, e.g. "Meta lead form" or "Google Ads lead form". */
@@ -128,7 +128,7 @@ export type DigestLead = BucketAlertLead & { sourceLabel: string };
 
 /**
  * The 08:00 daily summary: one section per lead form in the usual wording ("N new leads have come in
- * from a Meta lead form and are waiting in the bucket.") with linked "Name · School (Campaign)"
+ * from a Meta lead form and are waiting in the bucket.") with linked "Name · Organization (Campaign)"
  * lines, then returning leads with their owner, the bucket total, and how to claim. Null when nothing
  * is queued, so no email goes out.
  */

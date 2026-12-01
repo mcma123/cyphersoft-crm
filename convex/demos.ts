@@ -13,10 +13,10 @@ import { validateDemoBulkUpdate, type NormalizedDemoBulkUpdate } from "./demoBul
 import { demoLeadContact, normalizeDemoNotes, validateDemoDirectStatus } from "./demoDetails.lib";
 import {
   canLinkUnmatchedRecord,
-  dealBelongsToSchool,
+  dealBelongsToOrganization,
   isBookableDeal,
   isBookableLead,
-  leadBelongsToSchool,
+  leadBelongsToOrganization,
   requireSingleDemoSource,
   searchDemoOpportunityOptions,
 } from "./demoBooking.lib";
@@ -39,8 +39,8 @@ import {
   requireDemoDeleter,
   requireDemoEditor,
   requireDemoViewer,
-  requireSchoolManagementAccess,
-} from "./schoolManagementAccess";
+  requireOrganizationManagementAccess,
+} from "./organizationManagementAccess";
 import { listUserModuleViews } from "./savedViews";
 import {
   activeOpportunityLeadStatuses,
@@ -136,16 +136,16 @@ function demoMeetingSummary(
 
 function mapDemo(
   document: Doc<"crm_demos">,
-  schoolMap: Map<string, Doc<"crm_schools">>,
+  organizationMap: Map<string, Doc<"crm_organizations">>,
   contactMap: Map<string, Doc<"crm_contacts">>,
   meeting: ReturnType<typeof demoMeetingSummary> = null,
 ) {
   return {
     id: document._id,
-    schoolId: document.schoolId,
-    schoolName: schoolMap.get(document.schoolId)?.name ?? "Unknown school",
-    // Demos have no region of their own; the school's is used for the Region filter.
-    region: schoolMap.get(document.schoolId)?.region?.trim() ?? "",
+    organizationId: document.organizationId,
+    organizationName: organizationMap.get(document.organizationId)?.name ?? "Unknown organization",
+    // Demos have no region of their own; the organization's is used for the Region filter.
+    region: organizationMap.get(document.organizationId)?.region?.trim() ?? "",
     contactId: document.contactId ?? null,
     contactName: document.contactId ? contactMap.get(document.contactId)?.fullName ?? null : null,
     sourceLeadId: document.sourceLeadId ?? null,
@@ -185,16 +185,16 @@ function isDemoOwner(document: Doc<"crm_demos">, userId: Id<"users">, fullName: 
 
 async function validateDemoLinks(
   ctx: MutationCtx,
-  schoolId: Id<"crm_schools">,
+  organizationId: Id<"crm_organizations">,
   contactId: Id<"crm_contacts"> | undefined,
 ) {
-  const school = await ctx.db.get(schoolId);
-  if (!school) {
-    throw new ConvexError("School not found.");
+  const organization = await ctx.db.get(organizationId);
+  if (!organization) {
+    throw new ConvexError("Organization not found.");
   }
 
   if (!contactId) {
-    return school;
+    return organization;
   }
 
   const contact = await ctx.db.get(contactId);
@@ -202,11 +202,11 @@ async function validateDemoLinks(
     throw new ConvexError("Contact not found.");
   }
 
-  if (contact.schoolId && contact.schoolId !== schoolId) {
-    throw new ConvexError("Contact is not linked to the selected school.");
+  if (contact.organizationId && contact.organizationId !== organizationId) {
+    throw new ConvexError("Contact is not linked to the selected organization.");
   }
 
-  return school;
+  return organization;
 }
 
 async function createFollowUpTaskForDemo(
@@ -214,7 +214,7 @@ async function createFollowUpTaskForDemo(
   input: {
     actorUserId: Id<"users">;
     demoId: Id<"crm_demos">;
-    schoolName: string;
+    organizationName: string;
     salespersonName: string;
     salespersonUserId?: Id<"users">;
     contactName?: string | null;
@@ -222,7 +222,7 @@ async function createFollowUpTaskForDemo(
     followUpDate?: string;
   },
 ) {
-  const title = `Follow up after demo: ${input.schoolName}`;
+  const title = `Follow up after demo: ${input.organizationName}`;
   const now = new Date().toISOString();
   await ctx.db.insert("crm_tasks", {
     title,
@@ -238,7 +238,7 @@ async function createFollowUpTaskForDemo(
     ownerName: input.salespersonName,
     linkedEntityType: "demo",
     linkedEntityId: input.demoId,
-    linkedEntityLabel: input.schoolName,
+    linkedEntityLabel: input.organizationName,
     isRecurring: false,
     recurrenceRule: "",
     completedAt: "",
@@ -275,17 +275,17 @@ async function appendDemoAudit(
 
 type DemoCriteria = {
   search?: string;
-  schoolId?: string;
+  organizationId?: string;
   status?: string;
   outcome?: string;
   type?: string;
   salespersonName?: string;
-  // School region; any of `regions` matches (`region` is the older single-value argument).
+  // Organization region; any of `regions` matches (`region` is the older single-value argument).
   region?: string;
   regions?: readonly string[];
 };
 
-const DEMO_VIEW_FILTER_COLUMNS = new Set(["schoolId", "status", "outcome", "type", "salespersonName", "region"]);
+const DEMO_VIEW_FILTER_COLUMNS = new Set(["organizationId", "status", "outcome", "type", "salespersonName", "region"]);
 
 // Shared by listDemos and saved-view counts so a view total always equals its list.
 function filterMappedDemos(items: Array<ReturnType<typeof mapDemo>>, criteria: DemoCriteria) {
@@ -294,10 +294,10 @@ function filterMappedDemos(items: Array<ReturnType<typeof mapDemo>>, criteria: D
   const outcome = criteria.outcome?.trim() ?? "";
   const type = criteria.type?.trim() ?? "";
   const salespersonName = criteria.salespersonName?.trim() ?? "";
-  const schoolId = criteria.schoolId?.trim() ?? "";
+  const organizationId = criteria.organizationId?.trim() ?? "";
   const regions = pickedRegions(criteria.region, criteria.regions);
   return items
-    .filter((demo) => (schoolId ? demo.schoolId === schoolId : true))
+    .filter((demo) => (organizationId ? demo.organizationId === organizationId : true))
     .filter((demo) => (status ? demo.status === status : true))
     .filter((demo) => (outcome ? demo.outcome === outcome : true))
     .filter((demo) => (type ? demo.type === type : true))
@@ -309,7 +309,7 @@ function filterMappedDemos(items: Array<ReturnType<typeof mapDemo>>, criteria: D
       }
 
       const haystack = [
-        demo.schoolName,
+        demo.organizationName,
         demo.contactName,
         demo.productLabel,
         demo.salespersonName,
@@ -343,7 +343,7 @@ function demoCriteriaFromSavedView(view: Pick<Doc<"crm_saved_views">, "filters" 
 export const listDemos = query({
   args: {
     search: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     status: v.optional(v.string()),
     outcome: v.optional(v.string()),
     type: v.optional(v.string()),
@@ -353,13 +353,13 @@ export const listDemos = query({
   },
   handler: async (ctx, args) => {
     const viewer = await requireDemoViewer(ctx);
-    const [demos, schools, contacts] = await Promise.all([
+    const [demos, organizations, contacts] = await Promise.all([
       ctx.db.query("crm_demos").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_contacts").collect(),
     ]);
 
-    const schoolMap = new Map(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
     const contactMap = new Map(contacts.map((contact) => [contact._id, contact]));
     const meetingEvents = new Map(
       await Promise.all(
@@ -372,14 +372,14 @@ export const listDemos = query({
       demos.map((demo) =>
         mapDemo(
           demo,
-          schoolMap,
+          organizationMap,
           contactMap,
           demoMeetingSummary(meetingEvents.get(demo._id), viewer, demo.salespersonUserId),
         ),
       ),
       {
         search: args.search,
-        schoolId: args.schoolId,
+        organizationId: args.organizationId,
         status: args.status,
         outcome: args.outcome,
         type: args.type,
@@ -407,18 +407,18 @@ export const listDemos = query({
         conversion: completed.length > 0 ? Math.round((closedSales / completed.length) * 100) : 0,
       },
       filters: {
-        schools: schools
-          .map((school) => ({ id: school._id, name: school.name }))
+        organizations: organizations
+          .map((organization) => ({ id: organization._id, name: organization.name }))
           .sort((left, right) => left.name.localeCompare(right.name)),
-        // Schedule demo dialog offers only active (non-archived) schools.
-        bookingSchools: schools
-          .filter((school) => !school.archivedAt)
-          .map((school) => ({ id: school._id, name: school.name }))
+        // Schedule demo dialog offers only active (non-archived) organizations.
+        bookingOrganizations: organizations
+          .filter((organization) => !organization.archivedAt)
+          .map((organization) => ({ id: organization._id, name: organization.name }))
           .sort((left, right) => left.name.localeCompare(right.name)),
         salespeople: Array.from(new Set(demos.map((demo) => demo.salespersonName))).sort((a, b) =>
           a.localeCompare(b),
         ),
-        regions: distinctRegions(demos.map((demo) => schoolMap.get(demo.schoolId)?.region)),
+        regions: distinctRegions(demos.map((demo) => organizationMap.get(demo.organizationId)?.region)),
         statuses: demoStatuses,
         outcomes: demoOutcomes,
         types: demoTypes,
@@ -434,12 +434,12 @@ export const getDemo = query({
     const viewer = await requireDemoViewer(ctx);
     const demo = await ctx.db.get(args.demoId);
     if (!demo) return null;
-    const school = await ctx.db.get(demo.schoolId);
+    const organization = await ctx.db.get(demo.organizationId);
     const contact = demo.contactId ? await ctx.db.get(demo.contactId) : null;
     const meeting = demo.calendarEventId ? await ctx.db.get(demo.calendarEventId) : null;
     return mapDemo(
       demo,
-      new Map(school ? [[school._id, school]] : []),
+      new Map(organization ? [[organization._id, organization]] : []),
       new Map(contact ? [[contact._id, contact]] : []),
       demoMeetingSummary(meeting, viewer, demo.salespersonUserId),
     );
@@ -468,15 +468,15 @@ export const getSavedViewCounts = query({
   args: {},
   handler: async (ctx) => {
     const viewer = await requireDemoViewer(ctx);
-    const [demos, schools, contacts, views] = await Promise.all([
+    const [demos, organizations, contacts, views] = await Promise.all([
       ctx.db.query("crm_demos").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_contacts").collect(),
       listUserModuleViews(ctx, viewer._id, "demos"),
     ]);
-    const schoolMap = new Map(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
     const contactMap = new Map(contacts.map((contact) => [contact._id, contact]));
-    const items = demos.map((demo) => mapDemo(demo, schoolMap, contactMap));
+    const items = demos.map((demo) => mapDemo(demo, organizationMap, contactMap));
     return {
       total: items.length,
       views: views.map((view) => ({
@@ -491,12 +491,12 @@ export const listMyDemoReminders = query({
   args: {},
   handler: async (ctx) => {
     const actor = await requireDemoViewer(ctx);
-    const [demos, schools, timeZone] = await Promise.all([
+    const [demos, organizations, timeZone] = await Promise.all([
       ctx.db.query("crm_demos").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       getWorkspaceTimeZone(ctx),
     ]);
-    const schoolMap = new Map(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
     const now = Date.now();
 
     const reminders = demos
@@ -512,7 +512,7 @@ export const listMyDemoReminders = query({
         return {
           demoId: demo._id,
           sourceLeadId: demo.sourceLeadId ?? null,
-          schoolName: schoolMap.get(demo.schoolId)?.name ?? "Unknown school",
+          organizationName: organizationMap.get(demo.organizationId)?.name ?? "Unknown organization",
           productLabel: demo.productLabel,
           type: demo.type,
           scheduledDate: demo.scheduledDate,
@@ -580,27 +580,27 @@ export const acknowledgeDemoReminder = mutation({
   },
 });
 
-// Schedule demo dialog: Leads and Deals a demo can be booked for, optionally scoped to a school.
+// Schedule demo dialog: Leads and Deals a demo can be booked for, optionally scoped to an organization.
 export const searchDemoOpportunities = query({
   args: {
     search: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
   },
   handler: async (ctx, args) => {
-    const viewer = await requireSchoolManagementAccess(ctx, "demos", "edit");
+    const viewer = await requireOrganizationManagementAccess(ctx, "demos", "edit");
     const search = args.search.trim();
     if (search.length > 100) throw new ConvexError("Search must be 100 characters or fewer.");
-    const [leads, deals, schools] = await Promise.all([
+    const [leads, deals, organizations] = await Promise.all([
       canViewLeads(viewer.profileKey) ? ctx.db.query("crm_leads").collect() : [],
       canViewDeals(viewer.profileKey) ? ctx.db.query("crm_deals").collect() : [],
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
     ]);
     return searchDemoOpportunityOptions({
       leads: leads as never,
       deals: deals as never,
-      schools: schools as never,
+      organizations: organizations as never,
       search,
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
     });
   },
 });
@@ -612,17 +612,17 @@ export const searchDemoOpportunities = query({
 export const listDemoProductOptions = query({
   args: {},
   handler: async (ctx) => {
-    await requireSchoolManagementAccess(ctx, "demos", "view");
+    await requireOrganizationManagementAccess(ctx, "demos", "view");
     return await loadCatalogueProductNames(ctx);
   },
 });
 
-// Resolves the required Lead or Deal source for a new demo and checks it belongs to the school.
-// A record with no school yet (not linked, and named after no existing school) is linked to the
-// chosen school instead, so e.g. a converted "Eagle house" deal can be booked once the school exists.
+// Resolves the required Lead or Deal source for a new demo and checks it belongs to the organization.
+// A record with no organization yet (not linked, and named after no existing organization) is linked to the
+// chosen organization instead, so e.g. a converted "Eagle house" deal can be booked once the organization exists.
 async function resolveDemoSource(
   ctx: MutationCtx,
-  school: Doc<"crm_schools">,
+  organization: Doc<"crm_organizations">,
   args: { sourceLeadId?: Id<"crm_leads">; sourceDealId?: Id<"crm_deals"> },
 ) {
   const source = requireSingleDemoSource(args);
@@ -630,37 +630,37 @@ async function resolveDemoSource(
   if (args.sourceLeadId) {
     const lead = await ctx.db.get(args.sourceLeadId);
     if (!lead || !isBookableLead(lead)) throw new ConvexError("That lead is not available for a demo.");
-    if (!leadBelongsToSchool(lead, school)) {
-      const schools = await ctx.db.query("crm_schools").collect();
-      if (!canLinkUnmatchedRecord({ schoolId: lead.schoolId, name: lead.company }, schools)) {
-        throw new ConvexError("The selected lead does not belong to this school.");
+    if (!leadBelongsToOrganization(lead, organization)) {
+      const organizations = await ctx.db.query("crm_organizations").collect();
+      if (!canLinkUnmatchedRecord({ organizationId: lead.organizationId, name: lead.company }, organizations)) {
+        throw new ConvexError("The selected lead does not belong to this organization.");
       }
-      await ctx.db.patch(lead._id, { schoolId: school._id });
+      await ctx.db.patch(lead._id, { organizationId: organization._id });
     }
     return { sourceLeadId: lead._id, sourceDealId: undefined, contactId: undefined, label: lead.company };
   }
   const deal = await ctx.db.get(args.sourceDealId as Id<"crm_deals">);
   if (!deal || !isBookableDeal(deal)) throw new ConvexError("That deal is not available for a demo.");
   const sourceLead = deal.sourceLeadId ? await ctx.db.get(deal.sourceLeadId) : null;
-  if (!dealBelongsToSchool(deal, school, sourceLead)) {
-    const schools = await ctx.db.query("crm_schools").collect();
+  if (!dealBelongsToOrganization(deal, organization, sourceLead)) {
+    const organizations = await ctx.db.query("crm_organizations").collect();
     const unmatched = canLinkUnmatchedRecord(
-      { schoolId: deal.schoolId, name: deal.account, sourceLeadSchoolId: sourceLead?.schoolId },
-      schools,
+      { organizationId: deal.organizationId, name: deal.account, sourceLeadOrganizationId: sourceLead?.organizationId },
+      organizations,
     );
-    if (!unmatched) throw new ConvexError("The selected deal does not belong to this school.");
-    await ctx.db.patch(deal._id, { schoolId: school._id });
+    if (!unmatched) throw new ConvexError("The selected deal does not belong to this organization.");
+    await ctx.db.patch(deal._id, { organizationId: organization._id });
   }
-  // The deal's contact becomes the demo contact only when it is linked to this school.
+  // The deal's contact becomes the demo contact only when it is linked to this organization.
   const contact = deal.sourceContactId ? await ctx.db.get(deal.sourceContactId) : null;
   const contactId =
-    contact && (!contact.schoolId || contact.schoolId === school._id) ? contact._id : undefined;
+    contact && (!contact.organizationId || contact.organizationId === organization._id) ? contact._id : undefined;
   return { sourceLeadId: undefined, sourceDealId: deal._id, contactId, label: deal.name };
 }
 
 export const scheduleDemo = mutation({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     sourceLeadId: v.optional(v.id("crm_leads")),
     sourceDealId: v.optional(v.id("crm_deals")),
     contactId: v.optional(v.id("crm_contacts")),
@@ -677,8 +677,8 @@ export const scheduleDemo = mutation({
   },
   handler: async (ctx, args) => {
     const actor = await requireDemoEditor(ctx);
-    const school = await validateDemoLinks(ctx, args.schoolId, args.contactId);
-    const source = await resolveDemoSource(ctx, school, args);
+    const organization = await validateDemoLinks(ctx, args.organizationId, args.contactId);
+    const source = await resolveDemoSource(ctx, organization, args);
     const contactId = args.contactId ?? source.contactId;
     const now = new Date().toISOString();
     const timeZone = await getWorkspaceTimeZone(ctx);
@@ -694,7 +694,7 @@ export const scheduleDemo = mutation({
     const salespersonUserId = salesperson.ownerUserId;
 
     const id = await ctx.db.insert("crm_demos", {
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
       contactId,
       sourceLeadId: source.sourceLeadId,
       sourceDealId: source.sourceDealId,
@@ -720,9 +720,9 @@ export const scheduleDemo = mutation({
       actorDisplayName: actor.fullName,
       eventType: "demo.scheduled",
       demoId: id,
-      detail: `Scheduled demo for ${school.name} (${source.label}).`,
+      detail: `Scheduled demo for ${organization.name} (${source.label}).`,
       data: {
-        schoolId: args.schoolId,
+        organizationId: args.organizationId,
         contactId: contactId ?? null,
         sourceLeadId: source.sourceLeadId ?? null,
         sourceDealId: source.sourceDealId ?? null,
@@ -744,7 +744,7 @@ export const scheduleDemo = mutation({
 export const updateDemo = mutation({
   args: {
     demoId: v.id("crm_demos"),
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     contactId: v.optional(v.id("crm_contacts")),
     salespersonName: v.optional(v.string()),
     salespersonUserId: v.optional(v.id("users")),
@@ -766,7 +766,7 @@ export const updateDemo = mutation({
       throw new ConvexError("Demo not found.");
     }
 
-    const school = await validateDemoLinks(ctx, args.schoolId, args.contactId);
+    const organization = await validateDemoLinks(ctx, args.organizationId, args.contactId);
     const salesperson = await resolveOwnerSelection(ctx, {
       ownerUserId: args.salespersonUserId,
       ownerName: args.salespersonName,
@@ -790,7 +790,7 @@ export const updateDemo = mutation({
         : false;
 
     await ctx.db.patch(args.demoId, {
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
       contactId: args.contactId,
       salespersonUserId: salespersonUserId ?? undefined,
       salespersonName,
@@ -814,7 +814,7 @@ export const updateDemo = mutation({
       actorDisplayName: actor.fullName,
       eventType: "demo.updated",
       demoId: args.demoId,
-      detail: `Updated demo for ${school.name}.`,
+      detail: `Updated demo for ${organization.name}.`,
       data: {
         previousStatus: existing.status,
         nextStatus,
@@ -1225,7 +1225,7 @@ export const deleteDemos = mutation({
         demoId,
         detail: `Deleted demo ${demo.productLabel}.`,
         data: {
-          schoolId: demo.schoolId,
+          organizationId: demo.organizationId,
           contactId: demo.contactId ?? null,
           scheduledDate: demo.scheduledDate,
           scheduledTime: demo.scheduledTime,
@@ -1297,13 +1297,13 @@ async function completeDemoRecord(
     actor._id,
   );
 
-  const school = await ctx.db.get(existing.schoolId);
+  const organization = await ctx.db.get(existing.organizationId);
   const contact = existing.contactId ? await ctx.db.get(existing.contactId) : null;
   if (nextAction) {
     await createFollowUpTaskForDemo(ctx, {
       actorUserId: actor._id,
       demoId: existing._id,
-      schoolName: school?.name ?? "Unknown school",
+      organizationName: organization?.name ?? "Unknown organization",
       salespersonName: existing.salespersonName,
       salespersonUserId: existing.salespersonUserId,
       contactName: contact?.fullName ?? null,
@@ -1379,12 +1379,12 @@ export const completeDemos = mutation({
 });
 
 // Impromptu demo: held without a booking. Recorded straight as Completed (no reminder or meeting)
-// for a Lead or Deal at the school, and counted on the day it took place.
+// for a Lead or Deal at the organization, and counted on the day it took place.
 export async function insertCompletedDemo(
   ctx: MutationCtx,
   actor: Doc<"users">,
   input: {
-    schoolId: Id<"crm_schools">;
+    organizationId: Id<"crm_organizations">;
     contactId?: Id<"crm_contacts">;
     sourceLeadId?: Id<"crm_leads">;
     sourceDealId?: Id<"crm_deals">;
@@ -1403,7 +1403,7 @@ export async function insertCompletedDemo(
 ) {
   const now = new Date().toISOString();
   const demoId = await ctx.db.insert("crm_demos", {
-    schoolId: input.schoolId,
+    organizationId: input.organizationId,
     contactId: input.contactId,
     sourceLeadId: input.sourceLeadId,
     sourceDealId: input.sourceDealId,
@@ -1437,7 +1437,7 @@ export async function insertCompletedDemo(
 
 export const recordCompletedDemo = mutation({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     sourceLeadId: v.optional(v.id("crm_leads")),
     sourceDealId: v.optional(v.id("crm_deals")),
     contactId: v.optional(v.id("crm_contacts")),
@@ -1455,8 +1455,8 @@ export const recordCompletedDemo = mutation({
   },
   handler: async (ctx, args) => {
     const actor = await requireDemoEditor(ctx);
-    const school = await validateDemoLinks(ctx, args.schoolId, args.contactId);
-    const source = await resolveDemoSource(ctx, school, args);
+    const organization = await validateDemoLinks(ctx, args.organizationId, args.contactId);
+    const source = await resolveDemoSource(ctx, organization, args);
     const timeZone = await getWorkspaceTimeZone(ctx);
     const completedDate = requirePastOrTodayDate(args.completedDate, timeZone, "Demo date");
     const salesperson = await resolveOwnerSelection(ctx, {
@@ -1465,7 +1465,7 @@ export const recordCompletedDemo = mutation({
       actor,
     });
     const demoId = await insertCompletedDemo(ctx, actor, {
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
       contactId: args.contactId ?? source.contactId,
       sourceLeadId: source.sourceLeadId,
       sourceDealId: source.sourceDealId,
@@ -1495,7 +1495,7 @@ export const getRescheduleNoticeContext = internalQuery({
   handler: async (ctx, args) => {
     const demo = await ctx.db.get(args.demoId);
     if (!demo) return null;
-    const school = await ctx.db.get(demo.schoolId);
+    const organization = await ctx.db.get(demo.organizationId);
     const deal = demo.sourceDealId ? await ctx.db.get(demo.sourceDealId) : null;
     const leadId = demo.sourceLeadId ?? deal?.sourceLeadId;
     const lead = leadId ? await ctx.db.get(leadId) : null;
@@ -1546,7 +1546,7 @@ export const getRescheduleNoticeContext = internalQuery({
       demoId: demo._id,
       status: demo.status,
       scheduledAt: demo.scheduledAt ?? null,
-      school: school?.name ?? lead?.company ?? deal?.account ?? "",
+      organization: organization?.name ?? lead?.company ?? deal?.account ?? "",
       productLabel: demo.productLabel,
       demoType: demo.type,
       timeZone: await getWorkspaceTimeZone(ctx),
@@ -1585,7 +1585,7 @@ export const getDemoMeetingContext = internalQuery({
     const linked = demo.calendarEventId ? await ctx.db.get(demo.calendarEventId) : null;
     if (linked && linked.eventStatus !== "cancelled") return null;
 
-    const school = await ctx.db.get(demo.schoolId);
+    const organization = await ctx.db.get(demo.organizationId);
     const deal = demo.sourceDealId ? await ctx.db.get(demo.sourceDealId) : null;
     const leadId = demo.sourceLeadId ?? deal?.sourceLeadId;
     const lead = leadId ? await ctx.db.get(leadId) : null;
@@ -1623,10 +1623,10 @@ export const getDemoMeetingContext = internalQuery({
     }
 
     const timeZone = await getWorkspaceTimeZone(ctx);
-    const schoolName = school?.name ?? lead?.company ?? deal?.account ?? "School";
+    const organizationName = organization?.name ?? lead?.company ?? deal?.account ?? "Organization";
     const product = demo.productLabel.trim();
     return {
-      title: `${schoolName} demo${product ? ` – ${product}` : ""}`.slice(0, 200),
+      title: `${organizationName} demo${product ? ` – ${product}` : ""}`.slice(0, 200),
       scheduledDate: demo.scheduledDate,
       scheduledTime: demo.scheduledTime,
       scheduledAt: demo.scheduledAt,

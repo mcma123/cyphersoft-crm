@@ -4,7 +4,7 @@ Manual email bodies use a shared Tiptap editor with Paragraph/Heading 1-3, bold,
 
 ## Coverage
 
-The toolbar is used in Emails > Send, regular templates, module bulk-send dialogs, Lead/Deal/Contact/School one-to-one composers, quote/invoice email dialogs, and Forecast template administration. Automatically generated demo and meeting messages keep their existing body generation. All outgoing signatures use the smaller display policy.
+The toolbar is used in Emails > Send, regular templates, module bulk-send dialogs, Lead/Deal/Contact/Organization one-to-one composers, quote/invoice email dialogs, and Forecast template administration. Automatically generated demo and meeting messages keep their existing body generation. All outgoing signatures use the smaller display policy.
 
 ## Interfaces and persistence
 

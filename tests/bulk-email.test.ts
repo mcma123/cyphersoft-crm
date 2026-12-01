@@ -43,30 +43,30 @@ test("recipients are de-duplicated by normalized email and keep every source tas
 
 test("missing and suppressed sources are reported and never become recipients", () => {
   const result = groupBulkEmailRecipients<Target>([
-    resolved("t1", "ok@school.co.za"),
+    resolved("t1", "ok@organization.co.za"),
     { sourceId: "t2", sourceLabel: "Internal admin", outcome: { kind: "missing", reason: "No linked person." } },
     {
       sourceId: "t3",
       sourceLabel: "Bounced lead",
-      outcome: { kind: "suppressed", email: "gone@school.co.za", reason: "Previous delivery bounced." },
+      outcome: { kind: "suppressed", email: "gone@organization.co.za", reason: "Previous delivery bounced." },
     },
   ]);
-  assert.deepEqual(result.recipients.map((item) => item.email), ["ok@school.co.za"]);
+  assert.deepEqual(result.recipients.map((item) => item.email), ["ok@organization.co.za"]);
   assert.deepEqual(result.missing, [{ sourceId: "t2", sourceLabel: "Internal admin", reason: "No linked person." }]);
-  assert.equal(result.suppressed[0].email, "gone@school.co.za");
+  assert.equal(result.suppressed[0].email, "gone@organization.co.za");
 });
 
-test("school recipient resolution prefers primary contacts and skips opted-out or invalid ones", () => {
+test("organization recipient resolution prefers primary contacts and skips opted-out or invalid ones", () => {
   const contacts = [
-    { id: "c1", email: "bad-address", isPrimaryForSchool: true },
-    { id: "c2", email: "teacher@school.co.za", isPrimaryForSchool: false },
-    { id: "c3", email: "optout@school.co.za", isPrimaryForSchool: true, emailOptOut: true },
-    { id: "c4", email: "head@school.co.za", isPrimaryForSchool: true },
+    { id: "c1", email: "bad-address", isPrimaryForOrganization: true },
+    { id: "c2", email: "teacher@organization.co.za", isPrimaryForOrganization: false },
+    { id: "c3", email: "optout@organization.co.za", isPrimaryForOrganization: true, emailOptOut: true },
+    { id: "c4", email: "head@organization.co.za", isPrimaryForOrganization: true },
   ];
   assert.equal(pickEmailableContact(contacts)?.id, "c4");
   assert.equal(pickEmailableContact(contacts.slice(0, 3))?.id, "c2");
   assert.equal(pickEmailableContact([contacts[0], contacts[2]]), undefined);
-  assert.equal(isValidRecipientEmail("  Head@School.co.za "), true);
+  assert.equal(isValidRecipientEmail("  Head@Organization.co.za "), true);
   assert.equal(isValidRecipientEmail("no-at-sign"), false);
 });
 
@@ -78,7 +78,7 @@ test("templates personalize each recipient with safe fallbacks", () => {
   );
   assert.equal(
     renderBulkEmailTemplate("Hi {{first_name}} / {{name}} / {{company}}", { firstName: "", name: "", company: "", senderName: "" }),
-    "Hi there / there / your school",
+    "Hi there / there / your organization",
   );
 });
 

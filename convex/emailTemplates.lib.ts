@@ -73,7 +73,7 @@ export function validateEmailTemplate(input: EmailTemplateInput): EmailTemplateV
 export const SAMPLE_TEMPLATE_RECIPIENT: Omit<BulkEmailRecipientValues, "senderName"> = {
   firstName: "Thandi",
   name: "Thandi Mokoena",
-  company: "Greenfield Primary School",
+  company: "Greenfield Primary Organization",
 };
 
 export const SAMPLE_BOOKING_LINK = "https://crm.example.com/book/sample";

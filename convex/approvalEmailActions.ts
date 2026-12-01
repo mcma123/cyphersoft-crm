@@ -65,7 +65,7 @@ export const send = internalAction({
         subject: email.subject,
         targetType: "quote",
         targetId: first.id,
-        targetLabel: payload.quotes.length === 1 ? `${first.number} · ${first.school}` : `${payload.quotes.length} quotes`,
+        targetLabel: payload.quotes.length === 1 ? `${first.number} · ${first.organization}` : `${payload.quotes.length} quotes`,
         sourceRef,
       };
       if (!recipient.email) {

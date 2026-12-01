@@ -16,8 +16,8 @@ import { isBookingReadyConnection } from "./calendarIntegration.lib";
 import { recordLeadActivity, recordDealActivity } from "./crmActivity.lib";
 import { getDemoTiming, getWorkspaceTimeZone } from "./demoScheduling";
 import { loadBusyItemsForUser } from "./calendarBusy";
-import { resolveSchoolForDealDemo } from "./deals";
-import { canonicalizeLeadInput, reassignLeadOwner, resolveSchoolForLeadDemo } from "./leads";
+import { resolveOrganizationForDealDemo } from "./deals";
+import { canonicalizeLeadInput, reassignLeadOwner, resolveOrganizationForLeadDemo } from "./leads";
 import { isAssignableLeadOwner } from "./leadOwnership.lib";
 import { normalizeEmail, normalizePhone } from "./importDeduplication.lib";
 import {
@@ -361,12 +361,12 @@ export const finalizeBooking = internalMutation({
     const deal = !lead && link.dealId ? await ctx.db.get(link.dealId) : null;
     let demoId: Id<"crm_demos"> | undefined;
     if (lead || deal) {
-      const school = lead
-        ? await resolveSchoolForLeadDemo(ctx, lead, salesperson, nowIso, false)
-        : await resolveSchoolForDealDemo(ctx, deal!, salesperson, nowIso, false);
+      const organization = lead
+        ? await resolveOrganizationForLeadDemo(ctx, lead, salesperson, nowIso, false)
+        : await resolveOrganizationForDealDemo(ctx, deal!, salesperson, nowIso, false);
       const timing = getDemoTiming(scheduledDate, scheduledTime, timeZone);
       demoId = await ctx.db.insert("crm_demos", {
-        schoolId: school._id,
+        organizationId: organization._id,
         sourceLeadId: lead?._id,
         sourceDealId: deal?._id,
         calendarEventId: args.calendarEventId,

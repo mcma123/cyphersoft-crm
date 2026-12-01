@@ -69,7 +69,7 @@ export function useQuotesPage(canView: boolean, canReview = false) {
     importApprovedPdfQuote: (payload: ApprovedPdfQuoteImportPayload) =>
       importApprovedPdfQuoteMutation(payload),
     createQuote: (args: {
-      schoolName: string;
+      organizationName: string;
       sourceAccountId?: string;
       sourceDealId?: string | null;
       status?: string;
@@ -86,7 +86,7 @@ export function useQuotesPage(canView: boolean, canReview = false) {
       items: { productId: string; quantity: number; unitPriceZar?: number }[];
     }) =>
       createQuoteMutation({
-        schoolName: args.schoolName,
+        organizationName: args.organizationName,
         sourceAccountId: args.sourceAccountId as never,
         sourceDealId: args.sourceDealId as never,
         status: args.status,
@@ -102,7 +102,7 @@ export function useQuotesPage(canView: boolean, canReview = false) {
       }),
     updateQuote: (args: {
       quoteId: string;
-      schoolName: string;
+      organizationName: string;
       sourceAccountId?: string;
       sourceDealId?: string | null;
       status?: string;
@@ -120,7 +120,7 @@ export function useQuotesPage(canView: boolean, canReview = false) {
     }) =>
       updateQuoteMutation({
         quoteId: args.quoteId as never,
-        schoolName: args.schoolName,
+        organizationName: args.organizationName,
         sourceAccountId: args.sourceAccountId as never,
         sourceDealId: args.sourceDealId as never,
         status: args.status,

@@ -17,7 +17,7 @@ import {
 // Personal bulk-email templates. Owners manage their own; sales managers/admins may share a template
 // with the whole team and maintain shared ones. Archive is a soft delete.
 
-const EMAIL_MODULES: BulkEmailModule[] = ["leads", "deals", "schools", "contacts", "tasks", "demos", "quotes"];
+const EMAIL_MODULES: BulkEmailModule[] = ["leads", "deals", "organizations", "contacts", "tasks", "demos", "quotes"];
 
 /** Templates are available to anyone who can bulk email from at least one module. */
 export function canUseEmailTemplates(profileKey: string) {

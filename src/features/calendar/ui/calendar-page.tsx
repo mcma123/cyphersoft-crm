@@ -564,8 +564,8 @@ export function CalendarPage() {
   // Log completed demo (same form as the Demos page), loaded only once it is opened.
   const recordCompletedDemo = useRecordCompletedDemo();
   const demoOwners = useAssignableOwners(canEditDemos && pastDemoDate !== null);
-  const demoSchools = useQuery(
-    api.schools.listSchoolOptions,
+  const demoOrganizations = useQuery(
+    api.organizations.listOrganizationOptions,
     canEditDemos && pastDemoDate !== null ? {} : "skip",
   );
   const openChangeDate = canEditDemos
@@ -1114,7 +1114,7 @@ export function CalendarPage() {
             mode="completed"
             open={pastDemoDate !== null}
             onOpenChange={(open) => (!open ? setPastDemoDate(null) : undefined)}
-            schools={demoSchools ?? []}
+            organizations={demoOrganizations ?? []}
             types={DEMO_TYPES}
             ownerOptions={ownerSelectOptions(demoOwners)}
             currentOwnerId={demoOwners.find((owner) => owner.isCurrentUser)?.id ?? ""}

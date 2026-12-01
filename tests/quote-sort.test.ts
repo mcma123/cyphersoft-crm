@@ -19,7 +19,7 @@ const quotes = [
   {
     id: "q1",
     quoteNumber: "QT0002",
-    school: "beta High",
+    organization: "beta High",
     date: "2026-06-10",
     total: 500,
     createdAt: "2026-06-01T00:00:00.000Z",
@@ -29,7 +29,7 @@ const quotes = [
   {
     id: "q2",
     quoteNumber: "QT0010",
-    school: "Alpha Primary",
+    organization: "Alpha Primary",
     date: "2026-06-12",
     total: 1500,
     createdAt: "2026-06-05T00:00:00.000Z",
@@ -39,7 +39,7 @@ const quotes = [
   {
     id: "q3",
     quoteNumber: "QT0001",
-    school: "Gamma College",
+    organization: "Gamma College",
     date: "2026-05-29",
     total: 900,
     createdAt: null,
@@ -59,11 +59,11 @@ test("quotes sort by date added with missing values last in both directions", ()
   assert.deepEqual(ids(sortQuotes(quotes, { key: "createdAt", dir: "asc" })), ["q1", "q2", "q3"]);
 });
 
-test("quotes sort by quote date, total, number (numeric-aware) and school", () => {
+test("quotes sort by quote date, total, number (numeric-aware) and organization", () => {
   assert.deepEqual(ids(sortQuotes(quotes, { key: "date", dir: "desc" })), ["q2", "q1", "q3"]);
   assert.deepEqual(ids(sortQuotes(quotes, { key: "total", dir: "desc" })), ["q2", "q3", "q1"]);
   assert.deepEqual(ids(sortQuotes(quotes, { key: "number", dir: "asc" })), ["q3", "q1", "q2"]);
-  assert.deepEqual(ids(sortQuotes(quotes, { key: "school", dir: "asc" })), ["q2", "q1", "q3"]);
+  assert.deepEqual(ids(sortQuotes(quotes, { key: "organization", dir: "asc" })), ["q2", "q1", "q3"]);
 });
 
 test("archive defaults to recently archived and accepts quote options", () => {
@@ -81,9 +81,9 @@ test("archive defaults to recently archived and accepts quote options", () => {
 
 test("invoices sort by paid date with unpaid invoices last", () => {
   const invoices = [
-    { id: "i1", invoiceNumber: "IN0009", school: "B", date: "2026-06-01", total: 10, paidAt: null, updatedAt: "2026-06-03" },
-    { id: "i2", invoiceNumber: "IN0011", school: "A", date: "2026-06-02", total: 30, paidAt: "2026-06-05", updatedAt: "2026-06-02" },
-    { id: "i3", invoiceNumber: "IN0010", school: "C", date: "2026-06-03", total: 20, paidAt: "2026-06-04", updatedAt: "2026-06-01" },
+    { id: "i1", invoiceNumber: "IN0009", organization: "B", date: "2026-06-01", total: 10, paidAt: null, updatedAt: "2026-06-03" },
+    { id: "i2", invoiceNumber: "IN0011", organization: "A", date: "2026-06-02", total: 30, paidAt: "2026-06-05", updatedAt: "2026-06-02" },
+    { id: "i3", invoiceNumber: "IN0010", organization: "C", date: "2026-06-03", total: 20, paidAt: "2026-06-04", updatedAt: "2026-06-01" },
   ];
   assert.deepEqual(ids(sortInvoices(invoices, { key: "paidAt", dir: "desc" })), ["i2", "i3", "i1"]);
   assert.deepEqual(ids(sortInvoices(invoices, { key: "paidAt", dir: "asc" })), ["i3", "i2", "i1"]);
@@ -91,14 +91,14 @@ test("invoices sort by paid date with unpaid invoices last", () => {
   assert.deepEqual(ids(sortInvoices(invoices, { key: "total", dir: "desc" })), ["i2", "i3", "i1"]);
 });
 
-test("delivery notes sort by delivery date and school", () => {
+test("delivery notes sort by delivery date and organization", () => {
   const notes = [
-    { id: "d1", deliveryNoteNumber: "DN0001", school: "Zeta", date: "2026-06-01", createdAt: "2026-06-01", updatedAt: "2026-06-09" },
-    { id: "d2", deliveryNoteNumber: "DN0002", school: "Eta", date: "2026-06-08", createdAt: "2026-06-08", updatedAt: "2026-06-08" },
+    { id: "d1", deliveryNoteNumber: "DN0001", organization: "Zeta", date: "2026-06-01", createdAt: "2026-06-01", updatedAt: "2026-06-09" },
+    { id: "d2", deliveryNoteNumber: "DN0002", organization: "Eta", date: "2026-06-08", createdAt: "2026-06-08", updatedAt: "2026-06-08" },
   ];
   assert.deepEqual(ids(sortDeliveryNotes(notes, { key: "updatedAt", dir: "desc" })), ["d1", "d2"]);
   assert.deepEqual(ids(sortDeliveryNotes(notes, { key: "date", dir: "desc" })), ["d2", "d1"]);
-  assert.deepEqual(ids(sortDeliveryNotes(notes, { key: "school", dir: "asc" })), ["d2", "d1"]);
+  assert.deepEqual(ids(sortDeliveryNotes(notes, { key: "organization", dir: "asc" })), ["d2", "d1"]);
 });
 
 test("sales sort by sale date, quantity and customer", () => {

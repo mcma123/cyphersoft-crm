@@ -2,8 +2,8 @@ export type QualifiedLead = {
   id: string;
   name: string;
   company: string;
-  schoolId: string | null;
-  schoolName: string | null;
+  organizationId: string | null;
+  organizationName: string | null;
   score: number;
   scoreBand: string;
   source: string;
@@ -18,7 +18,7 @@ export type QualifiedLeadListFilters = {
   source?: string;
   minScore?: number;
   scoreBand?: string;
-  schoolId?: string;
+  organizationId?: string;
   converted?: boolean;
   search?: string;
 };

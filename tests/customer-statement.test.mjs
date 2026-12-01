@@ -30,7 +30,7 @@ function invoice(id, invoiceNumber, invoiceDate, status, grandTotalZar, paidAt =
   return { id, invoiceNumber, invoiceDate, status, grandTotalZar, paidAt };
 }
 
-// November 2026 for one school: older proforma partly paid, a legacy QuickBooks invoice paid in full
+// November 2026 for one organization: older proforma partly paid, a legacy QuickBooks invoice paid in full
 // without payment rows, a new invoice part-paid in the month, a cancelled one, and one after the range.
 function november() {
   return buildCustomerStatement({
@@ -98,7 +98,7 @@ function document(statement, overrides = {}) {
     ...statement,
     statementNumber: "ST0001",
     statementDate: statement.toDate,
-    customer: { name: "Cliffview Primary School", contactName: "Miss L Pieterse", addressLines: ["12 School Road", "Gauteng"] },
+    customer: { name: "Cliffview Primary Organization", contactName: "Miss L Pieterse", addressLines: ["12 Organization Road", "Gauteng"] },
     ...overrides,
   };
 }
@@ -118,7 +118,7 @@ test("statement PDF follows the company statement layout", async () => {
   const [page] = await pdfPages(createCustomerStatementPdfBytes(document(november())));
   const text = page.map((item) => item.str);
   for (const expected of [
-    "Cyphersoft", "Statement", "TO", "Miss L Pieterse", "Cliffview Primary School",
+    "Cyphersoft", "Statement", "TO", "Miss L Pieterse", "Cliffview Primary Organization",
     "STATEMENT NO.", "ST0001", "DATE", "30/11/2026", "TOTAL DUE", "ZAR 1,100.00", "ENCLOSED",
     "DESCRIPTION", "AMOUNT", "BALANCE", "31/10/2026", "Balance Forward", "600.00",
     "Invoice No.IN0002", "2,500.00", "3,100.00", "-2,000.00", "1,100.00",
@@ -130,11 +130,11 @@ test("statement PDF follows the company statement layout", async () => {
   const y = (str) => page.find((item) => item.str === str).transform[5];
   assert.ok(y("Balance Forward") > y("Invoice No.IN0002"));
   assert.ok(y("Invoice No.IN0002") > y("90+ Days"));
-  assert.equal(statementFilename(document(november())), "statement-st0001-cliffview-primary-school.pdf");
+  assert.equal(statementFilename(document(november())), "statement-st0001-cliffview-primary-organization.pdf");
 });
 
 test("a long customer name or address wraps inside the TO block", async () => {
-  const long = "Reddam House Bedfordview a Division of Inspired Schools (Pty) Ltd Extremely Long Campus Name";
+  const long = "Reddam House Bedfordview a Division of Inspired Organizations (Pty) Ltd Extremely Long Campus Name";
   const [page] = await pdfPages(
     createCustomerStatementPdfBytes(document(november(), {
       customer: { name: long, contactName: null, addressLines: [`Unit 5, ${long}, Kempton Park East`] },

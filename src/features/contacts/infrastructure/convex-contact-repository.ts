@@ -1,19 +1,19 @@
 import type { ContactRepository, ContactListFilters, CreateContactRecord, UpdateContactRecord } from "@/features/contacts/ports";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import {
-  type SchoolManagementReadonlyDatabase,
-  type SchoolManagementWritableDatabase,
-  requireSchoolManagementWritableDatabase,
-} from "@/features/schools/infrastructure/convex-school-management-database";
-import { mapContactDoc } from "@/features/schools/infrastructure/convex-school-mappers";
+  type OrganizationManagementReadonlyDatabase,
+  type OrganizationManagementWritableDatabase,
+  requireOrganizationManagementWritableDatabase,
+} from "@/features/organizations/infrastructure/convex-organization-management-database";
+import { mapContactDoc } from "@/features/organizations/infrastructure/convex-organization-mappers";
 import type { Doc } from "../../../../convex/_generated/dataModel";
 
 function toContactId(value: string) {
   return value as Id<"crm_contacts">;
 }
 
-function optionalSchoolId(value: string | null) {
-  return value ? (value as Id<"crm_schools">) : undefined;
+function optionalOrganizationId(value: string | null) {
+  return value ? (value as Id<"crm_organizations">) : undefined;
 }
 
 function optionalAccountId(value: string | null) {
@@ -28,12 +28,12 @@ type ContactDoc = Doc<"crm_contacts">;
 
 export class ConvexContactRepository implements ContactRepository {
   constructor(
-    private readonly database: SchoolManagementReadonlyDatabase | SchoolManagementWritableDatabase,
+    private readonly database: OrganizationManagementReadonlyDatabase | OrganizationManagementWritableDatabase,
   ) {}
 
   async list(filters: ContactListFilters = {}) {
-    if (filters.schoolId) {
-      return this.listBySchoolId(filters.schoolId);
+    if (filters.organizationId) {
+      return this.listByOrganizationId(filters.organizationId);
     }
 
     const documents = await this.database.query("crm_contacts").collect();
@@ -49,16 +49,16 @@ export class ConvexContactRepository implements ContactRepository {
     return document ? mapContactDoc(document) : null;
   }
 
-  async listBySchoolId(schoolId: string) {
+  async listByOrganizationId(organizationId: string) {
     const documents = await this.database
       .query("crm_contacts")
-      .withIndex("by_schoolId", (query) => query.eq("schoolId", optionalSchoolId(schoolId)))
+      .withIndex("by_organizationId", (query) => query.eq("organizationId", optionalOrganizationId(organizationId)))
       .collect();
     return documents.map(mapContactDoc);
   }
 
   async create(record: CreateContactRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const id = await database.insert("crm_contacts", {
       fullName: record.fullName,
       contactRole: record.contactRole as ContactDoc["contactRole"],
@@ -71,13 +71,13 @@ export class ConvexContactRepository implements ContactRepository {
       preferredCommunicationMethod:
         (record.preferredCommunicationMethod ?? "") as ContactDoc["preferredCommunicationMethod"],
       relationshipStrength: (record.relationshipStrength ?? "") as ContactDoc["relationshipStrength"],
-      schoolId: optionalSchoolId(record.schoolId),
+      organizationId: optionalOrganizationId(record.organizationId),
       accountId: optionalAccountId(record.accountId),
       ownerUserId: optionalUserId(record.ownerUserId),
       ownerName: record.ownerName,
       decisionRole: (record.decisionRole ?? "") as ContactDoc["decisionRole"],
       influenceLevel: (record.influenceLevel ?? "") as ContactDoc["influenceLevel"],
-      isPrimaryForSchool: record.isPrimaryForSchool,
+      isPrimaryForOrganization: record.isPrimaryForOrganization,
       notes: record.notes ?? "",
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
@@ -92,7 +92,7 @@ export class ConvexContactRepository implements ContactRepository {
   }
 
   async update(contactId: string, record: UpdateContactRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toContactId(contactId));
     if (!existing) {
       return null;
@@ -109,13 +109,13 @@ export class ConvexContactRepository implements ContactRepository {
       preferredCommunicationMethod:
         (record.preferredCommunicationMethod ?? "") as ContactDoc["preferredCommunicationMethod"],
       relationshipStrength: (record.relationshipStrength ?? "") as ContactDoc["relationshipStrength"],
-      schoolId: optionalSchoolId(record.schoolId),
+      organizationId: optionalOrganizationId(record.organizationId),
       accountId: optionalAccountId(record.accountId),
       ownerUserId: optionalUserId(record.ownerUserId),
       ownerName: record.ownerName,
       decisionRole: (record.decisionRole ?? "") as ContactDoc["decisionRole"],
       influenceLevel: (record.influenceLevel ?? "") as ContactDoc["influenceLevel"],
-      isPrimaryForSchool: record.isPrimaryForSchool,
+      isPrimaryForOrganization: record.isPrimaryForOrganization,
       notes: record.notes ?? "",
       updatedAt: record.updatedAt,
       updatedByUserId: record.updatedByUserId as Id<"users">,
@@ -125,7 +125,7 @@ export class ConvexContactRepository implements ContactRepository {
   }
 
   async delete(contactId: string) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toContactId(contactId));
     if (!existing) {
       return false;

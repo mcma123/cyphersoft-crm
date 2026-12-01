@@ -34,8 +34,8 @@ const RW = {
 
 const salesCore: ModulePermissionMap = {
   dashboard: { view: true },
-  schools: { ...RW, assign: true },
-  "school-contacts": RW,
+  organizations: { ...RW, assign: true },
+  "organization-contacts": RW,
   organogram: { view: true },
   contacts: RW,
   leads: { ...RW, delete: true, assign: true },
@@ -83,7 +83,7 @@ const policies: Record<AdminProfileKey, PermissionPolicy> = {
       deals: READ,
       forecast: READ,
       leads: READ,
-      schools: READ,
+      organizations: READ,
     },
   },
   sales_manager: {
@@ -107,8 +107,8 @@ const policies: Record<AdminProfileKey, PermissionPolicy> = {
       ...(Object.fromEntries(
         [
           "dashboard",
-          "schools",
-          "school-contacts",
+          "organizations",
+          "organization-contacts",
           "organogram",
           "contacts",
           "leads",

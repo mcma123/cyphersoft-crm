@@ -62,13 +62,13 @@ export const adminAuditEventTypes = [
   "user.disabled",
   "user.deleted",
   "user.owner_records_consolidated",
-  "school.created",
-  "school.updated",
-  "school.reassigned",
-  "school.archived",
-  "school.deleted",
-  "school.email_sent",
-  "school.decision_process_updated",
+  "organization.created",
+  "organization.updated",
+  "organization.reassigned",
+  "organization.archived",
+  "organization.deleted",
+  "organization.email_sent",
+  "organization.decision_process_updated",
   "settings.workspace_updated",
   "settings.security_updated",
   "settings.quote_payment_updated",
@@ -117,7 +117,7 @@ export const adminAuditEventTypes = [
   "deal.restored",
   "contact.archived",
   "contact.restored",
-  "school.restored",
+  "organization.restored",
   "task.archived",
   "task.restored",
   "account.archived",
@@ -138,7 +138,7 @@ export type AdminAuditAggregateType =
   | "lead_intelligence"
   | "lead"
   | "deal"
-  | "school"
+  | "organization"
   | "settings"
   | "quote"
   | "invoice"
@@ -207,13 +207,13 @@ export const adminAuditEventTypeValidator = v.union(
   v.literal("user.disabled"),
   v.literal("user.deleted"),
   v.literal("user.owner_records_consolidated"),
-  v.literal("school.created"),
-  v.literal("school.updated"),
-  v.literal("school.reassigned"),
-  v.literal("school.archived"),
-  v.literal("school.deleted"),
-  v.literal("school.email_sent"),
-  v.literal("school.decision_process_updated"),
+  v.literal("organization.created"),
+  v.literal("organization.updated"),
+  v.literal("organization.reassigned"),
+  v.literal("organization.archived"),
+  v.literal("organization.deleted"),
+  v.literal("organization.email_sent"),
+  v.literal("organization.decision_process_updated"),
   v.literal("settings.workspace_updated"),
   v.literal("settings.security_updated"),
   v.literal("settings.quote_payment_updated"),
@@ -261,7 +261,7 @@ export const adminAuditEventTypeValidator = v.union(
   v.literal("deal.restored"),
   v.literal("contact.archived"),
   v.literal("contact.restored"),
-  v.literal("school.restored"),
+  v.literal("organization.restored"),
   v.literal("task.archived"),
   v.literal("task.restored"),
   v.literal("account.archived"),

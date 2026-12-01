@@ -555,7 +555,7 @@ const reportLabels: Record<
   emails_sent: {
     title: "Email Sent report",
     description:
-      "Individual emails this user sent successfully (Lead, Deal, Contact, School, quotes, invoices, demo confirmations, invitations). Bulk and campaign emails are counted separately.",
+      "Individual emails this user sent successfully (Lead, Deal, Contact, Organization, quotes, invoices, demo confirmations, invitations). Bulk and campaign emails are counted separately.",
     unit: "Emails",
   },
   bulk_whatsapp_sent: {

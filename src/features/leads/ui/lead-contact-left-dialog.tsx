@@ -18,7 +18,7 @@ import { useReplaceLeadContact } from "./use-leads-page";
 
 const EMPTY = { firstName: "", lastName: "", email: "", phone: "", mobile: "", title: "" };
 
-// "Contact left the school": replace the lead's contact person; the previous contact is kept as a note.
+// "Contact left the organization": replace the lead's contact person; the previous contact is kept as a note.
 export function LeadContactLeftDialog({
   leadId,
   previousContact,
@@ -66,7 +66,7 @@ export function LeadContactLeftDialog({
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <UserRoundX className="h-5 w-5 text-primary" /> Contact left the school
+              <UserRoundX className="h-5 w-5 text-primary" /> Contact left the organization
             </DialogTitle>
             <DialogDescription>
               {previousContact

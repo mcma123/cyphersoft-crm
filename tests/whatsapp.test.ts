@@ -85,7 +85,7 @@ test("named placeholders fill in order of appearance and map to CRM fields", () 
       {
         type: "BODY",
         text:
-          "Hi {{first_name}} 👋 interest in an app for {{company}}. Best for [School name]. " +
+          "Hi {{first_name}} 👋 interest in an app for {{company}}. Best for [Organization name]. " +
           "Book: {{booking_link}}. Again {{first_name}}.\n\n{{sender_name}}",
       },
     ],
@@ -104,7 +104,7 @@ test("named placeholders fill in order of appearance and map to CRM fields", () 
   assert.deepEqual(params, ["Thandi", "Rosebank Primary", "https://book.test/x", "Barry"]);
   assert.equal(
     previewTemplateText(named, params),
-    "Hi Thandi 👋 interest in an app for Rosebank Primary. Best for [School name]. Book: https://book.test/x. Again Thandi.\n\nBarry",
+    "Hi Thandi 👋 interest in an app for Rosebank Primary. Best for [Organization name]. Book: https://book.test/x. Again Thandi.\n\nBarry",
   );
   assert.match(validateParamMapping(named, []) ?? "", /needs 4 values/);
   assert.equal(suggestedField({ name: "favourite_colour" }), null);

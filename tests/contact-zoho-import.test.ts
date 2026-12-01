@@ -32,7 +32,7 @@ test("maps the retained Zoho contact columns without provider metadata", () => {
     "Last Name": "Mokoena",
     "Contact Name": "Thandi Mokoena",
     "Account Name.id": "zcrm_account_1",
-    "Account Name": "St Theresa's School",
+    "Account Name": "St Theresa's Organization",
     Email: "THANDI@EXAMPLE.ORG",
     Title: "Head of Academics",
     Department: "Academics",
@@ -55,7 +55,7 @@ test("maps the retained Zoho contact columns without provider metadata", () => {
     firstName: "Thandi",
     lastName: "Mokoena",
     fullName: "Thandi Mokoena",
-    accountName: "St Theresa's School",
+    accountName: "St Theresa's Organization",
     email: "THANDI@EXAMPLE.ORG",
     title: "Head of Academics",
     department: "Academics",
@@ -81,7 +81,7 @@ test("falls back to first and last name and normalizes boolean and Excel timesta
   const mapped = mapContactImportRow({
     "First Name": "Amina",
     "Last Name": "Khan",
-    "Account Name": "Example School",
+    "Account Name": "Example Organization",
     "Email Opt Out": false,
     "Created Time": 46_000,
   });
@@ -101,8 +101,8 @@ test("infers canonical positions from job title and department", () => {
 test("contact duplicate identities ignore punctuation, case, and Zoho IDs", () => {
   assert.equal(contactEmailIdentity(" THANDI@EXAMPLE.ORG "), "email:thandi@example.org");
   assert.equal(
-    contactNameAccountIdentity("Thandi Mokoena", "St. Theresa's School"),
-    contactNameAccountIdentity("THANDI MOKOENA", "St Theresas School"),
+    contactNameAccountIdentity("Thandi Mokoena", "St. Theresa's Organization"),
+    contactNameAccountIdentity("THANDI MOKOENA", "St Theresas Organization"),
   );
 });
 

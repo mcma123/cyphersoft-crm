@@ -66,8 +66,8 @@ test("counts only pipeline-visible deals using exact filters and search", () => 
   const deals = [
     {
       ...base,
-      name: "Approved school rollout",
-      account: "Benoni Christian School",
+      name: "Approved organization rollout",
+      account: "Benoni Christian Organization",
       contactName: "Debby Singh",
       stage: "Approved",
       status: "On Track",
@@ -89,7 +89,7 @@ test("counts only pipeline-visible deals using exact filters and search", () => 
     {
       ...base,
       name: "Zero-value lead opportunity",
-      account: "Another School",
+      account: "Another Organization",
       contactName: "Debby Mokoena",
       stage: "Contacted",
       status: "On Track",
@@ -102,7 +102,7 @@ test("counts only pipeline-visible deals using exact filters and search", () => 
   assert.equal(countDealsForView(deals, [], ""), 2);
   assert.equal(countDealsForView(deals, [], ""), deals.filter(isDealPipelineVisible).length);
   assert.equal(countDealsForView(deals, [{ column: "owner", value: "Michael" }], ""), 2);
-  assert.equal(countDealsForView(deals, [{ column: "stage", value: "Approved" }], "school"), 1);
+  assert.equal(countDealsForView(deals, [{ column: "stage", value: "Approved" }], "organization"), 1);
   assert.equal(countDealsForView(deals, [], "debby"), 1);
 });
 

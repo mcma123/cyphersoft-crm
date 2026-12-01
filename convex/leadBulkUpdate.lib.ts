@@ -3,10 +3,10 @@
 
 export const LEAD_BULK_STATUSES = ["New", "Working", "Qualified", "Disqualified", "Converted"] as const;
 export const LEAD_BULK_TERMS = ["Third term", "Fourth term"] as const;
-// Mirrors `schoolTypes` in schoolManagementValidators.ts (kept import-free; a test asserts they match).
-export const LEAD_BULK_SCHOOL_TYPES = [
+// Mirrors `organizationTypes` in organizationManagementValidators.ts (kept import-free; a test asserts they match).
+export const LEAD_BULK_ORGANIZATION_TYPES = [
   "Primary",
-  "High School",
+  "High Organization",
   "Combined",
   "Private",
   "Public",
@@ -28,12 +28,12 @@ export const LEAD_BULK_UPDATE_FIELDS = [
   "status",
   "owner",
   "source",
-  "school",
+  "organization",
   "terms",
   "lossReason",
   "rating",
   "industry",
-  "schoolType",
+  "organizationType",
   "state",
   "tag",
   "productInterested",
@@ -47,12 +47,12 @@ export const LEAD_BULK_UPDATE_LABELS: Record<LeadBulkUpdateField, string> = {
   status: "Lead status",
   owner: "Lead owner",
   source: "Lead source",
-  school: "School",
+  organization: "Organization",
   terms: "Terms",
   lossReason: "Reason for loss",
   rating: "Rating",
   industry: "Industry",
-  schoolType: "School type",
+  organizationType: "Organization type",
   state: "Region",
   tag: "Tag",
   productInterested: "Product Interested",
@@ -87,7 +87,7 @@ export function normalizeLeadBulkUpdate(field: string, rawValue: string): LeadBu
       return value.length > 100
         ? { ok: false, error: "Lead source must be 100 characters or fewer." }
         : { ok: true, field, value };
-    case "school":
+    case "organization":
       return { ok: true, field, value: value || null };
     case "terms":
       if (!value) return { ok: true, field, value: null };
@@ -118,11 +118,11 @@ export function normalizeLeadBulkUpdate(field: string, rawValue: string): LeadBu
         ? { ok: false, error: "Choose a product from the list." }
         : { ok: true, field, value: product || null };
     }
-    case "schoolType":
+    case "organizationType":
       if (!value) return { ok: true, field, value: null };
-      return (LEAD_BULK_SCHOOL_TYPES as readonly string[]).includes(value)
+      return (LEAD_BULK_ORGANIZATION_TYPES as readonly string[]).includes(value)
         ? { ok: true, field, value }
-        : { ok: false, error: "Choose a valid school type." };
+        : { ok: false, error: "Choose a valid organization type." };
     case "probability":
       // Sets the lead's primary opportunity probability in either direction (e.g. back to 0%).
       return (LEAD_BULK_PROBABILITIES as readonly string[]).includes(value)

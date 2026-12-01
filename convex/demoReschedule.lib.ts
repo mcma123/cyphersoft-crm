@@ -64,7 +64,7 @@ export function demoRescheduledEmail(input: {
   /** "meeting_link": the demo didn't move; this sends its (new) online meeting link. */
   purpose?: "rescheduled" | "meeting_link";
   recipientName: string;
-  school: string;
+  organization: string;
   productLabel: string;
   demoType: string;
   previousWhen: string | null;
@@ -80,16 +80,16 @@ export function demoRescheduledEmail(input: {
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
-  const school = input.school.trim() || "your school";
+  const organization = input.organization.trim() || "your organization";
   const linkOnly = input.purpose === "meeting_link";
-  const subject = `${linkOnly ? "Online meeting link" : "Demo rescheduled"} - ${school}, ${input.when}`
+  const subject = `${linkOnly ? "Online meeting link" : "Demo rescheduled"} - ${organization}, ${input.when}`
     .replace(/[\r\n]+/g, " ")
     .slice(0, 200);
   const moved = linkOnly
-    ? `Here is the online meeting link for the ${school} demo on ${input.when} (${input.zone} time).`
+    ? `Here is the online meeting link for the ${organization} demo on ${input.when} (${input.zone} time).`
     : input.previousWhen
-    ? `The ${school} demo has been moved from ${input.previousWhen} to ${input.when} (${input.zone} time).`
-    : `The ${school} demo has been moved to ${input.when} (${input.zone} time).`;
+    ? `The ${organization} demo has been moved from ${input.previousWhen} to ${input.when} (${input.zone} time).`
+    : `The ${organization} demo has been moved to ${input.when} (${input.zone} time).`;
   const details = [
     input.productLabel.trim() ? `Product: ${input.productLabel.trim()}` : "",
     input.demoType.trim() ? `Demo type: ${input.demoType.trim()}` : "",

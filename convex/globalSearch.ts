@@ -15,7 +15,7 @@ import {
   isDeliveryNoteVisible,
   isInvoiceVisible,
 } from "./quoteAccess.lib";
-import { canAccessSchoolManagementModule } from "./schoolManagementAccess";
+import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 
 // App-shell search across the CRM. Each group uses the same view permission (and, for quote
 // documents, the same per-record visibility) as its module's own list, never shows archived or
@@ -28,7 +28,7 @@ const EMPTY_RESULTS = {
   contacts: [],
   leads: [],
   deals: [],
-  schools: [],
+  organizations: [],
   quotes: [],
   invoices: [],
   deliveryNotes: [],
@@ -62,21 +62,21 @@ export const search = query({
     const profileKey = viewer.profileKey;
     const can = {
       accounts: canViewAccounts(profileKey),
-      contacts: canAccessSchoolManagementModule(profileKey, "contacts", "view"),
+      contacts: canAccessOrganizationManagementModule(profileKey, "contacts", "view"),
       leads: canViewLeads(profileKey),
       deals: canViewDeals(profileKey),
-      schools: canAccessSchoolManagementModule(profileKey, "schools", "view"),
+      organizations: canAccessOrganizationManagementModule(profileKey, "organizations", "view"),
       quotes: canViewQuotes(profileKey),
-      tasks: canAccessSchoolManagementModule(profileKey, "tasks", "view"),
-      demos: canAccessSchoolManagementModule(profileKey, "demos", "view"),
+      tasks: canAccessOrganizationManagementModule(profileKey, "tasks", "view"),
+      demos: canAccessOrganizationManagementModule(profileKey, "demos", "view"),
       products: canViewProductCatalog(profileKey),
     };
-    const needSchools = can.schools || can.contacts || can.demos;
-    const [accounts, contacts, schools, leads, deals, quotes, invoices, deliveryNotes, tasks, demos, products] =
+    const needOrganizations = can.organizations || can.contacts || can.demos;
+    const [accounts, contacts, organizations, leads, deals, quotes, invoices, deliveryNotes, tasks, demos, products] =
       await Promise.all([
         can.accounts || can.contacts ? ctx.db.query("crm_accounts").collect() : [],
         can.contacts || can.demos ? ctx.db.query("crm_contacts").collect() : [],
-        needSchools ? ctx.db.query("crm_schools").collect() : [],
+        needOrganizations ? ctx.db.query("crm_organizations").collect() : [],
         can.leads ? ctx.db.query("crm_leads").collect() : [],
         can.deals ? ctx.db.query("crm_deals").collect() : [],
         can.quotes ? ctx.db.query("crm_quotes").collect() : [],
@@ -88,7 +88,7 @@ export const search = query({
       ]);
 
     const accountNames = new Map(accounts.map((account) => [String(account._id), account.name]));
-    const schoolNames = new Map(schools.map((school) => [String(school._id), school.name]));
+    const organizationNames = new Map(organizations.map((organization) => [String(organization._id), organization.name]));
     const contactNames = new Map(contacts.map((contact) => [String(contact._id), contact.fullName]));
 
     // Quote documents: the same per-record visibility as the Quotes workspace.
@@ -99,13 +99,13 @@ export const search = query({
       ? rankSearchRecords(
           contacts.filter((contact) => !isRecordArchived(contact)).map((contact) => {
             const accountName = contact.accountId ? (accountNames.get(String(contact.accountId)) ?? "") : "";
-            const schoolName = contact.schoolId ? (schoolNames.get(String(contact.schoolId)) ?? "") : "";
+            const organizationName = contact.organizationId ? (organizationNames.get(String(contact.organizationId)) ?? "") : "";
             return {
               value: {
                 id: contact._id,
                 type: "contact" as const,
                 title: contact.fullName,
-                subtitle: join([contact.email, contact.phone || contact.mobile, accountName || schoolName]),
+                subtitle: join([contact.email, contact.phone || contact.mobile, accountName || organizationName]),
               },
               primary: contact.fullName,
               fields: [
@@ -117,7 +117,7 @@ export const search = query({
                 contact.title,
                 contact.position,
                 accountName,
-                schoolName,
+                organizationName,
                 contact.ownerName,
               ],
               phones: [contact.phone, contact.mobile, contact.whatsapp],
@@ -239,28 +239,28 @@ export const search = query({
         search,
         PER_GROUP,
       ),
-      schools: can.schools
+      organizations: can.organizations
         ? rankSearchRecords(
-            schools.filter((school) => !isRecordArchived(school)).map((school) => ({
+            organizations.filter((organization) => !isRecordArchived(organization)).map((organization) => ({
               value: {
-                id: school._id,
-                type: "school" as const,
-                title: school.name,
-                subtitle: join([school.contactName, school.region || school.location, school.status]),
+                id: organization._id,
+                type: "organization" as const,
+                title: organization.name,
+                subtitle: join([organization.contactName, organization.region || organization.location, organization.status]),
               },
-              primary: school.name,
+              primary: organization.name,
               fields: [
-                school.name,
-                school.contactName,
-                school.email,
-                school.phone,
-                school.region,
-                school.location,
-                school.city,
-                school.ownerName,
+                organization.name,
+                organization.contactName,
+                organization.email,
+                organization.phone,
+                organization.region,
+                organization.location,
+                organization.city,
+                organization.ownerName,
               ],
-              phones: [school.phone],
-              updatedAt: school.updatedAt,
+              phones: [organization.phone],
+              updatedAt: organization.updatedAt,
             })),
             search,
             PER_GROUP,
@@ -276,11 +276,11 @@ export const search = query({
               value: {
                 id: quote._id,
                 type: "quote" as const,
-                title: join([number, quote.schoolName]),
+                title: join([number, quote.organizationName]),
                 subtitle: join([zar(quote.totalZar), quote.status, quote.ownerName, linkedNote(link)]),
               },
               primary: number,
-              fields: [number, quote.legacyQuoteNumber, quote.schoolName, quote.ownerName],
+              fields: [number, quote.legacyQuoteNumber, quote.organizationName, quote.ownerName],
               related: Boolean(link),
               updatedAt: quote.updatedAt,
             };
@@ -297,7 +297,7 @@ export const search = query({
               value: {
                 id: invoice._id,
                 type: "invoice" as const,
-                title: join([invoice.invoiceNumber, invoice.schoolName]),
+                title: join([invoice.invoiceNumber, invoice.organizationName]),
                 // Unpaid invoices are proforma invoices.
                 subtitle: join([
                   zar(invoice.totalZar),
@@ -311,7 +311,7 @@ export const search = query({
                 ]),
               },
               primary: invoice.invoiceNumber,
-              fields: [invoice.invoiceNumber, invoice.schoolName, invoice.ownerName],
+              fields: [invoice.invoiceNumber, invoice.organizationName, invoice.ownerName],
               related: Boolean(link),
               updatedAt: invoice.updatedAt,
             };
@@ -326,11 +326,11 @@ export const search = query({
             value: {
               id: note._id,
               type: "deliveryNote" as const,
-              title: join([note.deliveryNoteNumber, note.schoolName]),
+              title: join([note.deliveryNoteNumber, note.organizationName]),
               subtitle: join([note.invoiceNumber, note.deliveryDate, note.ownerName]),
             },
             primary: note.deliveryNoteNumber,
-            fields: [note.deliveryNoteNumber, note.invoiceNumber, note.schoolName, note.ownerName],
+            fields: [note.deliveryNoteNumber, note.invoiceNumber, note.organizationName, note.ownerName],
             updatedAt: note.updatedAt,
           })),
         search,
@@ -366,14 +366,14 @@ export const search = query({
         demos
           .filter((demo) => demo.status !== "Cancelled")
           .map((demo) => {
-            const schoolName = schoolNames.get(String(demo.schoolId)) ?? "";
+            const organizationName = organizationNames.get(String(demo.organizationId)) ?? "";
             const contactName = demo.contactId ? (contactNames.get(String(demo.contactId)) ?? "") : "";
             const link = linkedTo.demos.get(String(demo._id));
             return {
               value: {
                 id: demo._id,
                 type: "demo" as const,
-                title: join([schoolName || "Demo", demo.productLabel]),
+                title: join([organizationName || "Demo", demo.productLabel]),
                 subtitle: join([
                   `${demo.scheduledDate} ${demo.scheduledTime}`.trim(),
                   demo.status,
@@ -381,8 +381,8 @@ export const search = query({
                   linkedNote(link),
                 ]),
               },
-              primary: schoolName,
-              fields: [schoolName, contactName, demo.productLabel, demo.salespersonName, ...demo.attendees],
+              primary: organizationName,
+              fields: [organizationName, contactName, demo.productLabel, demo.salespersonName, ...demo.attendees],
               related: Boolean(link),
               updatedAt: demo.updatedAt,
             };

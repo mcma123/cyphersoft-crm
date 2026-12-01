@@ -193,7 +193,7 @@ export async function demoConfirmationAttempt(
   >,
 ): Promise<EmailAttemptInput> {
   const sender = await resolveSender(ctx, email.actorUserId, { email: email.senderEmail, name: demo.salespersonName });
-  const school = await ctx.db.get(demo.schoolId);
+  const organization = await ctx.db.get(demo.organizationId);
   const contact = demo.contactId ? await ctx.db.get(demo.contactId) : null;
   return {
     kind: "demo_confirmation",
@@ -203,7 +203,7 @@ export async function demoConfirmationAttempt(
     subject: email.subject,
     targetType: demo.sourceDealId ? "deal" : "demo",
     targetId: String(demo.sourceDealId ?? demo._id),
-    targetLabel: school?.name || undefined,
+    targetLabel: organization?.name || undefined,
     ...outcome,
   };
 }
@@ -257,7 +257,7 @@ const AUDIT_EMAIL_EVENT_KINDS = {
   "lead.email_sent": "lead",
   "deal.email_sent": "deal",
   "contact.email_sent": "contact",
-  "school.email_sent": "school",
+  "organization.email_sent": "organization",
   "quote.email_sent": "quote",
   "invoice.email_sent": "invoice",
 } as const satisfies Record<string, EmailLogKind>;

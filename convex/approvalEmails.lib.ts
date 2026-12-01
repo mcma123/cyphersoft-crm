@@ -21,7 +21,7 @@ export function approvalEventGoesToManagers(event: ApprovalEvent) {
 export type ApprovalEmailQuote = {
   id: string;
   number: string;
-  school: string;
+  organization: string;
   totalZar: number;
 };
 
@@ -72,7 +72,7 @@ function headline(event: ApprovalEvent, input: ApprovalEmailInput) {
   const count = input.quotes.length;
   const first = input.quotes[0];
   const one = count === 1 && first;
-  const subjectQuote = one ? `${first.number} · ${first.school} · ${zar(first.totalZar)}` : `${count} quotes`;
+  const subjectQuote = one ? `${first.number} · ${first.organization} · ${zar(first.totalZar)}` : `${count} quotes`;
   switch (event) {
     case "review_requested":
       return {
@@ -120,7 +120,7 @@ export function buildApprovalEmail(event: ApprovalEvent, input: ApprovalEmailInp
   const link = input.appUrl
     ? `${input.appUrl.replace(/\/+$/, "")}${approvalPath(event, input.quotes.map((quote) => quote.id))}`
     : null;
-  const lines = input.quotes.map((quote) => `${quote.number} · ${quote.school} · ${zar(quote.totalZar)}`);
+  const lines = input.quotes.map((quote) => `${quote.number} · ${quote.organization} · ${zar(quote.totalZar)}`);
 
   const text = [
     lead,
@@ -134,7 +134,7 @@ export function buildApprovalEmail(event: ApprovalEvent, input: ApprovalEmailInp
     .map(
       (quote) =>
         `<tr><td style="padding:6px 12px 6px 0;font-weight:600">${escapeHtml(quote.number)}</td>` +
-        `<td style="padding:6px 12px 6px 0">${escapeHtml(quote.school)}</td>` +
+        `<td style="padding:6px 12px 6px 0">${escapeHtml(quote.organization)}</td>` +
         `<td style="padding:6px 0;text-align:right;white-space:nowrap">${escapeHtml(zar(quote.totalZar))}</td></tr>`,
     )
     .join("");

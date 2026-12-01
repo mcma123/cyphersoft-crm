@@ -33,8 +33,8 @@ import type { DemoMeetingSummary } from "./demo-online-meeting";
 type DemoListResult = {
   demos: Array<{
     id: string;
-    schoolId: string;
-    schoolName: string;
+    organizationId: string;
+    organizationName: string;
     contactId: string | null;
     contactName: string | null;
     salespersonUserId: string | null;
@@ -63,8 +63,8 @@ type DemoListResult = {
     conversion: number;
   };
   filters: {
-    schools: Array<{ id: string; name: string }>;
-    bookingSchools: Array<{ id: string; name: string }>;
+    organizations: Array<{ id: string; name: string }>;
+    bookingOrganizations: Array<{ id: string; name: string }>;
     salespeople: string[];
     regions?: string[];
     statuses: string[];
@@ -73,7 +73,7 @@ type DemoListResult = {
   };
 };
 
-type SchoolContactResult = {
+type OrganizationContactResult = {
   contacts: Array<{
     id: string;
     fullName: string;
@@ -81,8 +81,8 @@ type SchoolContactResult = {
     title: string | null;
     position: string;
     department: string | null;
-    schoolId: string | null;
-    schoolName: string | null;
+    organizationId: string | null;
+    organizationName: string | null;
     email: string | null;
     phone: string | null;
     whatsapp: string | null;
@@ -91,7 +91,7 @@ type SchoolContactResult = {
     ownerName: string;
     decisionRole: string | null;
     influenceLevel: string | null;
-    isPrimaryForSchool: boolean;
+    isPrimaryForOrganization: boolean;
     notes: string | null;
   }>;
 };
@@ -101,11 +101,11 @@ export function useDemosPage() {
   const canView = can("demos", "view");
   const canEdit = can("demos", "edit");
   const canDelete = can("demos", "delete");
-  const canViewContacts = can("school-contacts", "view");
-  const canEditContacts = can("school-contacts", "edit");
+  const canViewContacts = can("organization-contacts", "view");
+  const canEditContacts = can("organization-contacts", "edit");
   const assignableOwners = useAssignableOwners(canEdit || canEditContacts);
   const currentOwnerId = assignableOwners.find((owner) => owner.isCurrentUser)?.id ?? "";
-  const canDeleteContacts = can("school-contacts", "delete");
+  const canDeleteContacts = can("organization-contacts", "delete");
   const viewsWorkspace = useSavedViewsWorkspace({
     module: "demos",
     enabled: canView,
@@ -117,7 +117,7 @@ export function useDemosPage() {
   const viewCountsResult = useQuery(api.demos.getSavedViewCounts, canView ? {} : "skip");
   const view = configuration.displayMode as DemoDisplayMode;
   const search = configuration.searchText;
-  const schoolId = demoFilterValue(configuration, "schoolId");
+  const organizationId = demoFilterValue(configuration, "organizationId");
   const status = demoFilterValue(configuration, "status");
   const outcome = demoFilterValue(configuration, "outcome");
   const type = demoFilterValue(configuration, "type");
@@ -131,7 +131,7 @@ export function useDemosPage() {
   const sort = demoViewSort(configuration);
   const setSort = (value: ListSort) =>
     viewsWorkspace.updateActiveConfiguration((current) => withDemoViewSort(current, value));
-  const setSchoolId = setFilter("schoolId");
+  const setOrganizationId = setFilter("organizationId");
   const setStatus = setFilter("status");
   const setOutcome = setFilter("outcome");
   const setType = setFilter("type");
@@ -139,14 +139,14 @@ export function useDemosPage() {
   // Several regions may be picked; a record in any of them matches.
   const setRegions = (next: string[]) =>
     viewsWorkspace.updateActiveConfiguration((current) => ({ ...current, filters: withRegionValues(current.filters, next) }));
-  const ensureSeedData = useMutation(api.schools.ensureSeedData);
+  const ensureSeedData = useMutation(api.organizations.ensureSeedData);
 
   const result = useQuery(
     api.demos.listDemos,
     canView
       ? {
           search: criteria.search,
-          schoolId: criteria.schoolId as never,
+          organizationId: criteria.organizationId as never,
           status: criteria.status,
           outcome: criteria.outcome,
           type: criteria.type,
@@ -162,8 +162,8 @@ export function useDemosPage() {
     [result?.demos, sort.key, sort.dir],
   );
 
-  const schoolContacts = useQuery(api.contacts.listSchoolContacts, canViewContacts ? {} : "skip") as
-    | SchoolContactResult
+  const organizationContacts = useQuery(api.contacts.listOrganizationContacts, canViewContacts ? {} : "skip") as
+    | OrganizationContactResult
     | undefined;
   const scheduleDemo = useMutation(api.demos.scheduleDemo);
   const deleteDemos = useMutation(api.demos.deleteDemos);
@@ -195,7 +195,7 @@ export function useDemosPage() {
 
   async function handleScheduleDemo(input: ScheduleDemoInput) {
     return scheduleDemo({
-      schoolId: input.schoolId as never,
+      organizationId: input.organizationId as never,
       sourceLeadId: input.sourceLeadId as never,
       sourceDealId: input.sourceDealId as never,
       ...salespersonSelection(input.salespersonUserId),
@@ -215,7 +215,7 @@ export function useDemosPage() {
       contactId: contactId as never,
       fullName: values.fullName,
       position: values.position,
-      schoolId: values.schoolId as never,
+      organizationId: values.organizationId as never,
       title: values.title || undefined,
       department: values.department || undefined,
       email: values.email || undefined,
@@ -227,7 +227,7 @@ export function useDemosPage() {
       influenceLevel: values.influenceLevel || undefined,
       preferredCommunicationMethod: values.preferredCommunicationMethod || undefined,
       relationshipStrength: values.relationshipStrength || undefined,
-      isPrimaryForSchool: values.isPrimaryForSchool === "Yes",
+      isPrimaryForOrganization: values.isPrimaryForOrganization === "Yes",
       notes: values.notes || undefined,
     });
   }
@@ -312,8 +312,8 @@ export function useDemosPage() {
     setView,
     search,
     setSearch,
-    schoolId,
-    setSchoolId,
+    organizationId,
+    setOrganizationId,
     status,
     setStatus,
     outcome,
@@ -344,8 +344,8 @@ export function useDemosPage() {
       conversion: 0,
     },
     filters: result?.filters ?? {
-      schools: [],
-      bookingSchools: [],
+      organizations: [],
+      bookingOrganizations: [],
       salespeople: [],
       statuses: [],
       outcomes: [],
@@ -358,7 +358,7 @@ export function useDemosPage() {
       preferredCommunicationMethods: PREFERRED_COMMUNICATION_METHODS,
       relationshipStrengths: RELATIONSHIP_STRENGTHS,
     },
-    schoolContacts: schoolContacts?.contacts ?? [],
+    organizationContacts: organizationContacts?.contacts ?? [],
     handleScheduleDemo,
     handleDeleteDemos,
     bulkUpdateDemoFields,

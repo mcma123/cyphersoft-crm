@@ -181,7 +181,7 @@ test("builds Zoom OAuth with the exact callback and state", () => {
 
 test("builds Google Meet and Zoom provider payloads", () => {
   const google = googleCalendarEventPayload({
-    title: "School review",
+    title: "Organization review",
     notes: "Agenda",
     startAt: "2026-10-01T08:00:00.000Z",
     endAt: "2026-10-01T08:30:00.000Z",
@@ -193,7 +193,7 @@ test("builds Google Meet and Zoom provider payloads", () => {
   assert.deepEqual(google.attendees, [{ email: "guest@example.com" }]);
 
   const zoom = zoomMeetingPayload({
-    title: "School review",
+    title: "Organization review",
     notes: "Agenda",
     startAt: "2026-10-01T08:00:00.000Z",
     durationMinutes: 30,
@@ -213,7 +213,7 @@ test("summarizes invitation delivery outcomes", () => {
 test("builds provider-specific fallback meeting emails", () => {
   const google = meetingEmailContent({
     provider: "google_meet",
-    title: "School <review>",
+    title: "Organization <review>",
     ownerName: "Julie",
     startAt: "2026-10-01T08:00:00.000Z",
     joinUrl: "https://meet.google.com/example",
@@ -221,10 +221,10 @@ test("builds provider-specific fallback meeting emails", () => {
     notes: "Review & questions",
     fallback: true,
   });
-  assert.equal(google.subject, "Google Meet link: School <review>");
+  assert.equal(google.subject, "Google Meet link: Organization <review>");
   assert.match(google.text, /Join Google Meet: https:\/\/meet\.google\.com\/example/);
   assert.match(google.html, /in case the calendar invitation did not arrive/);
-  assert.match(google.html, /School &lt;review&gt;/);
+  assert.match(google.html, /Organization &lt;review&gt;/);
   assert.match(google.html, /Review &amp; questions/);
 
   const zoom = meetingEmailContent({
@@ -327,12 +327,12 @@ test("meetings without a video link go to Google Calendar without a Meet link", 
     startAt: "2026-11-27T07:15:00.000Z",
     endAt: "2026-11-27T08:15:00.000Z",
     timeZone: "Africa/Johannesburg",
-    attendeeEmails: ["principal@school.example"],
+    attendeeEmails: ["principal@organization.example"],
     locationMode: "Onsite",
   });
   assert.equal("conferenceData" in payload, false);
   assert.equal(payload.location, "In person");
-  assert.deepEqual(payload.attendees, [{ email: "principal@school.example" }]);
+  assert.deepEqual(payload.attendees, [{ email: "principal@organization.example" }]);
   assert.equal(payload.start.timeZone, "Africa/Johannesburg");
   assert.equal(
     "location" in googleMirrorEventPayload({ ...payload, notes: "", startAt: "a", endAt: "b", timeZone: "UTC", attendeeEmails: [], title: "x", locationMode: "Unspecified" }),

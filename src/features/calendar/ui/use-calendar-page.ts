@@ -88,7 +88,7 @@ export function useCalendarPage() {
   }, [focusDate]);
   const [ownerName, setOwnerName] = useState("all");
   const [sourceType, setSourceType] = useState("all");
-  const ensureSeedData = useMutation(api.schools.ensureSeedData);
+  const ensureSeedData = useMutation(api.organizations.ensureSeedData);
   const meetingScheduler = useMeetingScheduler(canEdit);
 
   // Local dates, not toISOString(): UTC conversion dropped the month's last day in SA time.

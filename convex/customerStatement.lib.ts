@@ -1,6 +1,6 @@
 import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
 
-// Customer statement maths (pure; no database). A statement shows what one customer (school) was
+// Customer statement maths (pure; no database). A statement shows what one customer (organization) was
 // charged and paid over a date range: a Balance Forward for everything before `from`, then each
 // invoice (+) and payment (−) inside the range with a running balance, and an ageing summary of
 // what is still owed at `to`. Draft and Cancelled invoices never appear; proforma invoices do.
@@ -171,7 +171,7 @@ export function buildCustomerStatement(input: {
   };
 }
 
-/** Customer key: invoices of the same school (by id, or by name when the id is missing). */
+/** Customer key: invoices of the same organization (by id, or by name when the id is missing). */
 export function normalizeCustomerName(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }

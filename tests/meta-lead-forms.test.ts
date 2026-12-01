@@ -12,14 +12,14 @@ import {
   parseMetaTime,
 } from "../convex/metaLeadForms.lib.ts";
 
-const ad = { id: "120200", name: "Term 4 lead ad", campaignName: "School fees campaign" };
+const ad = { id: "120200", name: "Term 4 lead ad", campaignName: "Organization fees campaign" };
 const lead = {
   id: "lead-1",
   created_time: "2026-10-26T08:12:33+0000",
   form_id: "form-9",
   field_data: [
     { name: "full_name", values: ["Thandi  Mokoena Dlamini"] },
-    { name: "email", values: ["Thandi@School.co.za"] },
+    { name: "email", values: ["Thandi@Organization.co.za"] },
     { name: "phone_number", values: ["+27 82 555 0101"] },
     { name: "company_name", values: ["Greenfield Primary"] },
     { name: "city", values: ["Pretoria"] },
@@ -36,12 +36,12 @@ test("maps a Meta lead row onto the shared lead-form submission", () => {
   assert.equal(submission.submittedLabel, "26 Oct 2026, 10:12");
   assert.equal(submission.firstName, "Thandi");
   assert.equal(submission.lastName, "Mokoena Dlamini");
-  assert.equal(submission.email, "thandi@school.co.za");
+  assert.equal(submission.email, "thandi@organization.co.za");
   assert.equal(submission.phone, "+27 82 555 0101");
   assert.equal(submission.company, "Greenfield Primary");
   assert.equal(submission.streetAddress, "Pretoria");
   assert.equal(submission.state, "Gauteng");
-  assert.equal(submission.campaignName, "School fees campaign");
+  assert.equal(submission.campaignName, "Organization fees campaign");
   assert.deepEqual(submission.answers, ["Ad: Term 4 lead ad", "How many learners do you have?: 500+"]);
 });
 
@@ -84,11 +84,11 @@ test("lead access needs leads_retrieval", () => {
 
 test("description and duplicate note name Meta as the source", () => {
   const submission = mapMetaLead(lead, ad)!;
-  assert.match(leadFormDescription(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form · School fees campaign · submitted 26 Oct 2026/);
-  assert.match(leadFormNoteText(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form submission \(School fees campaign\)/);
+  assert.match(leadFormDescription(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form · Organization fees campaign · submitted 26 Oct 2026/);
+  assert.match(leadFormNoteText(submission, META_LEAD_FORM_DATA_SOURCE), /^Meta lead form submission \(Organization fees campaign\)/);
 });
 
-test("custom role, school and province questions fill Title, Company and State", () => {
+test("custom role, organization and province questions fill Title, Company and State", () => {
   const submission = mapMetaLead(
     {
       id: "lead-2",
@@ -96,11 +96,11 @@ test("custom role, school and province questions fill Title, Company and State",
       field_data: [
         { name: "full_name", values: ["Sophie Carnegie"] },
         { name: "email", values: ["sophie@example.com"] },
-        { name: "which_province_is_your_school_located_in?", values: ["kwazulu-natal"] },
-        { name: "what_role_do_you_fill_at_your_school?", values: ["head_of_department_(hod)"] },
-        { name: "what_is_the_name_of_your_school?", values: ["Carnegie House"] },
-        { name: "what_is_your_school's_estimated_budget_for_coding_and_robotics?", values: ["r5,000_–_r10,000"] },
-        { name: "what_would_you_like_your_school's_app_to_help_with?", values: ["parent_communication_and_engagement", "tracking_teachers'_cptd_points"] },
+        { name: "which_province_is_your_organization_located_in?", values: ["kwazulu-natal"] },
+        { name: "what_role_do_you_fill_at_your_organization?", values: ["head_of_department_(hod)"] },
+        { name: "what_is_the_name_of_your_organization?", values: ["Carnegie House"] },
+        { name: "what_is_your_organization's_estimated_budget_for_coding_and_robotics?", values: ["r5,000_–_r10,000"] },
+        { name: "what_would_you_like_your_organization's_app_to_help_with?", values: ["parent_communication_and_engagement", "tracking_teachers'_cptd_points"] },
       ],
     },
     ad,
@@ -111,8 +111,8 @@ test("custom role, school and province questions fill Title, Company and State",
   assert.equal(submission.state, "Kwazulu-natal");
   assert.deepEqual(submission.answers, [
     "Ad: Term 4 lead ad",
-    "What is your school's estimated budget for coding and robotics?: R5,000 – R10,000",
-    "What would you like your school's app to help with?: Parent communication and engagement, Tracking teachers' CPTD points",
+    "What is your organization's estimated budget for coding and robotics?: R5,000 – R10,000",
+    "What would you like your organization's app to help with?: Parent communication and engagement, Tracking teachers' CPTD points",
   ]);
 });
 
@@ -120,9 +120,9 @@ test("answer codes become readable text", () => {
   assert.equal(readableMetaAnswer("less_than_r5,000"), "Less than R5,000");
   assert.equal(readableMetaAnswer("next_academic_year"), "Next academic year");
   assert.equal(readableMetaAnswer("deputy_principal", true), "Deputy Principal");
-  assert.equal(readableMetaAnswer("Primary School"), "Primary School");
-  assert.equal(metaAnswerTarget("What is your role at the school?"), "title");
-  assert.equal(metaAnswerTarget("what_is_the_name_of_your_school?"), "company");
-  assert.equal(metaAnswerTarget("Which province is your school located in?"), "state");
+  assert.equal(readableMetaAnswer("Primary Organization"), "Primary Organization");
+  assert.equal(metaAnswerTarget("What is your role at the organization?"), "title");
+  assert.equal(metaAnswerTarget("what_is_the_name_of_your_organization?"), "company");
+  assert.equal(metaAnswerTarget("Which province is your organization located in?"), "state");
   assert.equal(metaAnswerTarget("Which age group are you looking to support?"), null);
 });

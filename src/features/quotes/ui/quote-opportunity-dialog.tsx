@@ -27,7 +27,7 @@ type OpportunityOption = { id: string; label: string; account: string };
 export type QuoteOpportunityTarget = {
   id: string;
   quoteNumber: string;
-  school: string;
+  organization: string;
   sourceDealId: string | null;
 };
 
@@ -36,7 +36,7 @@ export type QuoteOpportunityChoice = { createNew: true } | { sourceDealId: strin
 const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
 // "Create Deal for Quote" pop-up: creates a deal from the quote (default for unlinked quotes), or
-// links/changes it to an existing deal. Deals for the quote's own school are listed first.
+// links/changes it to an existing deal. Deals for the quote's own organization are listed first.
 export function QuoteOpportunityDialog({
   quote,
   opportunityOptions,
@@ -51,14 +51,14 @@ export function QuoteOpportunityDialog({
   const [value, setValue] = useState(NOT_LINKED);
   const [saving, setSaving] = useState(false);
 
-  const { sameSchool, others } = useMemo(() => {
-    const school = normalize(quote?.school ?? "");
+  const { sameOrganization, others } = useMemo(() => {
+    const organization = normalize(quote?.organization ?? "");
     const options = opportunityOptions.map((option) => ({ ...option, id: String(option.id) }));
     return {
-      sameSchool: options.filter((option) => normalize(option.account) === school),
-      others: options.filter((option) => normalize(option.account) !== school),
+      sameOrganization: options.filter((option) => normalize(option.account) === organization),
+      others: options.filter((option) => normalize(option.account) !== organization),
     };
-  }, [opportunityOptions, quote?.school]);
+  }, [opportunityOptions, quote?.organization]);
 
   useEffect(() => {
     if (!quote) return;
@@ -86,12 +86,12 @@ export function QuoteOpportunityDialog({
               <SelectValue placeholder="Select a deal" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={CREATE_NEW}>+ Create a new deal for {quote?.school}</SelectItem>
+              <SelectItem value={CREATE_NEW}>+ Create a new deal for {quote?.organization}</SelectItem>
               <SelectItem value={NOT_LINKED}>Not linked</SelectItem>
-              {sameSchool.length ? (
+              {sameOrganization.length ? (
                 <SelectGroup>
-                  <SelectLabel>Existing deals for {quote?.school}</SelectLabel>
-                  {sameSchool.map((option) => (
+                  <SelectLabel>Existing deals for {quote?.organization}</SelectLabel>
+                  {sameOrganization.map((option) => (
                     <SelectItem key={option.id} value={option.id}>
                       {option.label}
                     </SelectItem>
@@ -99,7 +99,7 @@ export function QuoteOpportunityDialog({
                 </SelectGroup>
               ) : null}
               <SelectGroup>
-                <SelectLabel>Deals for other schools</SelectLabel>
+                <SelectLabel>Deals for other organizations</SelectLabel>
                 {others.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
                     {option.label}
@@ -110,14 +110,14 @@ export function QuoteOpportunityDialog({
           </Select>
           {value === CREATE_NEW ? (
             <p className="text-xs text-muted-foreground">
-              Creates a deal named "{quote?.school} - {quote?.quoteNumber}", owned by the quote's
+              Creates a deal named "{quote?.organization} - {quote?.quoteNumber}", owned by the quote's
               owner and valued at the quote total.
             </p>
           ) : null}
-          {value === CREATE_NEW && sameSchool.length ? (
+          {value === CREATE_NEW && sameOrganization.length ? (
             <p className="text-xs text-amber-700">
-              {quote?.school} already has {sameSchool.length} deal
-              {sameSchool.length === 1 ? "" : "s"}. Pick it from the list instead to avoid a
+              {quote?.organization} already has {sameOrganization.length} deal
+              {sameOrganization.length === 1 ? "" : "s"}. Pick it from the list instead to avoid a
               duplicate in Forecast.
             </p>
           ) : null}

@@ -40,8 +40,8 @@ type ContactListResult = {
     position: string;
     email: string | null;
     phone: string | null;
-    schoolId: string | null;
-    schoolName: string | null;
+    organizationId: string | null;
+    organizationName: string | null;
     accountId: string | null;
     accountName: string | null;
     ownerName: string;
@@ -58,14 +58,14 @@ type ContactListResult = {
     ownerUserId: string | null;
     decisionRole: string | null;
     influenceLevel: string | null;
-    isPrimaryForSchool: boolean;
+    isPrimaryForOrganization: boolean;
     notes: string | null;
     lastName: string | null;
     createdAt: string;
     updatedAt: string;
   }>;
   filters: {
-    schools: Array<{ id: string; name: string }>;
+    organizations: Array<{ id: string; name: string }>;
     accounts: Array<{ id: string; name: string }>;
     contactRoles: readonly string[];
     regions?: string[];
@@ -97,7 +97,7 @@ export function useContactsPage() {
   const archiveScope: ArchiveScope = criteria.archiveScope;
   const query = views.activeConfiguration.searchText;
   const accountFilter = criteria.accountId ?? "all";
-  const schoolFilter = criteria.schoolId ?? "all";
+  const organizationFilter = criteria.organizationId ?? "all";
   const contactRoleFilter = criteria.contactRole ?? "all";
   const regions = regionValues(views.activeConfiguration.filters);
   const ownerFilter = criteria.ownerName ?? "all";
@@ -117,13 +117,13 @@ export function useContactsPage() {
   const setSort = (value: ListSort) =>
     updateActiveConfiguration((current) => withContactViewSort(current, value));
   const setAccountFilter = setFilter("accountId");
-  const setSchoolFilter = setFilter("schoolId");
+  const setOrganizationFilter = setFilter("organizationId");
   const setContactRoleFilter = setFilter("contactRole");
   // Several regions may be picked; a record in any of them matches.
   const setRegions = (next: string[]) =>
     updateActiveConfiguration((current) => ({ ...current, filters: withRegionValues(current.filters, next) }));
   const setOwnerFilter = setFilter("ownerName");
-  const ensureSeedData = useMutation(api.schools.ensureSeedData);
+  const ensureSeedData = useMutation(api.organizations.ensureSeedData);
 
   const result = useQuery(
     api.contacts.listContacts,
@@ -131,7 +131,7 @@ export function useContactsPage() {
       ? {
           search: criteria.search || undefined,
           accountId: criteria.accountId as never,
-          schoolId: criteria.schoolId as never,
+          organizationId: criteria.organizationId as never,
           ownerName: criteria.ownerName,
           contactRole: criteria.contactRole,
           regions: regions.length ? regions : undefined,
@@ -151,7 +151,7 @@ export function useContactsPage() {
   const deleteContacts = useMutation(api.contacts.deleteContacts);
   const setContactsArchived = useMutation(api.contacts.setContactsArchived);
   const bulkUpdateContactFieldsMutation = useMutation(api.contacts.bulkUpdateContactFields);
-  const markContactLeftSchoolMutation = useMutation(api.contacts.markContactLeftSchool);
+  const markContactLeftOrganizationMutation = useMutation(api.contacts.markContactLeftOrganization);
   const convertContactToLeadMutation = useMutation(api.leads.convertContactToLead);
   const convertContactsToLeadsMutation = useMutation(api.leads.convertContactsToLeads);
   const updateContactMutation = useMutation(api.contacts.updateContact);
@@ -174,7 +174,7 @@ export function useContactsPage() {
       title: values.title || undefined,
       position: values.position,
       accountId: values.accountId ? (values.accountId as never) : undefined,
-      schoolId: values.schoolId ? (values.schoolId as never) : undefined,
+      organizationId: values.organizationId ? (values.organizationId as never) : undefined,
       email: values.email || undefined,
       phone: values.phone || undefined,
       ...(ownerSelectionPayload(values.ownerUserId) as { ownerUserId?: never; ownerName?: string }),
@@ -231,13 +231,13 @@ export function useContactsPage() {
     );
   }
 
-  async function handleContactLeftSchool(input: {
+  async function handleContactLeftOrganization(input: {
     contactId: string;
     archiveContact: boolean;
     replacement?: { fullName: string; email?: string; phone?: string; title?: string; role?: string };
     updateLinkedLeads: boolean;
   }) {
-    return markContactLeftSchoolMutation({ ...input, contactId: input.contactId as never });
+    return markContactLeftOrganizationMutation({ ...input, contactId: input.contactId as never });
   }
 
   // Contact drawer: updateContact overwrites every field, so the drawer sends the full record.
@@ -256,12 +256,12 @@ export function useContactsPage() {
       whatsapp: values.whatsapp || undefined,
       preferredCommunicationMethod: values.preferredCommunicationMethod || undefined,
       relationshipStrength: values.relationshipStrength || undefined,
-      schoolId: values.schoolId ? (values.schoolId as never) : undefined,
+      organizationId: values.organizationId ? (values.organizationId as never) : undefined,
       accountId: values.accountId ? (values.accountId as never) : undefined,
       ...owner,
       decisionRole: values.decisionRole || undefined,
       influenceLevel: values.influenceLevel || undefined,
-      isPrimaryForSchool: values.isPrimaryForSchool,
+      isPrimaryForOrganization: values.isPrimaryForOrganization,
       emailOptOut: values.emailOptOut,
       notes: values.notes || undefined,
     });
@@ -320,8 +320,8 @@ export function useContactsPage() {
     setQuery,
     accountFilter,
     setAccountFilter,
-    schoolFilter,
-    setSchoolFilter,
+    organizationFilter,
+    setOrganizationFilter,
     contactRoleFilter,
     setContactRoleFilter,
     regions,
@@ -333,7 +333,7 @@ export function useContactsPage() {
     sortOptions: CONTACT_SORT_OPTIONS,
     contacts: sortedContacts,
     filters: result?.filters ?? {
-      schools: [],
+      organizations: [],
       accounts: [],
       contactRoles: CONTACT_ROLES,
     },
@@ -344,7 +344,7 @@ export function useContactsPage() {
     handleBulkUpdateContactFields,
     handleConvertContactToLead,
     handleConvertContactsToLeads,
-    handleContactLeftSchool,
+    handleContactLeftOrganization,
     handleUpdateContact,
     handleLogContactActivity,
     handleContactWhatsApp,
@@ -370,12 +370,12 @@ export type ContactEditValues = {
   whatsapp: string;
   preferredCommunicationMethod: string;
   relationshipStrength: string;
-  schoolId: string;
+  organizationId: string;
   accountId: string;
   ownerUserId: string;
   decisionRole: string;
   influenceLevel: string;
-  isPrimaryForSchool: boolean;
+  isPrimaryForOrganization: boolean;
   emailOptOut: boolean;
   notes: string;
 };
@@ -416,13 +416,13 @@ export function useContactMerge(recordIds: string[], enabled: boolean) {
   };
 }
 
-// Every active school/account the viewer may link contacts to (used by bulk "Update field").
+// Every active organization/account the viewer may link contacts to (used by bulk "Update field").
 export function useContactLinkOptions(enabled: boolean) {
   const { can } = useSession();
-  const schools = useQuery(api.schools.listSchoolOptions, enabled && can("schools") ? {} : "skip");
+  const organizations = useQuery(api.organizations.listOrganizationOptions, enabled && can("organizations") ? {} : "skip");
   const accounts = useQuery(api.accounts.listAccountOptions, enabled && can("accounts") ? {} : "skip");
   return {
-    schools: (schools ?? []) as Array<{ id: string; name: string }>,
+    organizations: (organizations ?? []) as Array<{ id: string; name: string }>,
     accounts: (accounts ?? []) as Array<{ id: string; name: string }>,
   };
 }

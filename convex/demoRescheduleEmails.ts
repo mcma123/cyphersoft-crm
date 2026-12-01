@@ -79,7 +79,7 @@ export const sendRescheduled = internalAction({
     const crmUrl = origin ? `${origin}/demos?demo=${encodeURIComponent(String(context.demoId))}` : null;
     const startAt = new Date(context.scheduledAt).toISOString();
     const endAt = new Date(Date.parse(context.scheduledAt) + DEMO_MINUTES * 60_000).toISOString();
-    const title = `${context.school || "School"} demo`;
+    const title = `${context.organization || "Organization"} demo`;
     const when = formatWhen(startAt, context.timeZone);
     const previousWhen = Number.isFinite(Date.parse(args.previousScheduledAt))
       ? formatWhen(args.previousScheduledAt, context.timeZone)
@@ -103,7 +103,7 @@ export const sendRescheduled = internalAction({
         demoRescheduledEmail({
           purpose: args.purpose,
           recipientName: recipient.name,
-          school: context.school,
+          organization: context.organization,
           productLabel: context.productLabel,
           demoType: context.demoType,
           previousWhen,

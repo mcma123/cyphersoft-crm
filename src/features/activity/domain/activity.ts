@@ -114,7 +114,7 @@ export type ActivityReportMetric = (typeof ACTIVITY_REPORT_METRICS)[number];
 
 export type ActivityReportRow = {
   id: string;
-  recordType: "lead" | "school" | "deal" | "contact" | "manual" | "quote" | "email" | "whatsapp" | "meeting";
+  recordType: "lead" | "organization" | "deal" | "contact" | "manual" | "quote" | "email" | "whatsapp" | "meeting";
   activityDate: string;
   occurredAt: string;
   primaryLabel: string;

@@ -270,7 +270,7 @@ export function AccountsPage() {
   const canCreate = can("accounts", "create");
   const canEdit = can("accounts", "edit");
   const canDelete = can("accounts", "delete");
-  const canExport = can("schools", "export");
+  const canExport = can("organizations", "export");
 
   const isArchivedView = archiveScope === "archived";
   const selectedIds = rows.filter((row) => selectedAccountIds.has(row.id)).map((row) => row.id);

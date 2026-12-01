@@ -25,10 +25,10 @@ const ACCESSORS = {
 };
 
 const rows: Row[] = [
-  { _id: "a", name: "beta school", createdAt: "2026-01-03T00:00:00.000Z", updatedAt: "2026-02-01T00:00:00.000Z", value: 50 },
-  { _id: "b", name: "Alpha School", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-02-03T00:00:00.000Z" },
-  { _id: "c", name: "School 10", createdAt: "2026-01-02T00:00:00.000Z", updatedAt: "2026-02-02T00:00:00.000Z", value: 200 },
-  { _id: "d", name: "School 9", createdAt: "2026-01-04T00:00:00.000Z", updatedAt: "2026-02-04T00:00:00.000Z", value: 200 },
+  { _id: "a", name: "beta organization", createdAt: "2026-01-03T00:00:00.000Z", updatedAt: "2026-02-01T00:00:00.000Z", value: 50 },
+  { _id: "b", name: "Alpha Organization", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-02-03T00:00:00.000Z" },
+  { _id: "c", name: "Organization 10", createdAt: "2026-01-02T00:00:00.000Z", updatedAt: "2026-02-02T00:00:00.000Z", value: 200 },
+  { _id: "d", name: "Organization 9", createdAt: "2026-01-04T00:00:00.000Z", updatedAt: "2026-02-04T00:00:00.000Z", value: 200 },
   { _id: "e", createdAt: "2026-01-05T00:00:00.000Z", updatedAt: "2026-02-05T00:00:00.000Z", value: 10 },
 ];
 

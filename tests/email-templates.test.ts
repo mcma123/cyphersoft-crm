@@ -40,9 +40,9 @@ test("duplicate names stay within the name limit", () => {
 
 test("unknown merge fields are found and rejected", () => {
   assert.deepEqual(findUnknownMergeFields("Hi {{first_name}} from {{ Company }} and {{sender_name}}"), []);
-  assert.deepEqual(findUnknownMergeFields("Hi {{firstname}}, {{school}} {{school}} {{ }}"), [
+  assert.deepEqual(findUnknownMergeFields("Hi {{firstname}}, {{organization}} {{organization}} {{ }}"), [
     "{{firstname}}",
-    "{{school}}",
+    "{{organization}}",
     "{{ }}",
   ]);
   const result = validateEmailTemplate({ name: "Intro", subject: "Hello {{surname}}", body: "Hi {{first_name}}" });

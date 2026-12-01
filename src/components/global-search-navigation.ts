@@ -4,7 +4,7 @@
 export const GLOBAL_SEARCH_TYPES = [
   "lead",
   "deal",
-  "school",
+  "organization",
   "contact",
   "quote",
   "invoice",
@@ -31,8 +31,8 @@ export function globalSearchDestination(result: GlobalSearchResult): GlobalSearc
       return { to: "/leads", search: { lead: result.id } };
     case "deal":
       return { to: "/deals", search: { deal: result.id } };
-    case "school":
-      return { to: "/schools", search: { school: result.id } };
+    case "organization":
+      return { to: "/organizations", search: { organization: result.id } };
     case "contact":
       return { to: "/contacts", search: { contact: result.id } };
     case "quote":

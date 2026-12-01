@@ -138,7 +138,7 @@ export type EmailLogRecordLink =
   | { to: "/deals"; search: { deal: string } }
   | { to: "/contacts"; search: { contact: string } }
   | { to: "/quotes"; search: { quote: string } }
-  | { to: "/schools" };
+  | { to: "/organizations" };
 
 /** Deep link for a logged email's linked record, when the record type has one. */
 export function emailLogRecordLink(targetType: string | null, targetId: string | null): EmailLogRecordLink | null {
@@ -147,6 +147,6 @@ export function emailLogRecordLink(targetType: string | null, targetId: string |
   if (targetType === "deal") return { to: "/deals", search: { deal: targetId } };
   if (targetType === "contact") return { to: "/contacts", search: { contact: targetId } };
   if (targetType === "quote") return { to: "/quotes", search: { quote: targetId } };
-  if (targetType === "school") return { to: "/schools" };
+  if (targetType === "organization") return { to: "/organizations" };
   return null;
 }

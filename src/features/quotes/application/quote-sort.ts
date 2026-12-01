@@ -11,14 +11,14 @@ import {
 // Client-side sort options for the Quotes workspace lists. getWorkspace and listSales already load every
 // accessible record, so sorting happens in the browser after any filtering.
 
-const SCHOOL_OPTION: SortOption = { key: "school", label: "School A–Z", kind: "text", defaultDir: "asc" };
+const ORGANIZATION_OPTION: SortOption = { key: "organization", label: "Organization A–Z", kind: "text", defaultDir: "asc" };
 const TOTAL_OPTION: SortOption = { key: "total", label: "Total", kind: "number", defaultDir: "desc" };
 
 // Structural shapes of the getWorkspace rows (dates are ISO strings, so they compare lexically).
 export type SortableQuote = {
   id: string;
   quoteNumber: string;
-  school: string;
+  organization: string;
   date: string;
   total: number;
   createdAt?: string | null;
@@ -29,7 +29,7 @@ export type SortableQuote = {
 export type SortableInvoice = {
   id: string;
   invoiceNumber: string;
-  school: string;
+  organization: string;
   date: string;
   total: number;
   paidAt?: string | null;
@@ -40,7 +40,7 @@ export type SortableInvoice = {
 export type SortableDeliveryNote = {
   id: string;
   deliveryNoteNumber: string;
-  school: string;
+  organization: string;
   date: string;
   createdAt: string;
   updatedAt: string;
@@ -62,7 +62,7 @@ export const QUOTE_SORT_OPTIONS: readonly SortOption[] = [
   { key: "date", label: "Quote date", kind: "date", defaultDir: "desc" },
   TOTAL_OPTION,
   { key: "number", label: "Quote number", kind: "text", defaultDir: "desc" },
-  SCHOOL_OPTION,
+  ORGANIZATION_OPTION,
 ];
 export const DEFAULT_QUOTE_SORT: ListSort = DEFAULT_LIST_SORT;
 
@@ -72,7 +72,7 @@ const quoteAccessors: SortAccessors<SortableQuote> = {
   date: (quote) => quote.date,
   total: (quote) => quote.total,
   number: (quote) => quote.quoteNumber,
-  school: (quote) => quote.school,
+  organization: (quote) => quote.organization,
   archivedAt: (quote) => quote.archivedAt,
 };
 
@@ -97,7 +97,7 @@ export const INVOICE_SORT_OPTIONS: readonly SortOption[] = [
   { key: "date", label: "Invoice date", kind: "date", defaultDir: "desc" },
   TOTAL_OPTION,
   { key: "number", label: "Invoice number", kind: "text", defaultDir: "desc" },
-  SCHOOL_OPTION,
+  ORGANIZATION_OPTION,
   { key: "paidAt", label: "Paid date", kind: "date", defaultDir: "desc" },
 ];
 export const DEFAULT_INVOICE_SORT: ListSort = DEFAULT_LIST_SORT;
@@ -108,7 +108,7 @@ const invoiceAccessors: SortAccessors<SortableInvoice> = {
   date: (invoice) => invoice.date,
   total: (invoice) => invoice.total,
   number: (invoice) => invoice.invoiceNumber,
-  school: (invoice) => invoice.school,
+  organization: (invoice) => invoice.organization,
   paidAt: (invoice) => invoice.paidAt,
 };
 
@@ -121,7 +121,7 @@ export const DELIVERY_NOTE_SORT_OPTIONS: readonly SortOption[] = [
   RECENTLY_ADDED_OPTION,
   { key: "date", label: "Delivery date", kind: "date", defaultDir: "desc" },
   { key: "number", label: "Delivery note number", kind: "text", defaultDir: "desc" },
-  SCHOOL_OPTION,
+  ORGANIZATION_OPTION,
 ];
 export const DEFAULT_DELIVERY_NOTE_SORT: ListSort = DEFAULT_LIST_SORT;
 
@@ -130,7 +130,7 @@ const deliveryNoteAccessors: SortAccessors<SortableDeliveryNote> = {
   createdAt: (note) => note.createdAt,
   date: (note) => note.date,
   number: (note) => note.deliveryNoteNumber,
-  school: (note) => note.school,
+  organization: (note) => note.organization,
 };
 
 export function sortDeliveryNotes<T extends SortableDeliveryNote>(notes: readonly T[], sort: ListSort): T[] {

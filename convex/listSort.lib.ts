@@ -1,4 +1,4 @@
-// Shared list sorting for every CRM module (Leads, Deals, Tasks, Contacts, Schools, Accounts, Demos,
+// Shared list sorting for every CRM module (Leads, Deals, Tasks, Contacts, Organizations, Accounts, Demos,
 // Quotes, Products, Forecast). Dependency-free: imported by Convex queries, the browser, and tests.
 
 export type SortDirection = "asc" | "desc";

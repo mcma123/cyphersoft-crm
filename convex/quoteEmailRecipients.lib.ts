@@ -105,7 +105,7 @@ export function searchQuoteEmailRecipients(
 
 /**
  * The person's name for each address on a quote/invoice email, so {{first_name}} and {{name}} can be
- * filled in: a School Contact first, then a Lead, then a Deal contact. Unknown addresses get "".
+ * filled in: an Organization Contact first, then a Lead, then a Deal contact. Unknown addresses get "".
  */
 export function recipientNamesByEmail(
   emails: string[],

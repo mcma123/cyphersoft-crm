@@ -35,12 +35,12 @@ export function matchesLeadExactFilter(lead: LeadCountRecord, filter: LeadViewCo
         lead.tag === value ||
         (Array.isArray(lead.followUpTags) && (lead.followUpTags as unknown[]).includes(value))
       );
-    // The lead's own Region (state), else its school's; the caller attaches `schoolRegion`.
+    // The lead's own Region (state), else its organization's; the caller attaches `organizationRegion`.
     // Case-insensitive, like region.lib.ts sameRegion (this file stays import-free).
     case "region": {
       const own = typeof lead.state === "string" ? lead.state.trim() : "";
-      const school = typeof lead.schoolRegion === "string" ? lead.schoolRegion.trim() : "";
-      return (own || school).toLowerCase() === value.toLowerCase();
+      const organization = typeof lead.organizationRegion === "string" ? lead.organizationRegion.trim() : "";
+      return (own || organization).toLowerCase() === value.toLowerCase();
     }
     // Also set by the caller (leadNextFollowUpMap); "none" means no open follow-up.
     case "nextFollowUp": {

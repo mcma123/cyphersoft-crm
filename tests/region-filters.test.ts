@@ -25,7 +25,7 @@ import { countDealsForView } from "../convex/dealViewCounts.lib.ts";
 import { matchesDealFilters } from "../convex/dealFilters.lib.ts";
 import { EMAIL_RECIPIENT_FILTER_COLUMNS } from "../convex/emailRecipients.lib.ts";
 
-test("a record's own region wins, else its school's", () => {
+test("a record's own region wins, else its organization's", () => {
   assert.equal(resolveRegion(" Gauteng ", "Limpopo"), "Gauteng");
   assert.equal(resolveRegion("", "Limpopo "), "Limpopo");
   assert.equal(resolveRegion(undefined, undefined), "");
@@ -37,18 +37,18 @@ test("region matching and options ignore case", () => {
   assert.deepEqual(distinctRegions(["Limpopo", "gauteng", "Gauteng", "", null, " Limpopo "]), ["gauteng", "Limpopo"]);
 });
 
-test("lead Region filter uses the lead's Region, else its school's", () => {
+test("lead Region filter uses the lead's Region, else its organization's", () => {
   const filter = { column: "region", value: "gauteng" };
-  assert.ok(matchesLeadExactFilter({ state: "Gauteng", schoolRegion: "Limpopo" }, filter));
-  assert.ok(matchesLeadExactFilter({ state: "", schoolRegion: "Gauteng" }, filter));
-  assert.ok(!matchesLeadExactFilter({ state: "Limpopo", schoolRegion: "Gauteng" }, filter));
+  assert.ok(matchesLeadExactFilter({ state: "Gauteng", organizationRegion: "Limpopo" }, filter));
+  assert.ok(matchesLeadExactFilter({ state: "", organizationRegion: "Gauteng" }, filter));
+  assert.ok(!matchesLeadExactFilter({ state: "Limpopo", organizationRegion: "Gauteng" }, filter));
   assert.ok(!matchesLeadExactFilter({}, filter));
 });
 
 test("deal Region filter matches the mapped region in lists and view counts", () => {
   assert.ok(matchesDealFilters({ region: "Gauteng" } as never, [{ column: "region", value: "GAUTENG" }]));
   const base = {
-    name: "Deal", account: "School", contactName: "", contactEmail: "", stage: "Quote", status: "Open",
+    name: "Deal", account: "Organization", contactName: "", contactEmail: "", stage: "Quote", status: "Open",
     value: 100, probability: 40, closeDate: "", ownerName: "Seller",
   };
   const deals = [{ ...base, region: "Gauteng" }, { ...base, region: "Limpopo" }, { ...base }];
@@ -154,7 +154,7 @@ test("Emails > Send, Leads and Deals filters match any of several regions", () =
 
   const leads = [
     { state: "Vaal" },
-    { state: "", schoolRegion: "Vaal Triangle" },
+    { state: "", organizationRegion: "Vaal Triangle" },
     { state: "Gauteng" },
     { state: "vaal region" },
   ];

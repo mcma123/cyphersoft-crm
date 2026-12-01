@@ -12,18 +12,18 @@ import { normalizeForecastRecipientEmail, suppressionReasonLabel } from "./forec
 import { requireUserEmailSender } from "./emailSenderSettingsData";
 import { externalDisplayName } from "./ownerMatching.lib";
 import {
-  canAccessSchoolManagementModule,
+  canAccessOrganizationManagementModule,
   requireDemoEditor,
   requireContactDeleter,
   requireContactEditor,
   requireContactViewer,
   requireOrganogramEditor,
   requireOrganogramViewer,
-  requireSchoolContactDeleter,
-  requireSchoolContactEditor,
-  requireSchoolContactViewer,
-} from "./schoolManagementAccess";
-import { findSchoolIdByName } from "./schoolManagementSeed";
+  requireOrganizationContactDeleter,
+  requireOrganizationContactEditor,
+  requireOrganizationContactViewer,
+} from "./organizationManagementAccess";
+import { findOrganizationIdByName } from "./organizationManagementSeed";
 import {
   BulkOutcomes,
   combineBulkOutcomes,
@@ -86,18 +86,18 @@ const contactMergeFields = [
   "mailingCountry",
   "preferredCommunicationMethod",
   "relationshipStrength",
-  "schoolId",
+  "organizationId",
   "accountId",
   "ownerName",
   "decisionRole",
   "influenceLevel",
-  "isPrimaryForSchool",
+  "isPrimaryForOrganization",
   "notes",
 ] as const;
 
 const contactMergeChoiceValidator = v.object({ field: v.string(), sourceId: v.id("crm_contacts") });
 
-const contactRoles = ["School stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
+const contactRoles = ["Organization stakeholder", "Account stakeholder", "Shared stakeholder"] as const;
 
 const contactPositions = [
   "Principal",
@@ -107,7 +107,7 @@ const contactPositions = [
   "Procurement Officer",
   "IT Coordinator",
   "Teacher",
-  "School Board Member",
+  "Organization Board Member",
   "Owner/Director",
   "Other",
 ] as const;
@@ -152,8 +152,8 @@ function isRelationshipStrength(value: string): value is RelationshipStrength {
   return relationshipStrengths.includes(value as RelationshipStrength);
 }
 
-function optionalSchoolId(value: string | undefined | null) {
-  return value ? (value as Id<"crm_schools">) : undefined;
+function optionalOrganizationId(value: string | undefined | null) {
+  return value ? (value as Id<"crm_organizations">) : undefined;
 }
 
 function optionalAccountId(value: string | undefined | null) {
@@ -193,7 +193,7 @@ function normalizeImportTimestamp(value: string, fallback: string) {
 
 function normalizeContactRole(
   value: string | undefined,
-  schoolId: Id<"crm_schools"> | undefined,
+  organizationId: Id<"crm_organizations"> | undefined,
   accountId: Id<"crm_accounts"> | undefined,
 ): ContactRole {
   if (value) {
@@ -203,7 +203,7 @@ function normalizeContactRole(
     return value;
   }
 
-  if (schoolId && accountId) {
+  if (organizationId && accountId) {
     return "Shared stakeholder";
   }
 
@@ -211,7 +211,7 @@ function normalizeContactRole(
     return "Account stakeholder";
   }
 
-  return "School stakeholder";
+  return "Organization stakeholder";
 }
 
 function normalizeDecisionRole(value: string | undefined) {
@@ -272,17 +272,17 @@ function normalizeRelationshipStrength(value: string | undefined) {
 
 async function validateLinkTargets(
   ctx: MutationCtx,
-  schoolId: Id<"crm_schools"> | undefined,
+  organizationId: Id<"crm_organizations"> | undefined,
   accountId: Id<"crm_accounts"> | undefined,
 ) {
-  if (!schoolId && !accountId) {
-    throw new ConvexError("A contact must be linked to a school, an account, or both.");
+  if (!organizationId && !accountId) {
+    throw new ConvexError("A contact must be linked to an organization, an account, or both.");
   }
 
-  if (schoolId) {
-    const school = await ctx.db.get(schoolId);
-    if (!school) {
-      throw new ConvexError("Linked school was not found.");
+  if (organizationId) {
+    const organization = await ctx.db.get(organizationId);
+    if (!organization) {
+      throw new ConvexError("Linked organization was not found.");
     }
   }
 
@@ -294,27 +294,27 @@ async function validateLinkTargets(
   }
 }
 
-async function clearPrimaryContactForSchool(
+async function clearPrimaryContactForOrganization(
   ctx: MutationCtx,
-  schoolId: Id<"crm_schools"> | undefined,
+  organizationId: Id<"crm_organizations"> | undefined,
   excludeContactId?: Id<"crm_contacts">,
 ) {
-  if (!schoolId) {
+  if (!organizationId) {
     return;
   }
 
   const existingContacts = await ctx.db
     .query("crm_contacts")
-    .withIndex("by_schoolId", (builder) => builder.eq("schoolId", schoolId))
+    .withIndex("by_organizationId", (builder) => builder.eq("organizationId", organizationId))
     .collect();
 
   for (const contact of existingContacts) {
-    if (contact._id === excludeContactId || !contact.isPrimaryForSchool) {
+    if (contact._id === excludeContactId || !contact.isPrimaryForOrganization) {
       continue;
     }
 
     await ctx.db.patch(contact._id, {
-      isPrimaryForSchool: false,
+      isPrimaryForOrganization: false,
       updatedAt: new Date().toISOString(),
     });
   }
@@ -322,7 +322,7 @@ async function clearPrimaryContactForSchool(
 
 function mapContactProjection(
   document: Doc<"crm_contacts">,
-  schoolMap: Map<string, Doc<"crm_schools">>,
+  organizationMap: Map<string, Doc<"crm_organizations">>,
   accountMap: Map<string, Doc<"crm_accounts">>,
 ) {
   return {
@@ -348,15 +348,15 @@ function mapContactProjection(
     mailingCountry: document.mailingCountry || null,
     preferredCommunicationMethod: document.preferredCommunicationMethod || null,
     relationshipStrength: document.relationshipStrength || null,
-    schoolId: document.schoolId ?? null,
-    schoolName: document.schoolId ? (schoolMap.get(document.schoolId)?.name ?? null) : null,
+    organizationId: document.organizationId ?? null,
+    organizationName: document.organizationId ? (organizationMap.get(document.organizationId)?.name ?? null) : null,
     accountId: document.accountId ?? null,
     accountName: document.accountId ? (accountMap.get(document.accountId)?.name ?? null) : null,
     ownerUserId: document.ownerUserId ?? null,
     ownerName: document.ownerName,
     decisionRole: document.decisionRole || null,
     influenceLevel: document.influenceLevel || null,
-    isPrimaryForSchool: document.isPrimaryForSchool,
+    isPrimaryForOrganization: document.isPrimaryForOrganization,
     notes: document.notes || null,
     archivedAt: document.archivedAt ?? null,
     createdAt: document.createdAt,
@@ -420,7 +420,7 @@ async function appendDecisionProcessAudit(
   input: {
     actorUserId: Id<"users">;
     actorDisplayName: string;
-    schoolId: Id<"crm_schools">;
+    organizationId: Id<"crm_organizations">;
     detail: string;
     data?: Record<string, unknown>;
   },
@@ -429,9 +429,9 @@ async function appendDecisionProcessAudit(
     occurredAt: new Date().toISOString(),
     actorUserId: input.actorUserId,
     actorDisplayName: input.actorDisplayName,
-    eventType: "school.decision_process_updated",
-    aggregateType: "school",
-    aggregateId: input.schoolId,
+    eventType: "organization.decision_process_updated",
+    aggregateType: "organization",
+    aggregateId: input.organizationId,
     detail: input.detail,
     data: input.data ?? null,
     metadata: { source: "organogram" },
@@ -455,7 +455,7 @@ function matchesContactSearch(contact: ReturnType<typeof mapContactProjection>, 
     contact.contactRole,
     contact.decisionRole,
     contact.influenceLevel,
-    contact.schoolName,
+    contact.organizationName,
     contact.accountName,
   ]
     .filter(Boolean)
@@ -466,30 +466,30 @@ function matchesContactSearch(contact: ReturnType<typeof mapContactProjection>, 
 }
 
 type ContactFilterCriteria = {
-  mode: "all" | "school";
+  mode: "all" | "organization";
   search?: string;
-  schoolId?: string;
+  organizationId?: string;
   accountId?: string;
   ownerName?: string;
   position?: string;
   decisionRole?: string;
   contactRole?: string;
-  // The contact's own province, else its school's region (region.lib.ts); any of these matches.
+  // The contact's own province, else its organization's region (region.lib.ts); any of these matches.
   regions?: readonly string[];
   archiveScope: ArchiveScope;
 };
 
-function contactRegion(contact: Doc<"crm_contacts">, schoolMap: Map<string, Doc<"crm_schools">>) {
+function contactRegion(contact: Doc<"crm_contacts">, organizationMap: Map<string, Doc<"crm_organizations">>) {
   return resolveRegion(
     contact.mailingStateProvince,
-    contact.schoolId ? schoolMap.get(contact.schoolId)?.region : undefined,
+    contact.organizationId ? organizationMap.get(contact.organizationId)?.region : undefined,
   );
 }
 
-// Single filter path for the Contacts list, school-contact list, and saved-view counts.
+// Single filter path for the Contacts list, organization-contact list, and saved-view counts.
 function filterContactDocuments(
   contacts: Doc<"crm_contacts">[],
-  schoolMap: Map<string, Doc<"crm_schools">>,
+  organizationMap: Map<string, Doc<"crm_organizations">>,
   accountMap: Map<string, Doc<"crm_accounts">>,
   criteria: ContactFilterCriteria,
 ) {
@@ -501,24 +501,24 @@ function filterContactDocuments(
   const regions = criteria.regions ?? [];
   return contacts
     .filter((contact) => matchesArchiveScope(contact, criteria.archiveScope))
-    .filter((contact) => (criteria.mode === "school" ? !!contact.schoolId : true))
-    .filter((contact) => (criteria.schoolId ? contact.schoolId === criteria.schoolId : true))
+    .filter((contact) => (criteria.mode === "organization" ? !!contact.organizationId : true))
+    .filter((contact) => (criteria.organizationId ? contact.organizationId === criteria.organizationId : true))
     .filter((contact) => (criteria.accountId ? contact.accountId === criteria.accountId : true))
     .filter((contact) => (ownerName ? contact.ownerName === ownerName : true))
     .filter((contact) => (position ? contact.position === position : true))
     .filter((contact) => (decisionRole ? contact.decisionRole === decisionRole : true))
     .filter((contact) => (contactRole ? contact.contactRole === contactRole : true))
-    .filter((contact) => matchesAnyRegion(contactRegion(contact, schoolMap), regions))
-    .map((contact) => ({ contact, projection: mapContactProjection(contact, schoolMap, accountMap) }))
+    .filter((contact) => matchesAnyRegion(contactRegion(contact, organizationMap), regions))
+    .map((contact) => ({ contact, projection: mapContactProjection(contact, organizationMap, accountMap) }))
     .filter((row) => matchesContactSearch(row.projection, search));
 }
 
 async function buildContactResults(
   ctx: QueryCtx,
   input: {
-    mode: "all" | "school";
+    mode: "all" | "organization";
     search?: string;
-    schoolId?: Id<"crm_schools">;
+    organizationId?: Id<"crm_organizations">;
     accountId?: Id<"crm_accounts">;
     ownerName?: string;
     position?: string;
@@ -529,17 +529,17 @@ async function buildContactResults(
     actor?: ContactArchiveActor;
   },
 ) {
-  const archiveScope: ArchiveScope = input.mode === "school" ? "active" : (input.archiveScope ?? "active");
-  const [contacts, schools, accounts] = await Promise.all([
+  const archiveScope: ArchiveScope = input.mode === "organization" ? "active" : (input.archiveScope ?? "active");
+  const [contacts, organizations, accounts] = await Promise.all([
     ctx.db.query("crm_contacts").collect(),
-    ctx.db.query("crm_schools").collect(),
+    ctx.db.query("crm_organizations").collect(),
     ctx.db.query("crm_accounts").collect(),
   ]);
 
-  const schoolMap = new Map(schools.map((school) => [school._id, school]));
+  const organizationMap = new Map(organizations.map((organization) => [organization._id, organization]));
   const accountMap = new Map(accounts.map((account) => [account._id, account]));
 
-  const items = filterContactDocuments(contacts, schoolMap, accountMap, { ...input, archiveScope })
+  const items = filterContactDocuments(contacts, organizationMap, accountMap, { ...input, archiveScope })
     .map(({ contact, projection }) => ({
       ...projection,
       canArchive: input.actor ? canActorArchiveContact(input.actor, contact) : false,
@@ -550,14 +550,14 @@ async function buildContactResults(
     contacts: items,
     summary: {
       totalContacts: items.length,
-      primaryContacts: items.filter((contact) => contact.isPrimaryForSchool).length,
+      primaryContacts: items.filter((contact) => contact.isPrimaryForOrganization).length,
       decisionMakers: items.filter((contact) => contact.decisionRole === "Final decision maker")
         .length,
       criticalInfluence: items.filter((contact) => contact.influenceLevel === "Critical").length,
     },
     filters: {
-      schools: schools
-        .map((school) => ({ id: school._id, name: school.name }))
+      organizations: organizations
+        .map((organization) => ({ id: organization._id, name: organization.name }))
         .sort((left, right) => left.name.localeCompare(right.name)),
       accounts: accounts
         .map((account) => ({ id: account._id, name: account.name }))
@@ -574,7 +574,7 @@ async function buildContactResults(
       regions: distinctRegions(
         contacts
           .filter((contact) => matchesArchiveScope(contact, archiveScope))
-          .map((contact) => contactRegion(contact, schoolMap)),
+          .map((contact) => contactRegion(contact, organizationMap)),
       ),
       positions: [...contactPositions],
       decisionRoles: [...decisionRoles],
@@ -603,7 +603,7 @@ function getOrganogramBucketLabel(position: string) {
     return "IT";
   }
 
-  if (["School Board Member", "Owner/Director"].includes(position)) {
+  if (["Organization Board Member", "Owner/Director"].includes(position)) {
     return "Board / Owner";
   }
 
@@ -626,8 +626,8 @@ function buildOrganogramBuckets(contacts: Doc<"crm_contacts">[]) {
       contacts: contacts
         .filter((contact) => getOrganogramBucketLabel(contact.position) === label)
         .sort((left, right) => {
-          if (left.isPrimaryForSchool !== right.isPrimaryForSchool) {
-            return Number(right.isPrimaryForSchool) - Number(left.isPrimaryForSchool);
+          if (left.isPrimaryForOrganization !== right.isPrimaryForOrganization) {
+            return Number(right.isPrimaryForOrganization) - Number(left.isPrimaryForOrganization);
           }
           return left.fullName.localeCompare(right.fullName);
         })
@@ -638,7 +638,7 @@ function buildOrganogramBuckets(contacts: Doc<"crm_contacts">[]) {
           department: contact.department || null,
           decisionRole: contact.decisionRole || null,
           influenceLevel: contact.influenceLevel || null,
-          isPrimaryForSchool: contact.isPrimaryForSchool,
+          isPrimaryForOrganization: contact.isPrimaryForOrganization,
           preferredCommunicationMethod: contact.preferredCommunicationMethod || null,
           notes: contact.notes || null,
         })),
@@ -649,7 +649,7 @@ function buildOrganogramBuckets(contacts: Doc<"crm_contacts">[]) {
 export const listContacts = query({
   args: {
     search: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
@@ -665,7 +665,7 @@ export const listContacts = query({
       archiveScope: normalizeArchiveScope(args.archiveScope),
       actor,
       search: args.search,
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
       accountId: args.accountId,
       ownerName: args.ownerName,
       contactRole: args.contactRole,
@@ -684,12 +684,12 @@ export const getContactById = query({
     const actor = await requireContactViewer(ctx);
     const contact = await ctx.db.get(args.contactId);
     if (!contact) return null;
-    const school = contact.schoolId ? await ctx.db.get(contact.schoolId) : null;
+    const organization = contact.organizationId ? await ctx.db.get(contact.organizationId) : null;
     const account = contact.accountId ? await ctx.db.get(contact.accountId) : null;
     return {
       ...mapContactProjection(
         contact,
-        new Map(school ? [[school._id as string, school]] : []),
+        new Map(organization ? [[organization._id as string, organization]] : []),
         new Map(account ? [[account._id as string, account]] : []),
       ),
       canArchive: canActorArchiveContact(actor, contact),
@@ -702,23 +702,23 @@ export const getSavedViewCounts = query({
   args: {},
   handler: async (ctx) => {
     const actor = await requireContactViewer(ctx);
-    const [views, contacts, schools, accounts] = await Promise.all([
+    const [views, contacts, organizations, accounts] = await Promise.all([
       listUserModuleViews(ctx, actor._id, "contacts"),
       ctx.db.query("crm_contacts").collect(),
-      ctx.db.query("crm_schools").collect(),
+      ctx.db.query("crm_organizations").collect(),
       ctx.db.query("crm_accounts").collect(),
     ]);
-    const schoolMap = new Map<string, Doc<"crm_schools">>(schools.map((school) => [school._id, school]));
+    const organizationMap = new Map<string, Doc<"crm_organizations">>(organizations.map((organization) => [organization._id, organization]));
     const accountMap = new Map<string, Doc<"crm_accounts">>(accounts.map((account) => [account._id, account]));
     return {
       total: contacts.filter((contact) => matchesArchiveScope(contact, "active")).length,
       views: views.map((view) => ({
         viewId: view._id,
-        total: filterContactDocuments(contacts, schoolMap, accountMap, {
+        total: filterContactDocuments(contacts, organizationMap, accountMap, {
           mode: "all",
           search: view.searchText,
           accountId: filterValue(view, "accountId"),
-          schoolId: filterValue(view, "schoolId"),
+          organizationId: filterValue(view, "organizationId"),
           contactRole: filterValue(view, "contactRole"),
           regions: filterValues(view, "region"),
           ownerName: filterValue(view, "ownerName"),
@@ -743,7 +743,7 @@ export const getMergePreview = query({
       id: String(document!._id),
       ...document!,
       label: document!.fullName,
-      organizationIdentity: `${document!.accountId ?? ""}|${document!.schoolId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
+      organizationIdentity: `${document!.accountId ?? ""}|${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
     }));
     const signals = sharedMergeSignals(records, [
       { field: "email", label: "Email" },
@@ -754,7 +754,7 @@ export const getMergePreview = query({
     const idSet = new Set(ids.map(String));
     const [demos, activities, deals, tasks] = await Promise.all([
       ctx.db.query("crm_demos").collect(),
-      ctx.db.query("crm_school_activity_entries").collect(),
+      ctx.db.query("crm_organization_activity_entries").collect(),
       ctx.db.query("crm_deals").collect(),
       ctx.db.query("crm_tasks").collect(),
     ]);
@@ -795,7 +795,7 @@ export const mergeContacts = mutation({
     const records = documents.map((document) => ({
       id: String(document!._id),
       ...document!,
-      organizationIdentity: `${document!.accountId ?? ""}|${document!.schoolId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
+      organizationIdentity: `${document!.accountId ?? ""}|${document!.organizationId ?? ""}|${normalizeMergeIdentity(document!.fullName)}`,
     }));
     const signals = sharedMergeSignals(records, [
       { field: "email", label: "Email" },
@@ -821,9 +821,9 @@ export const mergeContacts = mutation({
     } catch (error) {
       throw new ConvexError(error instanceof Error ? error.message : "Invalid merge selection.");
     }
-    const schoolId = patch.schoolId as Id<"crm_schools"> | undefined;
+    const organizationId = patch.organizationId as Id<"crm_organizations"> | undefined;
     const accountId = patch.accountId as Id<"crm_accounts"> | undefined;
-    await validateLinkTargets(ctx, schoolId, accountId);
+    await validateLinkTargets(ctx, organizationId, accountId);
     const ownerChoice = args.fieldChoices.find((choice) => choice.field === "ownerName");
     const ownerSource = records.find(
       (record) => record.id === String(ownerChoice?.sourceId ?? args.masterId),
@@ -832,7 +832,7 @@ export const mergeContacts = mutation({
     const duplicateIds = ids.filter((id) => id !== args.masterId);
     const duplicateIdSet = new Set(duplicateIds.map(String));
     const now = new Date().toISOString();
-    const moved = { demos: 0, schoolActivities: 0, deals: 0, tasks: 0 };
+    const moved = { demos: 0, organizationActivities: 0, deals: 0, tasks: 0 };
     const demos = await ctx.db.query("crm_demos").collect();
     for (const demo of demos)
       if (demo.contactId && duplicateIdSet.has(String(demo.contactId))) {
@@ -843,11 +843,11 @@ export const mergeContacts = mutation({
         });
         moved.demos += 1;
       }
-    const activities = await ctx.db.query("crm_school_activity_entries").collect();
+    const activities = await ctx.db.query("crm_organization_activity_entries").collect();
     for (const activity of activities)
       if (activity.contactId && duplicateIdSet.has(String(activity.contactId))) {
         await ctx.db.patch(activity._id, { contactId: args.masterId });
-        moved.schoolActivities += 1;
+        moved.organizationActivities += 1;
       }
     const deals = await ctx.db.query("crm_deals").collect();
     for (const deal of deals)
@@ -873,8 +873,8 @@ export const mergeContacts = mutation({
         });
         moved.tasks += 1;
       }
-    if (patch.isPrimaryForSchool && schoolId)
-      await clearPrimaryContactForSchool(ctx, schoolId, args.masterId);
+    if (patch.isPrimaryForOrganization && organizationId)
+      await clearPrimaryContactForOrganization(ctx, organizationId, args.masterId);
     await ctx.db.patch(args.masterId, {
       ...patch,
       updatedAt: now,
@@ -897,19 +897,19 @@ export const mergeContacts = mutation({
   },
 });
 
-export const listSchoolContacts = query({
+export const listOrganizationContacts = query({
   args: {
     search: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     position: v.optional(v.string()),
     decisionRole: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireSchoolContactViewer(ctx);
+    await requireOrganizationContactViewer(ctx);
     return buildContactResults(ctx, {
-      mode: "school",
+      mode: "organization",
       search: args.search,
-      schoolId: args.schoolId,
+      organizationId: args.organizationId,
       position: args.position,
       decisionRole: args.decisionRole,
     });
@@ -928,23 +928,23 @@ export const createContact = mutation({
     whatsapp: v.optional(v.string()),
     preferredCommunicationMethod: v.optional(v.string()),
     relationshipStrength: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
     decisionRole: v.optional(v.string()),
     influenceLevel: v.optional(v.string()),
-    isPrimaryForSchool: v.optional(v.boolean()),
+    isPrimaryForOrganization: v.optional(v.boolean()),
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const schoolId = args.schoolId;
+    const organizationId = args.organizationId;
     const accountId = args.accountId;
-    const actor = schoolId
-      ? await requireSchoolContactEditor(ctx)
+    const actor = organizationId
+      ? await requireOrganizationContactEditor(ctx)
       : await requireContactEditor(ctx);
 
-    await validateLinkTargets(ctx, schoolId, accountId);
+    await validateLinkTargets(ctx, organizationId, accountId);
 
     const now = new Date().toISOString();
     const { ownerUserId, ownerName } = await resolveOwnerSelection(ctx, {
@@ -953,13 +953,13 @@ export const createContact = mutation({
       actor,
     });
 
-    if (args.isPrimaryForSchool && schoolId) {
-      await clearPrimaryContactForSchool(ctx, schoolId);
+    if (args.isPrimaryForOrganization && organizationId) {
+      await clearPrimaryContactForOrganization(ctx, organizationId);
     }
 
     const id = await ctx.db.insert("crm_contacts", {
       fullName: normalizeRequiredText(args.fullName, "Full name"),
-      contactRole: normalizeContactRole(args.contactRole, schoolId, accountId),
+      contactRole: normalizeContactRole(args.contactRole, organizationId, accountId),
       title: normalizeOptionalText(args.title),
       position: normalizeContactPosition(args.position),
       department: normalizeOptionalText(args.department),
@@ -970,13 +970,13 @@ export const createContact = mutation({
         args.preferredCommunicationMethod,
       ),
       relationshipStrength: normalizeRelationshipStrength(args.relationshipStrength),
-      schoolId,
+      organizationId,
       accountId,
       ownerUserId: ownerUserId ?? undefined,
       ownerName,
       decisionRole: normalizeDecisionRole(args.decisionRole),
       influenceLevel: normalizeInfluenceLevel(args.influenceLevel),
-      isPrimaryForSchool: args.isPrimaryForSchool ?? false,
+      isPrimaryForOrganization: args.isPrimaryForOrganization ?? false,
       notes: normalizeOptionalText(args.notes),
       createdAt: now,
       updatedAt: now,
@@ -996,10 +996,10 @@ export const createContact = mutation({
       contactId: id,
       detail: `Created contact ${created.fullName}.`,
       data: {
-        schoolId: created.schoolId ?? null,
+        organizationId: created.organizationId ?? null,
         accountId: created.accountId ?? null,
         decisionRole: created.decisionRole || null,
-        isPrimaryForSchool: created.isPrimaryForSchool,
+        isPrimaryForOrganization: created.isPrimaryForOrganization,
       },
     });
 
@@ -1161,7 +1161,7 @@ export const importContacts = mutation({
         ownerName: importOwner.ownerName,
         decisionRole: "",
         influenceLevel: "",
-        isPrimaryForSchool: false,
+        isPrimaryForOrganization: false,
         notes: normalizeOptionalText(row.notes),
         createdAt,
         updatedAt,
@@ -1194,29 +1194,29 @@ export const importContacts = mutation({
   },
 });
 
-export const importSchoolContacts = mutation({
+export const importOrganizationContacts = mutation({
   args: {
     rows: v.array(v.any()),
   },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolContactEditor(ctx);
+    const actor = await requireOrganizationContactEditor(ctx);
     const now = new Date().toISOString();
-    const schools = await ctx.db.query("crm_schools").collect();
-    const schoolOptions = schools.map((school) => ({ id: school._id, name: school.name }));
+    const organizations = await ctx.db.query("crm_organizations").collect();
+    const organizationOptions = organizations.map((organization) => ({ id: organization._id, name: organization.name }));
     const assignableOwners = await listAssignableOwnerUsers(ctx);
     let created = 0;
     let skipped = 0;
 
     for (const row of args.rows as Record<string, unknown>[]) {
       const fullName = normalizeOptionalText(String(row.fullName ?? row.name ?? ""));
-      const schoolName = normalizeOptionalText(String(row.schoolName ?? row.school ?? ""));
-      if (!fullName || !schoolName) {
+      const organizationName = normalizeOptionalText(String(row.organizationName ?? row.organization ?? ""));
+      if (!fullName || !organizationName) {
         skipped += 1;
         continue;
       }
 
-      const schoolId = findSchoolIdByName(schoolOptions, schoolName);
-      if (!schoolId) {
+      const organizationId = findOrganizationIdByName(organizationOptions, organizationName);
+      if (!organizationId) {
         skipped += 1;
         continue;
       }
@@ -1238,21 +1238,21 @@ export const importSchoolContacts = mutation({
         normalizeOptionalText(String(row.ownerName ?? row.owner ?? "")),
         actor,
       );
-      const isPrimaryForSchool =
+      const isPrimaryForOrganization =
         normalizeOptionalText(
-          String(row.isPrimaryForSchool ?? row.primary ?? row.isPrimary ?? ""),
+          String(row.isPrimaryForOrganization ?? row.primary ?? row.isPrimary ?? ""),
         ).toLowerCase() === "true" ||
         normalizeOptionalText(
-          String(row.isPrimaryForSchool ?? row.primary ?? row.isPrimary ?? ""),
+          String(row.isPrimaryForOrganization ?? row.primary ?? row.isPrimary ?? ""),
         ).toLowerCase() === "yes";
 
-      if (isPrimaryForSchool) {
-        await clearPrimaryContactForSchool(ctx, schoolId as Id<"crm_schools">);
+      if (isPrimaryForOrganization) {
+        await clearPrimaryContactForOrganization(ctx, organizationId as Id<"crm_organizations">);
       }
 
       await ctx.db.insert("crm_contacts", {
         fullName,
-        contactRole: "School stakeholder",
+        contactRole: "Organization stakeholder",
         title: "",
         position: normalizeContactPosition(String(row.position ?? "")),
         department: normalizeOptionalText(String(row.department ?? "")),
@@ -1266,7 +1266,7 @@ export const importSchoolContacts = mutation({
         relationshipStrength: normalizeRelationshipStrength(
           normalizeOptionalText(String(row.relationshipStrength ?? "")) || undefined,
         ),
-        schoolId: schoolId as Id<"crm_schools">,
+        organizationId: organizationId as Id<"crm_organizations">,
         ownerUserId: ownerUserId ?? undefined,
         ownerName,
         decisionRole: normalizeDecisionRole(
@@ -1275,7 +1275,7 @@ export const importSchoolContacts = mutation({
         influenceLevel: normalizeInfluenceLevel(
           normalizeOptionalText(String(row.influenceLevel ?? row.influence ?? "")) || undefined,
         ),
-        isPrimaryForSchool,
+        isPrimaryForOrganization,
         notes: normalizeOptionalText(String(row.notes ?? "")),
         createdAt: now,
         updatedAt: now,
@@ -1303,13 +1303,13 @@ export const updateContact = mutation({
     whatsapp: v.optional(v.string()),
     preferredCommunicationMethod: v.optional(v.string()),
     relationshipStrength: v.optional(v.string()),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     accountId: v.optional(v.id("crm_accounts")),
     ownerUserId: v.optional(v.id("users")),
     ownerName: v.optional(v.string()),
     decisionRole: v.optional(v.string()),
     influenceLevel: v.optional(v.string()),
-    isPrimaryForSchool: v.optional(v.boolean()),
+    isPrimaryForOrganization: v.optional(v.boolean()),
     notes: v.optional(v.string()),
     // Contact drawer extras; patched only when provided.
     mobile: v.optional(v.string()),
@@ -1324,14 +1324,14 @@ export const updateContact = mutation({
       throw new ConvexError("Restore this contact before editing it.");
     }
 
-    const schoolId = args.schoolId;
+    const organizationId = args.organizationId;
     const accountId = args.accountId;
     const actor =
-      schoolId || existing.schoolId
-        ? await requireSchoolContactEditor(ctx)
+      organizationId || existing.organizationId
+        ? await requireOrganizationContactEditor(ctx)
         : await requireContactEditor(ctx);
 
-    await validateLinkTargets(ctx, schoolId, accountId);
+    await validateLinkTargets(ctx, organizationId, accountId);
 
     const { ownerUserId, ownerName } = await resolveOwnerSelection(ctx, {
       ownerUserId: args.ownerUserId,
@@ -1339,15 +1339,15 @@ export const updateContact = mutation({
       actor,
       existing: { ownerUserId: existing.ownerUserId, ownerName: existing.ownerName },
     });
-    const isPrimaryForSchool = args.isPrimaryForSchool ?? false;
+    const isPrimaryForOrganization = args.isPrimaryForOrganization ?? false;
 
-    if (isPrimaryForSchool && schoolId) {
-      await clearPrimaryContactForSchool(ctx, schoolId, args.contactId);
+    if (isPrimaryForOrganization && organizationId) {
+      await clearPrimaryContactForOrganization(ctx, organizationId, args.contactId);
     }
 
     await ctx.db.patch(args.contactId, {
       fullName: normalizeRequiredText(args.fullName, "Full name"),
-      contactRole: normalizeContactRole(args.contactRole, schoolId, accountId),
+      contactRole: normalizeContactRole(args.contactRole, organizationId, accountId),
       title: normalizeOptionalText(args.title),
       position: normalizeContactPosition(args.position),
       department: normalizeOptionalText(args.department),
@@ -1358,13 +1358,13 @@ export const updateContact = mutation({
         args.preferredCommunicationMethod,
       ),
       relationshipStrength: normalizeRelationshipStrength(args.relationshipStrength),
-      schoolId,
+      organizationId,
       accountId,
       ownerUserId: ownerUserId ?? undefined,
       ownerName,
       decisionRole: normalizeDecisionRole(args.decisionRole),
       influenceLevel: normalizeInfluenceLevel(args.influenceLevel),
-      isPrimaryForSchool,
+      isPrimaryForOrganization,
       notes: normalizeOptionalText(args.notes),
       ...(args.mobile !== undefined ? { mobile: normalizeOptionalText(args.mobile) } : {}),
       ...(args.emailOptOut !== undefined ? { emailOptOut: args.emailOptOut } : {}),
@@ -1384,14 +1384,14 @@ export const updateContact = mutation({
       contactId: args.contactId,
       detail: `Updated contact ${updated.fullName}.`,
       data: {
-        previousSchoolId: existing.schoolId ?? null,
-        nextSchoolId: updated.schoolId ?? null,
+        previousOrganizationId: existing.organizationId ?? null,
+        nextOrganizationId: updated.organizationId ?? null,
         previousAccountId: existing.accountId ?? null,
         nextAccountId: updated.accountId ?? null,
         previousDecisionRole: existing.decisionRole || null,
         nextDecisionRole: updated.decisionRole || null,
-        previousPrimary: existing.isPrimaryForSchool,
-        nextPrimary: updated.isPrimaryForSchool,
+        previousPrimary: existing.isPrimaryForOrganization,
+        nextPrimary: updated.isPrimaryForOrganization,
       },
     });
 
@@ -1409,8 +1409,8 @@ export const deleteContact = mutation({
       throw new ConvexError("Contact not found.");
     }
 
-    const actor = existing.schoolId
-      ? await requireSchoolContactDeleter(ctx)
+    const actor = existing.organizationId
+      ? await requireOrganizationContactDeleter(ctx)
       : await requireContactDeleter(ctx);
 
     await appendContactAudit(ctx, {
@@ -1420,10 +1420,10 @@ export const deleteContact = mutation({
       contactId: args.contactId,
       detail: `Deleted contact ${existing.fullName}.`,
       data: {
-        schoolId: existing.schoolId ?? null,
+        organizationId: existing.organizationId ?? null,
         accountId: existing.accountId ?? null,
         decisionRole: existing.decisionRole || null,
-        wasPrimaryForSchool: existing.isPrimaryForSchool,
+        wasPrimaryForOrganization: existing.isPrimaryForOrganization,
       },
     });
 
@@ -1432,13 +1432,13 @@ export const deleteContact = mutation({
   },
 });
 
-export const deleteSchoolContacts = mutation({
+export const deleteOrganizationContacts = mutation({
   args: { contactIds: v.array(v.id("crm_contacts")) },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolContactDeleter(ctx);
+    const actor = await requireOrganizationContactDeleter(ctx);
     const contactIds = Array.from(new Set(args.contactIds));
     if (contactIds.length === 0) {
-      throw new ConvexError("Select at least one school contact to delete.");
+      throw new ConvexError("Select at least one organization contact to delete.");
     }
     if (contactIds.length > 200) {
       throw new ConvexError("Contact delete batches are limited to 200 records.");
@@ -1447,7 +1447,7 @@ export const deleteSchoolContacts = mutation({
     let deleted = 0;
     for (const contactId of contactIds) {
       const existing = await ctx.db.get(contactId);
-      if (!existing?.schoolId) continue;
+      if (!existing?.organizationId) continue;
 
       const demos = await ctx.db
         .query("crm_demos")
@@ -1466,13 +1466,13 @@ export const deleteSchoolContacts = mutation({
         actorDisplayName: actor.fullName,
         eventType: "contact.deleted",
         contactId,
-        detail: `Deleted school contact ${existing.fullName}.`,
+        detail: `Deleted organization contact ${existing.fullName}.`,
         data: {
-          schoolId: existing.schoolId,
+          organizationId: existing.organizationId,
           accountId: existing.accountId ?? null,
           detachedDemos: demos.length,
           decisionRole: existing.decisionRole || null,
-          wasPrimaryForSchool: existing.isPrimaryForSchool,
+          wasPrimaryForOrganization: existing.isPrimaryForOrganization,
         },
       });
       await ctx.db.delete(contactId);
@@ -1564,11 +1564,11 @@ export const deleteContacts = mutation({
         contactId,
         detail: `Deleted contact ${existing.fullName}.`,
         data: {
-          schoolId: existing.schoolId ?? null,
+          organizationId: existing.organizationId ?? null,
           accountId: existing.accountId ?? null,
           detachedDemos: demos.length,
           decisionRole: existing.decisionRole || null,
-          wasPrimaryForSchool: existing.isPrimaryForSchool,
+          wasPrimaryForOrganization: existing.isPrimaryForOrganization,
         },
       });
       await ctx.db.delete(contactId);
@@ -1580,22 +1580,22 @@ export const deleteContacts = mutation({
   },
 });
 
-export const getSchoolDecisionProcess = query({
+export const getOrganizationDecisionProcess = query({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
   },
   handler: async (ctx, args) => {
     await requireOrganogramViewer(ctx);
 
     const process = await ctx.db
-      .query("crm_school_decision_processes")
-      .withIndex("by_schoolId", (builder) => builder.eq("schoolId", args.schoolId))
+      .query("crm_organization_decision_processes")
+      .withIndex("by_organizationId", (builder) => builder.eq("organizationId", args.organizationId))
       .unique();
 
     return process
       ? {
           id: process._id,
-          schoolId: process.schoolId,
+          organizationId: process.organizationId,
           initiator: process.initiator,
           evaluator: process.evaluator,
           budgetOwner: process.budgetOwner,
@@ -1609,9 +1609,9 @@ export const getSchoolDecisionProcess = query({
   },
 });
 
-export const upsertSchoolDecisionProcess = mutation({
+export const upsertOrganizationDecisionProcess = mutation({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
     initiator: v.string(),
     evaluator: v.string(),
     budgetOwner: v.string(),
@@ -1623,15 +1623,15 @@ export const upsertSchoolDecisionProcess = mutation({
   },
   handler: async (ctx, args) => {
     const actor = await requireOrganogramEditor(ctx);
-    const school = await ctx.db.get(args.schoolId);
-    if (!school) {
-      throw new ConvexError("School not found.");
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization) {
+      throw new ConvexError("Organization not found.");
     }
 
     const now = new Date().toISOString();
     const existing = await ctx.db
-      .query("crm_school_decision_processes")
-      .withIndex("by_schoolId", (builder) => builder.eq("schoolId", args.schoolId))
+      .query("crm_organization_decision_processes")
+      .withIndex("by_organizationId", (builder) => builder.eq("organizationId", args.organizationId))
       .unique();
 
     if (existing) {
@@ -1651,8 +1651,8 @@ export const upsertSchoolDecisionProcess = mutation({
       await appendDecisionProcessAudit(ctx, {
         actorUserId: actor._id,
         actorDisplayName: actor.fullName,
-        schoolId: args.schoolId,
-        detail: `Updated decision process for ${school.name}.`,
+        organizationId: args.organizationId,
+        detail: `Updated decision process for ${organization.name}.`,
         data: {
           previousExpectedDecisionAt: existing.expectedDecisionAt || null,
           nextExpectedDecisionAt: normalizeOptionalText(args.expectedDecisionAt) || null,
@@ -1662,8 +1662,8 @@ export const upsertSchoolDecisionProcess = mutation({
       return { decisionProcessId: existing._id };
     }
 
-    const id = await ctx.db.insert("crm_school_decision_processes", {
-      schoolId: args.schoolId,
+    const id = await ctx.db.insert("crm_organization_decision_processes", {
+      organizationId: args.organizationId,
       initiator: normalizeRequiredText(args.initiator, "Initiator"),
       evaluator: normalizeRequiredText(args.evaluator, "Evaluator"),
       budgetOwner: normalizeRequiredText(args.budgetOwner, "Budget owner"),
@@ -1681,8 +1681,8 @@ export const upsertSchoolDecisionProcess = mutation({
     await appendDecisionProcessAudit(ctx, {
       actorUserId: actor._id,
       actorDisplayName: actor.fullName,
-      schoolId: args.schoolId,
-      detail: `Created decision process for ${school.name}.`,
+      organizationId: args.organizationId,
+      detail: `Created decision process for ${organization.name}.`,
       data: {
         expectedDecisionAt: normalizeOptionalText(args.expectedDecisionAt) || null,
       },
@@ -1694,36 +1694,36 @@ export const upsertSchoolDecisionProcess = mutation({
 
 export const getOrganogram = query({
   args: {
-    schoolId: v.id("crm_schools"),
+    organizationId: v.id("crm_organizations"),
   },
   handler: async (ctx, args) => {
     await requireOrganogramViewer(ctx);
 
-    const school = await ctx.db.get(args.schoolId);
-    if (!school) {
-      throw new ConvexError("School not found.");
+    const organization = await ctx.db.get(args.organizationId);
+    if (!organization) {
+      throw new ConvexError("Organization not found.");
     }
 
     const [contacts, process] = await Promise.all([
       ctx.db
         .query("crm_contacts")
-        .withIndex("by_schoolId", (builder) => builder.eq("schoolId", args.schoolId))
+        .withIndex("by_organizationId", (builder) => builder.eq("organizationId", args.organizationId))
         .collect()
         .then((rows) => rows.filter((contact) => !isRecordArchived(contact))),
       ctx.db
-        .query("crm_school_decision_processes")
-        .withIndex("by_schoolId", (builder) => builder.eq("schoolId", args.schoolId))
+        .query("crm_organization_decision_processes")
+        .withIndex("by_organizationId", (builder) => builder.eq("organizationId", args.organizationId))
         .unique(),
     ]);
 
     return {
-      school: {
-        id: school._id,
-        name: school.name,
-        type: school.type,
-        region: school.region,
-        learnerCount: school.learnerCount,
-        ownerName: school.ownerName,
+      organization: {
+        id: organization._id,
+        name: organization.name,
+        type: organization.type,
+        region: organization.region,
+        learnerCount: organization.learnerCount,
+        ownerName: organization.ownerName,
       },
       buckets: buildOrganogramBuckets(contacts),
       process: process
@@ -1743,8 +1743,8 @@ export const getOrganogram = query({
   },
 });
 
-// Bulk update for Contacts: role, school/account links, owner, department, and decision metadata.
-// Archived contacts and changes that would leave a contact without any school or account link are skipped.
+// Bulk update for Contacts: role, organization/account links, owner, department, and decision metadata.
+// Archived contacts and changes that would leave a contact without any organization or account link are skipped.
 async function applyContactFieldUpdate(
   ctx: MutationCtx,
   actor: Doc<"users">,
@@ -1754,10 +1754,10 @@ async function applyContactFieldUpdate(
 ): Promise<BulkOutcomes> {
   const outcomes = new BulkOutcomes();
   let owner: { ownerUserId: Id<"users"> | undefined; ownerName: string } | null = null;
-  if (update.field === "school" && update.value) {
-    const schoolId = ctx.db.normalizeId("crm_schools", update.value);
-    const school = schoolId ? await ctx.db.get(schoolId) : null;
-    if (!school || isRecordArchived(school)) throw new ConvexError("Choose an active school.");
+  if (update.field === "organization" && update.value) {
+    const organizationId = ctx.db.normalizeId("crm_organizations", update.value);
+    const organization = organizationId ? await ctx.db.get(organizationId) : null;
+    if (!organization || isRecordArchived(organization)) throw new ConvexError("Choose an active organization.");
   }
   if (update.field === "account" && update.value) {
     const accountId = ctx.db.normalizeId("crm_accounts", update.value);
@@ -1779,19 +1779,19 @@ async function applyContactFieldUpdate(
     const patch: Partial<Doc<"crm_contacts">> = {};
     if (update.field === "role") {
       if (contact.contactRole !== update.value) patch.contactRole = update.value;
-    } else if (update.field === "school") {
-      const schoolId = (update.value ?? undefined) as Id<"crm_schools"> | undefined;
-      if (!contactKeepsLink({ schoolId, accountId: contact.accountId })) {
+    } else if (update.field === "organization") {
+      const organizationId = (update.value ?? undefined) as Id<"crm_organizations"> | undefined;
+      if (!contactKeepsLink({ organizationId, accountId: contact.accountId })) {
         outcomes.mark(contactId, "skipped");
         continue;
       }
-      if (contact.schoolId !== schoolId) {
-        patch.schoolId = schoolId;
-        if (contact.isPrimaryForSchool) patch.isPrimaryForSchool = false;
+      if (contact.organizationId !== organizationId) {
+        patch.organizationId = organizationId;
+        if (contact.isPrimaryForOrganization) patch.isPrimaryForOrganization = false;
       }
     } else if (update.field === "account") {
       const accountId = (update.value ?? undefined) as Id<"crm_accounts"> | undefined;
-      if (!contactKeepsLink({ schoolId: contact.schoolId, accountId })) {
+      if (!contactKeepsLink({ organizationId: contact.organizationId, accountId })) {
         outcomes.mark(contactId, "skipped");
         continue;
       }
@@ -1851,9 +1851,9 @@ export const bulkUpdateContactFields = mutation({
   },
 });
 
-// "Contact left the school": archive (or unlink) the old contact, optionally create the replacement
-// at the same school/account, and optionally move matching Leads at that school to the new person.
-export const markContactLeftSchool = mutation({
+// "Contact left the organization": archive (or unlink) the old contact, optionally create the replacement
+// at the same organization/account, and optionally move matching Leads at that organization to the new person.
+export const markContactLeftOrganization = mutation({
   args: {
     contactId: v.id("crm_contacts"),
     archiveContact: v.boolean(),
@@ -1873,11 +1873,11 @@ export const markContactLeftSchool = mutation({
     const contact = await ctx.db.get(args.contactId);
     if (!contact) throw new ConvexError("Contact not found.");
     if (isRecordArchived(contact)) throw new ConvexError("Restore this contact before editing it.");
-    const schoolId = contact.schoolId;
-    if (!schoolId) throw new ConvexError("This contact is not linked to a school.");
+    const organizationId = contact.organizationId;
+    if (!organizationId) throw new ConvexError("This contact is not linked to an organization.");
     if (!args.archiveContact && !contact.accountId) {
       throw new ConvexError(
-        "This contact is only linked to the school, so it cannot be unlinked. Archive it instead.",
+        "This contact is only linked to the organization, so it cannot be unlinked. Archive it instead.",
       );
     }
     if (args.archiveContact && !canActorArchiveContact(actor, contact)) {
@@ -1908,14 +1908,14 @@ export const markContactLeftSchool = mutation({
     if (args.archiveContact) {
       await ctx.db.patch(contact._id, {
         ...archivePatch(true, actor._id, now),
-        isPrimaryForSchool: false,
+        isPrimaryForOrganization: false,
         updatedAt: now,
         updatedByUserId: actor._id,
       });
     } else {
       await ctx.db.patch(contact._id, {
-        schoolId: undefined,
-        isPrimaryForSchool: false,
+        organizationId: undefined,
+        isPrimaryForOrganization: false,
         updatedAt: now,
         updatedByUserId: actor._id,
       });
@@ -1925,7 +1925,7 @@ export const markContactLeftSchool = mutation({
     if (replacement) {
       replacementContactId = await ctx.db.insert("crm_contacts", {
         fullName: replacement.fullName,
-        contactRole: normalizeContactRole(replacement.role, schoolId, contact.accountId),
+        contactRole: normalizeContactRole(replacement.role, organizationId, contact.accountId),
         title: replacement.title,
         position: "Other",
         department: "",
@@ -1936,11 +1936,11 @@ export const markContactLeftSchool = mutation({
         relationshipStrength: normalizeRelationshipStrength(undefined),
         decisionRole: normalizeDecisionRole(undefined),
         influenceLevel: normalizeInfluenceLevel(undefined),
-        schoolId,
+        organizationId,
         accountId: contact.accountId,
         ownerUserId: actor._id,
         ownerName: actor.fullName,
-        isPrimaryForSchool: contact.isPrimaryForSchool,
+        isPrimaryForOrganization: contact.isPrimaryForOrganization,
         notes: "",
         createdAt: now,
         updatedAt: now,
@@ -1953,7 +1953,7 @@ export const markContactLeftSchool = mutation({
         eventType: "contact.created",
         contactId: replacementContactId,
         detail: `Created contact ${replacement.fullName} replacing ${contact.fullName}.`,
-        data: { schoolId, replacesContactId: contact._id },
+        data: { organizationId, replacesContactId: contact._id },
       });
     }
 
@@ -1962,7 +1962,7 @@ export const markContactLeftSchool = mutation({
     if (args.updateLinkedLeads && replacement?.email && oldEmail) {
       const leads = await ctx.db
         .query("crm_leads")
-        .withIndex("by_schoolId", (index) => index.eq("schoolId", schoolId))
+        .withIndex("by_organizationId", (index) => index.eq("organizationId", organizationId))
         .collect();
       const timeZone = await getWorkspaceTimeZone(ctx);
       const [firstName, ...rest] = replacement.fullName.split(/\s+/);
@@ -1978,7 +1978,7 @@ export const markContactLeftSchool = mutation({
             ...lead.notes,
             {
               date: formatLeadNoteDate(new Date(now), timeZone),
-              text: `Contact changed: ${contact.fullName} left the school; replaced by ${replacement.fullName}.`,
+              text: `Contact changed: ${contact.fullName} left the organization; replaced by ${replacement.fullName}.`,
               authorUserId: actor._id,
               authorName: actor.fullName,
               createdAt: now,
@@ -1999,7 +1999,7 @@ export const markContactLeftSchool = mutation({
             contactReplaced: true,
             changedFields: ["email", "contactName", "firstName", "lastName"],
           },
-          metadata: { source: "contact-left-school" },
+          metadata: { source: "contact-left-organization" },
         });
         leadsUpdated += 1;
       }
@@ -2010,10 +2010,10 @@ export const markContactLeftSchool = mutation({
       actorDisplayName: actor.fullName,
       eventType: args.archiveContact ? "contact.archived" : "contact.updated",
       contactId: contact._id,
-      detail: `${contact.fullName} left the school.`,
+      detail: `${contact.fullName} left the organization.`,
       data: {
-        leftSchool: true,
-        schoolId,
+        leftOrganization: true,
+        organizationId,
         archived: args.archiveContact,
         replacementContactId,
         leadsUpdated,
@@ -2031,12 +2031,12 @@ export const markContactLeftSchool = mutation({
 
 // ---------------------------------------------------------------------------------------------
 // Contact drawer: activity, notes, demo booking, WhatsApp, and one-to-one email support.
-// School-linked contacts need School-contacts edit; other contacts need Contacts edit.
+// Organization-linked contacts need Organization-contacts edit; other contacts need Contacts edit.
 
 async function requireContactRecordEditor(ctx: MutationCtx, contactId: Id<"crm_contacts">) {
   const contact = await ctx.db.get(contactId);
   if (!contact) throw new ConvexError("Contact not found.");
-  const actor = contact.schoolId ? await requireSchoolContactEditor(ctx) : await requireContactEditor(ctx);
+  const actor = contact.organizationId ? await requireOrganizationContactEditor(ctx) : await requireContactEditor(ctx);
   if (isRecordArchived(contact)) throw new ConvexError("Restore this contact before editing it.");
   return { actor, contact };
 }
@@ -2050,8 +2050,8 @@ async function requireContactRecordEditorByUserId(
   if (!actor || actor.status !== "active") throw new ConvexError("This account is not active.");
   const contact = await ctx.db.get(contactId);
   if (!contact) throw new ConvexError("Contact not found.");
-  const moduleKey = contact.schoolId ? "school-contacts" : "contacts";
-  if (!canAccessSchoolManagementModule(actor.profileKey, moduleKey, "edit")) {
+  const moduleKey = contact.organizationId ? "organization-contacts" : "contacts";
+  if (!canAccessOrganizationManagementModule(actor.profileKey, moduleKey, "edit")) {
     throw new ConvexError("You do not have permission to edit this contact.");
   }
   if (isRecordArchived(contact)) throw new ConvexError("Restore this contact before editing it.");
@@ -2075,7 +2075,7 @@ export const getContactActivityHistory = query({
   handler: async (ctx, args) => {
     const contact = await ctx.db.get(args.contactId);
     if (!contact) throw new ConvexError("Contact not found.");
-    if (contact.schoolId) await requireSchoolContactViewer(ctx);
+    if (contact.organizationId) await requireOrganizationContactViewer(ctx);
     else await requireContactViewer(ctx);
     const [entries, demos] = await Promise.all([
       ctx.db
@@ -2166,11 +2166,11 @@ export const logContactActivity = mutation({
     let demoSchedule: ReturnType<typeof getDemoTiming> | undefined;
     if (args.demoBooking) {
       await requireDemoEditor(ctx);
-      if (!contact.schoolId) {
-        throw new ConvexError("Link this contact to a school before booking a demo.");
+      if (!contact.organizationId) {
+        throw new ConvexError("Link this contact to an organization before booking a demo.");
       }
-      const school = await ctx.db.get(contact.schoolId);
-      if (!school) throw new ConvexError("The contact's school was not found.");
+      const organization = await ctx.db.get(contact.organizationId);
+      if (!organization) throw new ConvexError("The contact's organization was not found.");
       const type = normalizeDemoType(args.demoBooking.type, true);
       const productLabel = normalizeRequiredText(args.demoBooking.productLabel, "Product");
       demoSchedule = getDemoTiming(args.demoBooking.scheduledDate, args.demoBooking.scheduledTime, timeZone, {
@@ -2186,7 +2186,7 @@ export const logContactActivity = mutation({
         contactEmail
           ? ctx.db
               .query("crm_leads")
-              .withIndex("by_schoolId", (index) => index.eq("schoolId", contact.schoolId))
+              .withIndex("by_organizationId", (index) => index.eq("organizationId", contact.organizationId))
               .collect()
           : Promise.resolve([]),
       ]);
@@ -2197,7 +2197,7 @@ export const logContactActivity = mutation({
         ),
       }) as { sourceDealId?: Id<"crm_deals">; sourceLeadId?: Id<"crm_leads"> };
       scheduledDemoId = await ctx.db.insert("crm_demos", {
-        schoolId: contact.schoolId,
+        organizationId: contact.organizationId,
         contactId: contact._id,
         ...source,
         salespersonUserId: actor._id,
@@ -2230,8 +2230,8 @@ export const logContactActivity = mutation({
         eventType: "demo.scheduled",
         aggregateType: "demo",
         aggregateId: scheduledDemoId,
-        detail: `Scheduled demo for ${school.name} from contact ${contact.fullName}.`,
-        data: { schoolId: school._id, contactId: contact._id, ...source },
+        detail: `Scheduled demo for ${organization.name} from contact ${contact.fullName}.`,
+        data: { organizationId: organization._id, contactId: contact._id, ...source },
         metadata: { source: "contact-detail" },
       });
     }

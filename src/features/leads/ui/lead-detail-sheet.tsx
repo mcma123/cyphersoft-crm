@@ -26,7 +26,7 @@ import { useSession } from "@/lib/use-session";
 import { Textarea } from "@/components/ui/textarea";
 import { LeadEmailDialog } from "./lead-email-dialog";
 import { LeadNotesSection } from "./lead-notes-section";
-import { SCHOOL_TERMS } from "@/features/schools/domain/school";
+import { ORGANIZATION_TERMS } from "@/features/organizations/domain/organization";
 import { useLeadActivityHistory, useLeadOpportunity, type useLeadsPage } from "./use-leads-page";
 import { LOSS_REASONS, lossReasonOptions } from "../../../../convex/lossReasons.lib";
 import { LEAD_SOURCES, leadSourceOptions } from "../../../../convex/leadSources.lib";
@@ -67,7 +67,7 @@ const leadEditFields: ReadonlyArray<{
   { name: "firstName", label: "First Name" },
   { name: "lastName", label: "Last Name" },
   { name: "contactName", label: "Contact's Name" },
-  { name: "company", label: "School / Organisation" },
+  { name: "company", label: "Organization" },
   { name: "title", label: "Title" },
   { name: "phone", label: "Phone", type: "tel" },
   { name: "mobile", label: "Mobile", type: "tel" },
@@ -78,8 +78,8 @@ const leadEditFields: ReadonlyArray<{
   { name: "rating", label: "Rating" },
   { name: "firstContactDate", label: "First Contact Date", type: "date" },
   { name: "lastContactDate", label: "Last Contact Date", readOnly: true },
-  { name: "schoolType", label: "School Type" },
-  { name: "terms", label: "Terms", options: SCHOOL_TERMS },
+  { name: "organizationType", label: "Organization Type" },
+  { name: "terms", label: "Terms", options: ORGANIZATION_TERMS },
   { name: "streetAddress", label: "Street Address" },
   { name: "state", label: "Region" },
   { name: "dataSource", label: "Data Source" },
@@ -164,7 +164,7 @@ function editValuesForLead(lead: LeadRow): Record<string, string> {
     description: lead.description,
     firstContactDate: lead.firstContactDate,
     lastContactDate: lead.lastContactDate,
-    schoolType: lead.schoolType,
+    organizationType: lead.organizationType,
     terms: lead.terms,
     streetAddress: lead.streetAddress,
     state: lead.state,
@@ -486,7 +486,7 @@ export function LeadDetailPanel({
             className="gap-2"
             disabled={!canEdit}
             onClick={() => setIsContactLeftOpen(true)}
-            title="Replace the contact person when they leave the school"
+            title="Replace the contact person when they leave the organization"
           >
             <UserRoundX className="h-4 w-4" /> Contact left
           </Button>
@@ -755,7 +755,7 @@ export function LeadDetailPanel({
                 {!canBookDemo ? (
                   <p className="mt-1 text-xs text-destructive">
                     Demo booking is unavailable because you do not have the required Demos or
-                    Schools access.
+                    Organizations access.
                   </p>
                 ) : null}
               </div>

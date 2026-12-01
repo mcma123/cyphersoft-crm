@@ -1,14 +1,14 @@
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 
-/** Prefer the linked lead; older quotes may resolve one unambiguous school/company lead. */
+/** Prefer the linked lead; older quotes may resolve one unambiguous organization/company lead. */
 export async function getQuoteShipTo(
   ctx: Pick<QueryCtx, "db">,
   sourceDealId: Id<"crm_deals"> | undefined,
   name: string,
-  schoolId?: Id<"crm_schools">,
+  organizationId?: Id<"crm_organizations">,
 ) {
-  const lead = await resolveQuoteLead(ctx, sourceDealId, name, schoolId);
+  const lead = await resolveQuoteLead(ctx, sourceDealId, name, organizationId);
   if (!lead) return undefined;
   const addressLines = Array.from(new Set(
     [lead.streetAddress, lead.state]
@@ -20,14 +20,14 @@ export async function getQuoteShipTo(
 }
 
 /**
- * The lead a quote belongs to: the linked deal's lead, otherwise exactly one lead for the school or
+ * The lead a quote belongs to: the linked deal's lead, otherwise exactly one lead for the organization or
  * matching the company name. Never picks between ambiguous leads or replaces a broken explicit link.
  */
 export async function resolveQuoteLead(
   ctx: Pick<QueryCtx, "db">,
   sourceDealId: Id<"crm_deals"> | undefined,
   name: string,
-  schoolId?: Id<"crm_schools">,
+  organizationId?: Id<"crm_organizations">,
 ) {
   let lead;
   if (sourceDealId) {
@@ -41,15 +41,15 @@ export async function resolveQuoteLead(
   }
   if (!lead) {
     const companyKey = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
-    const schoolLeads = schoolId
-      ? await ctx.db.query("crm_leads").withIndex("by_schoolId", (q) => q.eq("schoolId", schoolId)).collect()
+    const organizationLeads = organizationId
+      ? await ctx.db.query("crm_leads").withIndex("by_organizationId", (q) => q.eq("organizationId", organizationId)).collect()
       : [];
-    if (schoolLeads.length === 1) {
-      lead = schoolLeads[0];
+    if (organizationLeads.length === 1) {
+      lead = organizationLeads[0];
     } else {
       // Include casing/spacing variants before deciding uniqueness, even if an exact match exists.
-      const candidates = schoolLeads.length
-        ? schoolLeads
+      const candidates = organizationLeads.length
+        ? organizationLeads
         : await ctx.db.query("crm_leads").collect();
       const matching = candidates.filter((candidate) => companyKey(candidate.company) === companyKey(name));
       if (matching.length !== 1) return undefined;

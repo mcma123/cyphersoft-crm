@@ -125,7 +125,7 @@ test("{{booking_link}} is a known merge field, renders as a link, and shows in p
   assert.deepEqual(findUnknownMergeFields("Hi {{first_name}}, {{ booking_link }}"), []);
   assert.equal(usesBookingLink("Hello", "Pick a time: {{booking_link}}"), true);
   assert.equal(usesBookingLink("Hello", "No link"), false);
-  const values = { firstName: "Thandi", name: "Thandi M", company: "School", senderName: "Julie", bookingLink: "https://crm.example.com/book/abc" };
+  const values = { firstName: "Thandi", name: "Thandi M", company: "Organization", senderName: "Julie", bookingLink: "https://crm.example.com/book/abc" };
   assert.equal(renderBulkEmailTemplate("Book: {{booking_link}}", values), "Book: https://crm.example.com/book/abc");
   const document = JSON.stringify({
     type: "doc",

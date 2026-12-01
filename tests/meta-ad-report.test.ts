@@ -32,8 +32,8 @@ function fixture() {
   const submissions = [
     { leadId: "l1", outcome: "created", submittedAt: at(1), adId: "A", adName: "Cubroid · Image 1", campaignName: "Cubroid" },
     { leadId: "l2", outcome: "created", submittedAt: at(2), adId: "A", adName: "Cubroid · Image 1 (renamed)", campaignName: "Cubroid" },
-    { leadId: "l3", outcome: "created", submittedAt: at(2), adId: "B", adName: "School Apps", campaignName: "Apps" },
-    { leadId: "l1", outcome: "duplicate", submittedAt: at(3), adId: "B", adName: "School Apps", campaignName: "Apps" },
+    { leadId: "l3", outcome: "created", submittedAt: at(2), adId: "B", adName: "Organization Apps", campaignName: "Apps" },
+    { leadId: "l1", outcome: "duplicate", submittedAt: at(3), adId: "B", adName: "Organization Apps", campaignName: "Apps" },
     { leadId: "l4", outcome: "created", submittedAt: at(4), campaign: "Old campaign" },
     { leadId: "l5", outcome: "skipped", submittedAt: at(5), adId: "B" },
   ];
@@ -74,7 +74,7 @@ test("spend joins by ad id: cost per lead/demo/win, ROI, and ads with spend but 
   const conversions = buildMetaAdConversions(fixture());
   const merged = mergeMetaAdSpend(conversions, [
     { adId: "A", adName: "Cubroid", campaignName: "Cubroid", spend: 1_000 },
-    { adId: "B", adName: "School Apps", campaignName: "Apps", spend: 500 },
+    { adId: "B", adName: "Organization Apps", campaignName: "Apps", spend: 500 },
     { adId: "C", adName: "Video", campaignName: "Apps", spend: 300 },
     { adId: "Z", adName: "Paused", campaignName: "Apps", spend: 0 },
   ]);

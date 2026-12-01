@@ -21,7 +21,7 @@ import { DEMO_OUTCOMES } from "@/features/demos/domain/demo";
 
 export type UpcomingDemo = {
   id: string;
-  schoolName: string;
+  organizationName: string;
   scheduledDate: string;
   scheduledTime: string;
   type: string;
@@ -84,7 +84,7 @@ export function UpcomingDemosList({
                 <Checkbox
                   checked={selectedIds.has(demo.id)}
                   onCheckedChange={() => onToggle(demo.id)}
-                  aria-label={`Select ${demo.schoolName}`}
+                  aria-label={`Select ${demo.organizationName}`}
                 />
               ) : null}
               <RecordLink
@@ -102,7 +102,7 @@ export function UpcomingDemosList({
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium hover:underline">{demo.schoolName}</div>
+                  <div className="truncate text-sm font-medium hover:underline">{demo.organizationName}</div>
                   <div className="truncate text-[11px] text-muted-foreground">
                     {demo.scheduledTime} · {demo.type} · {demo.productLabel} · {demo.salespersonName}
                   </div>
@@ -226,7 +226,7 @@ export function DemoCompleteDialog({
   );
 }
 
-// "Change date" when the school moves a booked demo (the server re-books its online meeting). Warns
+// "Change date" when the organization moves a booked demo (the server re-books its online meeting). Warns
 // when the salesperson already has a demo or meeting at the new time.
 export function DemoChangeDateDialog({
   demo,
@@ -252,7 +252,7 @@ export function DemoChangeDateDialog({
     <Dialog open={!!demo} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Change demo date · {demo?.schoolName}</DialogTitle>
+          <DialogTitle>Change demo date · {demo?.organizationName}</DialogTitle>
           <DialogDescription>
             Move the demo to the new date and time. The calendar updates, an online meeting is
             booked for the new time, and the lead and everyone on the demo are emailed.

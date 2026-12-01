@@ -5,7 +5,7 @@ export type DealQuoteLink = {
   // The invoice made from this quote, if any: unpaid = proforma invoice (80%), Paid = invoice.
   invoiceNumber?: string | null;
   invoiceStatus?: string | null;
-  school: string;
+  organization: string;
   status: string;
   date: string;
   total: number;

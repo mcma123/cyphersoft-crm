@@ -42,7 +42,7 @@ export type DocumentEmailTarget = {
   proforma?: boolean;
   id: string;
   number: string;
-  school: string;
+  organization: string;
   /** Prefills the To field (e.g. the opportunity contact's email). */
   recipient?: string;
 };
@@ -53,12 +53,12 @@ function documentLabel(target: Pick<DocumentEmailTarget, "kind" | "proforma">) {
 }
 
 function defaultSubject(target: DocumentEmailTarget) {
-  return `${documentLabel(target)} ${target.number} - ${target.school}`;
+  return `${documentLabel(target)} ${target.number} - ${target.organization}`;
 }
 
 function defaultMessage(target: DocumentEmailTarget) {
   const documentName = documentLabel(target).toLowerCase();
-  return `Hello,\n\nPlease find attached ${documentName} ${target.number} for ${target.school}.\n\nKind regards`;
+  return `Hello,\n\nPlease find attached ${documentName} ${target.number} for ${target.organization}.\n\nKind regards`;
 }
 
 const NO_TEMPLATE = "__none__";

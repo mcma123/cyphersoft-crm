@@ -40,7 +40,7 @@ type MergeableLead = {
   firstContactDate?: string;
   lastContactDate?: string;
   numberOfTimesContacted?: number;
-  schoolType?: string;
+  organizationType?: string;
   terms?: "Third term" | "Fourth term";
   streetAddress?: string;
   state?: string;
@@ -127,7 +127,7 @@ export function safeLeadImportPatch(
     "description",
     "firstContactDate",
     "lastContactDate",
-    "schoolType",
+    "organizationType",
     "streetAddress",
     "state",
     "dataSource",

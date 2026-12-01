@@ -50,7 +50,7 @@ Refactor the CRM so feature pages stop depending directly on route-local data an
   - Risk: changing mock data shape forced edits in route markup and page calculations.
   - Remedy: repositories now shield route components from storage shape.
 - Semantic coupling:
-  - Risk: terms like `School`, `Account`, and order/payment statuses were used inconsistently.
+  - Risk: terms like `Organization`, `Account`, and order/payment statuses were used inconsistently.
   - Remedy: feature domain models now define canonical names and status unions.
 - Functional coupling:
   - Risk: summary math and creation logic lived in UI pages.

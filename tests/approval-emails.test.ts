@@ -9,7 +9,7 @@ import {
 } from "../convex/approvalEmails.lib.ts";
 import { quoteNotificationSearch } from "../src/features/quotes/application/quote-notification-navigation.ts";
 
-const quote = { id: "q1", number: "QT0091", school: "Rosebank High", totalZar: 12500 };
+const quote = { id: "q1", number: "QT0091", organization: "Rosebank High", totalZar: 12500 };
 
 test("requests go to managers, outcomes go back to the salesperson", () => {
   assert.deepEqual(
@@ -33,7 +33,7 @@ test("an approval request names the salesperson, the quote, and links to the rev
 test("a batch lists every quote in one email", () => {
   const email = buildApprovalEmail("review_requested", {
     actorName: "Tubs",
-    quotes: [quote, { id: "q2", number: "QT0092", school: "Parktown Boys", totalZar: 800 }],
+    quotes: [quote, { id: "q2", number: "QT0092", organization: "Parktown Boys", totalZar: 800 }],
     appUrl: "https://crm.example.com",
   });
   assert.equal(email.subject, "Approval needed: 2 quotes");

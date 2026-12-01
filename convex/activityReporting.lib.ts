@@ -92,7 +92,7 @@ export function isCustomerEmailSent(row: { kind: string; status: string; sourceR
 }
 
 // Bulk = Emails > Send / "Email selected" sends and Forecast campaign sends. Every other customer
-// email (Lead/Deal/Contact/School, quotes, invoices, demo confirmations, invitations) is individual.
+// email (Lead/Deal/Contact/Organization, quotes, invoices, demo confirmations, invitations) is individual.
 // Both are counted per recipient (one email log row each).
 const BULK_EMAIL_KINDS = new Set(["bulk", "forecast_campaign"]);
 
@@ -115,7 +115,7 @@ export const EMAIL_KIND_LABELS: Record<string, string> = {
   lead: "Lead email",
   deal: "Deal email",
   contact: "Contact email",
-  school: "School email",
+  organization: "Organization email",
   quote: "Quote",
   invoice: "Invoice",
   demo_confirmation: "Demo confirmation",

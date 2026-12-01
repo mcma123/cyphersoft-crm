@@ -34,21 +34,21 @@ const iso = (date) => date.toISOString().slice(0, 10);
 const daysFromToday = (days) => iso(new Date(Date.now() + days * 86_400_000));
 
 function fixture() {
-  const school = { _id: "school", name: "School", status: "Prospect", createdAt: now, updatedAt: now };
+  const organization = { _id: "organization", name: "Organization", status: "Prospect", createdAt: now, updatedAt: now };
   const lead = {
-    _id: "lead", name: "Prospect", company: "School", firstName: "Pat", lastName: "Lee",
-    email: "pat@example.com", notes: [], status: "New", leadStatus: "New", value: 0, schoolId: "school",
+    _id: "lead", name: "Prospect", company: "Organization", firstName: "Pat", lastName: "Lee",
+    email: "pat@example.com", notes: [], status: "New", leadStatus: "New", value: 0, organizationId: "organization",
     ownerName: "Seller", ownerUserId: "seller", primaryOpportunityId: "deal", updatedAt: now,
   };
   const deal = {
-    _id: "deal", name: "School", account: "School", contactName: "Pat", contactEmail: lead.email,
+    _id: "deal", name: "Organization", account: "Organization", contactName: "Pat", contactEmail: lead.email,
     ownerName: "Seller", followUpDate: "", nextAction: "", sourceLeadId: "lead", probability: 0,
     stage: "Uncontacted", status: "On Track", value: 0, productId: "", quantity: 1, updatedAt: now,
   };
   const tables = {
     users: [{ _id: "seller", fullName: "Seller", name: "Seller", profileKey: "sales_only", status: "active" }],
     workspace_settings: [{ _id: "settings", timeZone: "Africa/Johannesburg" }],
-    crm_schools: [school],
+    crm_organizations: [organization],
     crm_leads: [lead, { ...lead, _id: "archived", archivedAt: now, primaryOpportunityId: undefined }],
     crm_deals: [deal],
     crm_demos: [],
@@ -87,7 +87,7 @@ function fixture() {
 
 function addScheduledDemo(tables, overrides = {}) {
   const demo = {
-    _id: `demo-${tables.crm_demos.length}`, schoolId: "school", sourceLeadId: "lead", salespersonUserId: "seller",
+    _id: `demo-${tables.crm_demos.length}`, organizationId: "organization", sourceLeadId: "lead", salespersonUserId: "seller",
     salespersonName: "Seller", scheduledDate: daysFromToday(-3), scheduledTime: "10:00", type: "Online",
     productLabel: "Workbook", attendees: [], status: "Scheduled", outcome: "", notes: "", nextAction: "",
     followUpDate: "", createdAt: now, updatedAt: now, createdByUserId: "seller", updatedByUserId: "seller",
@@ -159,7 +159,7 @@ test("an impromptu demo is recorded as Completed and counted without a booking",
   const { ctx, tables, deal } = fixture();
   const date = daysFromToday(-2);
   const { demoId } = await h.recordCompletedDemo._handler(ctx, {
-    schoolId: "school", sourceLeadId: "lead", completedDate: date, productLabel: "Workbook",
+    organizationId: "organization", sourceLeadId: "lead", completedDate: date, productLabel: "Workbook",
     type: "Onsite", outcome: "Interested",
   });
   const demo = tables.crm_demos.find((row) => row._id === demoId);
@@ -174,7 +174,7 @@ test("an impromptu demo is recorded as Completed and counted without a booking",
 test("scheduling a demo counts a demo booked for the salesperson", async () => {
   const { ctx, tables } = fixture();
   await h.scheduleDemo._handler(ctx, {
-    schoolId: "school", sourceLeadId: "lead", scheduledDate: daysFromToday(4), scheduledTime: "10:00",
+    organizationId: "organization", sourceLeadId: "lead", scheduledDate: daysFromToday(4), scheduledTime: "10:00",
     productLabel: "Workbook",
   });
   assert.equal(tables.crm_demos[0].status, "Scheduled");

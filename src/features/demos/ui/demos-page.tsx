@@ -192,9 +192,9 @@ export function DemosPage() {
   const selectedContact = useMemo(
     () =>
       selectedDemo?.contactId
-        ? page.schoolContacts.find((contact) => contact.id === selectedDemo.contactId) ?? null
+        ? page.organizationContacts.find((contact) => contact.id === selectedDemo.contactId) ?? null
         : null,
-    [page.schoolContacts, selectedDemo],
+    [page.organizationContacts, selectedDemo],
   );
 
   const boardDrag = useKanbanDrag<(typeof page.demos)[number], string>({
@@ -205,7 +205,7 @@ export function DemosPage() {
     onMove: async (demo, status) => {
       try {
         await page.updateDemoStatus(demo.id, status);
-        toast.success("Demo status updated", { description: `${demo.schoolName} moved to ${status}.` });
+        toast.success("Demo status updated", { description: `${demo.organizationName} moved to ${status}.` });
       } catch (error) {
         toast.error("Status update failed", {
           description: readableErrorMessage(error, "Failed to update the demo status."),
@@ -278,7 +278,7 @@ export function DemosPage() {
   const selectedDemoNames = page.demos
     .filter((demo) => selectedDemoIds.has(demo.id))
     .slice(0, 3)
-    .map((demo) => demo.schoolName);
+    .map((demo) => demo.organizationName);
 
   function startSelection() {
     setSelectionMode(true);
@@ -319,7 +319,7 @@ export function DemosPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">Demo Management</h1>
               <p className="text-sm text-muted-foreground">
-                Schedule, track, and follow up on school demos from the backend.
+                Schedule, track, and follow up on organization demos from the backend.
               </p>
             </div>
           </div>
@@ -451,15 +451,15 @@ export function DemosPage() {
             onChange={(event) => page.setSearch(event.target.value)}
             className="h-9 w-60"
           />
-          <Select value={page.schoolId} onValueChange={page.setSchoolId}>
+          <Select value={page.organizationId} onValueChange={page.setOrganizationId}>
             <SelectTrigger className="h-9 w-56">
-              <SelectValue placeholder="School" />
+              <SelectValue placeholder="Organization" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All schools</SelectItem>
-              {page.filters.schools.map((school) => (
-                <SelectItem key={school.id} value={school.id}>
-                  {school.name}
+              <SelectItem value="all">All organizations</SelectItem>
+              {page.filters.organizations.map((organization) => (
+                <SelectItem key={organization.id} value={organization.id}>
+                  {organization.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -609,7 +609,7 @@ export function DemosPage() {
                   <Checkbox checked={allDemosSelected} onCheckedChange={toggleAllDemos} aria-label="Select all demos" />
                 </div>
               ) : null}
-              <div>School / Contact</div>
+              <div>Organization / Contact</div>
               <div>Date</div>
               <div>Type</div>
               <div>Status</div>
@@ -654,7 +654,7 @@ export function DemosPage() {
         >
           <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
             <SheetHeader>
-              <SheetTitle>{selectedDemo?.schoolName ?? "Demo details"}</SheetTitle>
+              <SheetTitle>{selectedDemo?.organizationName ?? "Demo details"}</SheetTitle>
               <SheetDescription>
                 Demo and linked contact information from the Convex database.
               </SheetDescription>
@@ -740,7 +740,7 @@ export function DemosPage() {
                     <div>
                       <h3 className="text-sm font-semibold">Linked contact</h3>
                       <p className="text-xs text-muted-foreground">
-                        Contact details are loaded from the school contacts database.
+                        Contact details are loaded from the organization contacts database.
                       </p>
                     </div>
                     {selectedContact ? (
@@ -780,7 +780,7 @@ export function DemosPage() {
                         <div>
                           <div className="flex items-center gap-2">
                             <div className="text-sm font-semibold">{selectedContact.fullName}</div>
-                            {selectedContact.isPrimaryForSchool ? (
+                            {selectedContact.isPrimaryForOrganization ? (
                               <Badge variant="secondary" className="text-[10px]">
                                 Primary contact
                               </Badge>
@@ -794,7 +794,7 @@ export function DemosPage() {
                       </div>
 
                       <div className="grid gap-3 text-sm">
-                        <DetailRow label="School" value={selectedContact.schoolName ?? selectedDemo.schoolName} />
+                        <DetailRow label="Organization" value={selectedContact.organizationName ?? selectedDemo.organizationName} />
                         <DetailRow label="Owner" value={selectedContact.ownerName} />
                         <DetailRow label="Decision role" value={selectedContact.decisionRole ?? "Not set"} />
                         <DetailRow label="Influence" value={selectedContact.influenceLevel ?? "Not rated"} />
@@ -880,7 +880,7 @@ export function DemosPage() {
             <ScheduleDemoDialog
               open={isScheduleOpen}
               onOpenChange={setIsScheduleOpen}
-              schools={page.filters.bookingSchools}
+              organizations={page.filters.bookingOrganizations}
               types={page.filters.types}
               ownerOptions={page.ownerOptions}
               currentOwnerId={page.currentOwnerId}
@@ -890,7 +890,7 @@ export function DemosPage() {
               mode="completed"
               open={isLogCompletedOpen}
               onOpenChange={setIsLogCompletedOpen}
-              schools={page.filters.bookingSchools}
+              organizations={page.filters.bookingOrganizations}
               types={page.filters.types}
               ownerOptions={page.ownerOptions}
               currentOwnerId={page.currentOwnerId}
@@ -1102,12 +1102,12 @@ function DemoCard({
                 checked={selected}
                 onClick={(event) => event.stopPropagation()}
                 onCheckedChange={onSelect}
-                aria-label={`Select ${demo.schoolName}`}
+                aria-label={`Select ${demo.organizationName}`}
               />
             ) : null}
             <div className="truncate text-sm font-semibold">
               <RecordLink kind="demo" id={demo.id} onOpen={onSelect}>
-                {demo.schoolName}
+                {demo.organizationName}
               </RecordLink>
             </div>
           </div>
@@ -1175,14 +1175,14 @@ function DemoRow({
             checked={selected}
             onClick={(event) => event.stopPropagation()}
             onCheckedChange={onSelect}
-            aria-label={`Select ${demo.schoolName}`}
+            aria-label={`Select ${demo.organizationName}`}
           />
         </div>
       ) : null}
       <div className="min-w-0">
         <div className="truncate text-sm font-medium">
           <RecordLink kind="demo" id={demo.id} onOpen={onSelect}>
-            {demo.schoolName}
+            {demo.organizationName}
           </RecordLink>
         </div>
         <div className="truncate text-[11px] text-muted-foreground">
@@ -1244,14 +1244,14 @@ function ContactLine({
   );
 }
 
-type DemoContact = ReturnType<typeof useDemosPage>["schoolContacts"][number] | null;
+type DemoContact = ReturnType<typeof useDemosPage>["organizationContacts"][number] | null;
 
 type ContactFormValues = {
   fullName: string;
   title: string;
   position: string;
   department: string;
-  schoolId: string;
+  organizationId: string;
   ownerName: string;
   email: string;
   phone: string;
@@ -1260,7 +1260,7 @@ type ContactFormValues = {
   influenceLevel: string;
   preferredCommunicationMethod: string;
   relationshipStrength: string;
-  isPrimaryForSchool: string;
+  isPrimaryForOrganization: string;
   notes: string;
 };
 
@@ -1300,7 +1300,7 @@ function EditDemoContactDialog({
       title: contact.title ?? "",
       position: contact.position,
       department: contact.department ?? "",
-      schoolId: contact.schoolId ?? "",
+      organizationId: contact.organizationId ?? "",
       ownerName: ownerSelectValue(
         owners,
         (contact as { ownerUserId?: string | null }).ownerUserId,
@@ -1313,7 +1313,7 @@ function EditDemoContactDialog({
       influenceLevel: contact.influenceLevel ?? "",
       preferredCommunicationMethod: contact.preferredCommunicationMethod ?? "",
       relationshipStrength: contact.relationshipStrength ?? "",
-      isPrimaryForSchool: contact.isPrimaryForSchool ? "Yes" : "No",
+      isPrimaryForOrganization: contact.isPrimaryForOrganization ? "Yes" : "No",
       notes: contact.notes ?? "",
     });
     setError(null);
@@ -1333,8 +1333,8 @@ function EditDemoContactDialog({
       setError("Position is required.");
       return;
     }
-    if (!values.schoolId.trim()) {
-      setError("School is required.");
+    if (!values.organizationId.trim()) {
+      setError("Organization is required.");
       return;
     }
 
@@ -1405,7 +1405,7 @@ function EditDemoContactDialog({
                 </Select>
               </FormField>
               <FormField label="Primary contact">
-                <Select value={values.isPrimaryForSchool} onValueChange={(value) => setField("isPrimaryForSchool", value)}>
+                <Select value={values.isPrimaryForOrganization} onValueChange={(value) => setField("isPrimaryForOrganization", value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select option" />
                   </SelectTrigger>
@@ -1520,7 +1520,7 @@ function emptyContactForm(): ContactFormValues {
     title: "",
     position: "",
     department: "",
-    schoolId: "",
+    organizationId: "",
     ownerName: "",
     email: "",
     phone: "",
@@ -1529,7 +1529,7 @@ function emptyContactForm(): ContactFormValues {
     influenceLevel: "",
     preferredCommunicationMethod: "",
     relationshipStrength: "",
-    isPrimaryForSchool: "No",
+    isPrimaryForOrganization: "No",
     notes: "",
   };
 }

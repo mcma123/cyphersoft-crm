@@ -485,7 +485,7 @@ export function MeetingDialog({
             <Input
               id="attendee-label"
               value={attendeeLabel}
-              placeholder="Optional display label, e.g. School leadership team"
+              placeholder="Optional display label, e.g. Organization leadership team"
               onChange={(event) => setAttendeeLabel(event.target.value)}
             />
           </div>

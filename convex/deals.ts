@@ -2,7 +2,7 @@ import { internal } from "./_generated/api";
 import { CLOSED_WON_PROBABILITY, MANUAL_CLOSED_WON_ERROR, MANUAL_PROFORMA_ERROR, PROFORMA_PROBABILITY } from "./proformaRule.lib";
 import { manualProbabilityError } from "./proformaRule";
 import { hasInvalidRepeatedFilters, resolveRegion } from "./region.lib";
-import { allSchoolRegions, loadSchoolRegions } from "./schoolRegions";
+import { allOrganizationRegions, loadOrganizationRegions } from "./organizationRegions";
 import { tryPrepareDemoConfirmation } from "./demoConfirmation.lib";
 import { isBookableDeal } from "./demoBooking.lib";
 import { latestActivityTimestamp, recordLeadActivity, recordDealActivity, successfulSendRecorded } from "./crmActivity.lib";
@@ -60,8 +60,8 @@ import {
   normalizeForecastRecipientEmail,
   suppressionReasonLabel,
 } from "./forecastEmailSuppression";
-import { requireDemoEditor, requireSchoolEditor } from "./schoolManagementAccess";
-import { schoolTypes } from "./schoolManagementValidators";
+import { requireDemoEditor, requireOrganizationEditor } from "./organizationManagementAccess";
+import { organizationTypes } from "./organizationManagementValidators";
 import {
   ensurePrimaryLeadOpportunity,
   reclassifyDealOpportunity,
@@ -437,35 +437,35 @@ function normalizeTextForMatch(value: string) {
     .trim();
 }
 
-async function inferSchoolForDeal(ctx: QueryCtx | MutationCtx, deal: Doc<"crm_deals">) {
-  if (deal.schoolId) {
-    const school = await ctx.db.get(deal.schoolId);
-    if (school) return school;
+async function inferOrganizationForDeal(ctx: QueryCtx | MutationCtx, deal: Doc<"crm_deals">) {
+  if (deal.organizationId) {
+    const organization = await ctx.db.get(deal.organizationId);
+    if (organization) return organization;
   }
   if (deal.sourceContactId) {
     const contact = await ctx.db.get(deal.sourceContactId);
-    if (contact?.schoolId) {
-      const school = await ctx.db.get(contact.schoolId);
-      if (school) return school;
+    if (contact?.organizationId) {
+      const organization = await ctx.db.get(contact.organizationId);
+      if (organization) return organization;
     }
   }
   if (deal.sourceLeadId) {
     const lead = await ctx.db.get(deal.sourceLeadId);
-    if (lead?.schoolId) {
-      const school = await ctx.db.get(lead.schoolId);
-      if (school) return school;
+    if (lead?.organizationId) {
+      const organization = await ctx.db.get(lead.organizationId);
+      if (organization) return organization;
     }
   }
 
   const normalizedAccount = normalizeTextForMatch(deal.account);
-  const schools = await ctx.db.query("crm_schools").collect();
-  const exact = schools.find((school) => normalizeTextForMatch(school.name) === normalizedAccount);
+  const organizations = await ctx.db.query("crm_organizations").collect();
+  const exact = organizations.find((organization) => normalizeTextForMatch(organization.name) === normalizedAccount);
   if (exact) return exact;
 
   const domain = deal.contactEmail.split("@")[1]?.toLowerCase() ?? "";
   if (domain) {
-    const domainMatch = schools.find((school) => {
-      const website = school.website.trim().toLowerCase();
+    const domainMatch = organizations.find((organization) => {
+      const website = organization.website.trim().toLowerCase();
       return (
         website &&
         (website.includes(domain) || domain.includes(website.replace(/^https?:\/\//, "")))
@@ -475,28 +475,28 @@ async function inferSchoolForDeal(ctx: QueryCtx | MutationCtx, deal: Doc<"crm_de
   }
 
   return (
-    schools.find((school) => {
-      const normalizedSchool = normalizeTextForMatch(school.name);
+    organizations.find((organization) => {
+      const normalizedOrganization = normalizeTextForMatch(organization.name);
       return (
-        normalizedSchool.includes(normalizedAccount) || normalizedAccount.includes(normalizedSchool)
+        normalizedOrganization.includes(normalizedAccount) || normalizedAccount.includes(normalizedOrganization)
       );
     }) ?? null
   );
 }
 
 // `checkPermission: false` is for system bookings (public booking links) with no signed-in user.
-export async function resolveSchoolForDealDemo(
+export async function resolveOrganizationForDealDemo(
   ctx: MutationCtx,
   deal: Doc<"crm_deals">,
   actor: Doc<"users">,
   nowIso: string,
   checkPermission = true,
 ) {
-  const inferred = await inferSchoolForDeal(ctx, deal);
+  const inferred = await inferOrganizationForDeal(ctx, deal);
   if (inferred) {
-    if (deal.schoolId !== inferred._id) {
+    if (deal.organizationId !== inferred._id) {
       await ctx.db.patch(deal._id, {
-        schoolId: inferred._id,
+        organizationId: inferred._id,
         updatedAt: nowIso,
         updatedByUserId: actor._id,
       });
@@ -504,14 +504,14 @@ export async function resolveSchoolForDealDemo(
     return inferred;
   }
 
-  if (checkPermission) await requireSchoolEditor(ctx);
+  if (checkPermission) await requireOrganizationEditor(ctx);
   const sourceLead = deal.sourceLeadId ? await ctx.db.get(deal.sourceLeadId) : null;
-  const normalizedSchoolType = sourceLead?.schoolType?.trim().toLowerCase() ?? "";
-  const schoolType =
-    schoolTypes.find((type) => type.toLowerCase() === normalizedSchoolType) ?? "Primary";
-  const schoolId = await ctx.db.insert("crm_schools", {
+  const normalizedOrganizationType = sourceLead?.organizationType?.trim().toLowerCase() ?? "";
+  const organizationType =
+    organizationTypes.find((type) => type.toLowerCase() === normalizedOrganizationType) ?? "Primary";
+  const organizationId = await ctx.db.insert("crm_organizations", {
     name: normalizeRequiredText(deal.account, "Deal account"),
-    type: schoolType,
+    type: organizationType,
     status: "Prospect",
     location: "Not provided",
     region: "Not provided",
@@ -532,10 +532,10 @@ export async function resolveSchoolForDealDemo(
     createdByUserId: actor._id,
     updatedByUserId: actor._id,
   });
-  const school = await ctx.db.get(schoolId);
-  if (!school) throw new ConvexError("The deal's school could not be created.");
-  await ctx.db.patch(deal._id, { schoolId, updatedAt: nowIso, updatedByUserId: actor._id });
-  return school;
+  const organization = await ctx.db.get(organizationId);
+  if (!organization) throw new ConvexError("The deal's organization could not be created.");
+  await ctx.db.patch(deal._id, { organizationId, updatedAt: nowIso, updatedByUserId: actor._id });
+  return organization;
 }
 
 function normalizeRequiredDate(value: string, field: string) {
@@ -773,7 +773,7 @@ export function mapDeal(document: {
   account: string;
   contactName: string;
   contactEmail: string;
-  schoolId?: string;
+  organizationId?: string;
   stage: string;
   status: DealStatus;
   value: number;
@@ -794,17 +794,17 @@ export function mapDeal(document: {
   archivedAt?: string;
   createdAt?: string;
   updatedAt: string;
-}, lead?: Doc<"crm_leads"> | null, schoolRegions?: ReadonlyMap<string, string>) {
-  const schoolId = document.schoolId ?? lead?.schoolId;
+}, lead?: Doc<"crm_leads"> | null, organizationRegions?: ReadonlyMap<string, string>) {
+  const organizationId = document.organizationId ?? lead?.organizationId;
   return {
     leadDetails: leadDetailsForDeal(lead),
     ownerUserId: lead?.ownerUserId ?? null,
     id: document._id,
     name: document.name,
     account: lead?.company ?? document.account,
-    // The lead's Region, else the school's (region.lib.ts); "" without either.
-    region: resolveRegion(lead?.state, schoolId ? schoolRegions?.get(String(schoolId)) : undefined),
-    schoolId: document.schoolId ?? null,
+    // The lead's Region, else the organization's (region.lib.ts); "" without either.
+    region: resolveRegion(lead?.state, organizationId ? organizationRegions?.get(String(organizationId)) : undefined),
+    organizationId: document.organizationId ?? null,
     contactName: lead?.contactName ?? document.contactName,
     contactEmail: lead?.email ?? document.contactEmail,
     stage: normalizeStage(document.stage),
@@ -984,10 +984,10 @@ export const getOverview = query({
     const filters = validateDealFilters(args.filters ?? []);
     const archiveScope = normalizeArchiveScope(args.archiveScope);
     const leads = new Map((await ctx.db.query("crm_leads").collect()).map(lead => [String(lead._id), lead]));
-    const schoolRegions = await allSchoolRegions(ctx);
+    const organizationRegions = await allOrganizationRegions(ctx);
     const visibleDeals = (await ctx.db.query("crm_deals").collect())
       .filter(deal => matchesArchiveScope(deal, archiveScope))
-      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, schoolRegions))
+      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, organizationRegions))
       .filter(isDealPipelineVisible);
     const addedRange = await resolveAddedRange(ctx, args.addedPeriod);
     const deals = searchDeals(
@@ -1035,8 +1035,8 @@ export const getDealById = query({
     const deal = await ctx.db.get(args.dealId);
     if (!deal || !isDealPipelineVisible(deal)) return null;
     const lead = deal.sourceLeadId ? await ctx.db.get(deal.sourceLeadId) : undefined;
-    const schoolRegions = await loadSchoolRegions(ctx, [deal.schoolId ?? lead?.schoolId]);
-    return mapDeal(deal, lead, schoolRegions);
+    const organizationRegions = await loadOrganizationRegions(ctx, [deal.organizationId ?? lead?.organizationId]);
+    return mapDeal(deal, lead, organizationRegions);
   },
 });
 
@@ -1045,10 +1045,10 @@ export const listDealFilterOptions = query({
   handler: async (ctx, args) => {
     await requireDealViewer(ctx);
     const leads = new Map((await ctx.db.query("crm_leads").collect()).map(lead => [String(lead._id), lead]));
-    const schoolRegions = await allSchoolRegions(ctx);
+    const organizationRegions = await allOrganizationRegions(ctx);
     const deals = (await ctx.db.query("crm_deals").collect())
       .filter(deal => !isRecordArchived(deal))
-      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, schoolRegions))
+      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, organizationRegions))
       .filter(isDealPipelineVisible);
     const values = new Set<string>();
     for (const deal of deals) {
@@ -1074,10 +1074,10 @@ export const listDealIds = query({
     const filters = validateDealFilters(args.filters);
     const archiveScope = normalizeArchiveScope(args.archiveScope);
     const leads = new Map((await ctx.db.query("crm_leads").collect()).map(lead => [String(lead._id), lead]));
-    const schoolRegions = await allSchoolRegions(ctx);
+    const organizationRegions = await allOrganizationRegions(ctx);
     const visibleDeals = (await ctx.db.query("crm_deals").collect())
       .filter(deal => matchesArchiveScope(deal, archiveScope))
-      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, schoolRegions))
+      .map(deal => mapDeal(deal, deal.sourceLeadId ? leads.get(String(deal.sourceLeadId)) : undefined, organizationRegions))
       .filter(isDealPipelineVisible);
     const addedRange = await resolveAddedRange(ctx, args.addedPeriod);
     const deals = searchDeals(
@@ -1172,7 +1172,7 @@ export const getDealActivityHistory = query({
       mobile = contact?.whatsapp ?? "";
       phone = contact?.phone ?? "";
     }
-    const resolvedSchool = await inferSchoolForDeal(ctx, deal);
+    const resolvedOrganization = await inferOrganizationForDeal(ctx, deal);
 
     return {
       totals,
@@ -1188,7 +1188,7 @@ export const getDealActivityHistory = query({
           }
         : null,
       contactChannels: { mobile, phone },
-      resolvedSchoolId: resolvedSchool?._id ?? null,
+      resolvedOrganizationId: resolvedOrganization?._id ?? null,
       timeZone,
       entries: mappedEntries.slice(0, 100),
       totalEntries: mappedEntries.length,
@@ -1339,11 +1339,11 @@ export const logDealActivity = mutation({
       const prepared = await tryPrepareDemoConfirmation(ctx, viewer, deal, { ...demoSchedule, type, productLabel }, timeZone);
       const confirmationEmail = prepared.confirmation;
       confirmationSkippedReason = prepared.skippedReason;
-      const school = await resolveSchoolForDealDemo(ctx, deal, viewer, nowIso);
+      const organization = await resolveOrganizationForDealDemo(ctx, deal, viewer, nowIso);
       const sourceContact = deal.sourceContactId ? await ctx.db.get(deal.sourceContactId) : null;
       scheduledDemoId = await ctx.db.insert("crm_demos", {
         confirmationEmail,
-        schoolId: school._id,
+        organizationId: organization._id,
         contactId: sourceContact?._id,
         sourceDealId: deal._id,
         salespersonUserId: viewer._id,
@@ -1379,10 +1379,10 @@ export const logDealActivity = mutation({
         eventType: "demo.scheduled",
         aggregateType: "demo",
         aggregateId: scheduledDemoId,
-        detail: `Scheduled demo for ${school.name} from deal ${deal.name}.`,
+        detail: `Scheduled demo for ${organization.name} from deal ${deal.name}.`,
         data: {
           dealId: deal._id,
-          schoolId: school._id,
+          organizationId: organization._id,
           scheduledDate: demoSchedule.scheduledDate,
           scheduledTime: demoSchedule.scheduledTime,
           type,
@@ -1550,10 +1550,10 @@ export const bulkLogDealActivity = mutation({
       }
       let demoId: Id<"crm_demos"> | undefined;
       if (args.demoCompleted) {
-        const school = await resolveSchoolForDealDemo(ctx, deal, viewer, nowIso);
+        const organization = await resolveOrganizationForDealDemo(ctx, deal, viewer, nowIso);
         const sourceContact = deal.sourceContactId ? await ctx.db.get(deal.sourceContactId) : null;
         demoId = await insertCompletedDemo(ctx, viewer, {
-          schoolId: school._id,
+          organizationId: organization._id,
           contactId: sourceContact?._id,
           sourceDealId: deal._id,
           salespersonUserId: viewer._id,
@@ -1682,7 +1682,7 @@ export const createDeal = mutation({
     ...dealLeadValidators,
     name: v.string(),
     account: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     contactName: v.optional(v.string()),
     contactEmail: v.optional(v.string()),
     stage: v.optional(v.string()),
@@ -1811,7 +1811,7 @@ export const updateDeal = mutation({
     dealId: v.id("crm_deals"),
     name: v.string(),
     account: v.string(),
-    schoolId: v.optional(v.id("crm_schools")),
+    organizationId: v.optional(v.id("crm_organizations")),
     contactName: v.optional(v.string()),
     contactEmail: v.optional(v.string()),
     stage: v.optional(v.string()),
@@ -1863,7 +1863,7 @@ export const updateDeal = mutation({
     await ctx.db.patch(args.dealId, {
       name: normalizeRequiredText(args.name, "Deal name"),
       account,
-      schoolId: args.schoolId ?? existing.schoolId,
+      organizationId: args.organizationId ?? existing.organizationId,
       contactName,
       contactEmail: normalizeOptionalText(args.contactEmail),
       stage: classification.stage,
@@ -2501,7 +2501,7 @@ export const convertLeadToDeal = mutation({
       detail: `Converted lead ${lead.company} into a deal.`,
       data: {
         dealId,
-        schoolId: lead.schoolId ?? null,
+        organizationId: lead.organizationId ?? null,
         ownerName: lead.ownerName || viewer.fullName,
       },
       metadata: { source: "qualified-leads" },

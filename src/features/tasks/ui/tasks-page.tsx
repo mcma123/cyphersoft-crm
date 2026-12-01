@@ -646,7 +646,7 @@ export function TasksPage() {
                 />
                 <EntityFormDialog
                   title="New task"
-                  description="Create a durable task linked to a school or internal work item."
+                  description="Create a durable task linked to an organization or internal work item."
                   triggerLabel="New task"
                   successDescription="Saved to the tasks backend."
                   onSubmit={page.handleCreateTask}
@@ -692,12 +692,12 @@ export function TasksPage() {
                       required: true,
                     },
                     {
-                      name: "schoolId",
-                      label: "Linked school",
+                      name: "organizationId",
+                      label: "Linked organization",
                       type: "select",
-                      options: page.schoolOptions.map((school) => ({
-                        label: school.name,
-                        value: school.id,
+                      options: page.organizationOptions.map((organization) => ({
+                        label: organization.name,
+                        value: organization.id,
                       })),
                     },
                     {

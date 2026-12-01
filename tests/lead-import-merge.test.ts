@@ -42,7 +42,7 @@ test("safe merge fills missing operational fields without replacing existing val
     },
     {
       contactName: "Thandi Mokoena",
-      title: "Head of School",
+      title: "Head of Organization",
       email: "zoho@example.com",
       phone: "011 555 0100",
       leadSource: "Advertisement",

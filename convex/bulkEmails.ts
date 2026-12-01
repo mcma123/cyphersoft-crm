@@ -36,12 +36,12 @@ import { suppressionReasonLabel } from "./forecastEmailSuppression";
 import { reclassifyDealOpportunity, reclassifyLeadOpportunity } from "./leadOpportunity.lib";
 import { formatLeadNoteDate, getWorkspaceTimeZone } from "./leads";
 import {
-  canAccessSchoolManagementModule,
-  requireSchoolManagementAccess,
-} from "./schoolManagementAccess";
+  canAccessOrganizationManagementModule,
+  requireOrganizationManagementAccess,
+} from "./organizationManagementAccess";
 
 type BulkEmailTarget = {
-  type: "lead" | "deal" | "contact" | "school";
+  type: "lead" | "deal" | "contact" | "organization";
   id: string;
   contactId?: Id<"crm_contacts">;
 };
@@ -86,7 +86,7 @@ async function resolveLead(ctx: QueryCtx | MutationCtx, lead: Doc<"crm_leads">):
 }
 
 async function contactCompany(ctx: QueryCtx | MutationCtx, contact: Doc<"crm_contacts">) {
-  if (contact.schoolId) return (await ctx.db.get(contact.schoolId))?.name ?? "";
+  if (contact.organizationId) return (await ctx.db.get(contact.organizationId))?.name ?? "";
   if (contact.accountId) return (await ctx.db.get(contact.accountId))?.name ?? "";
   return "";
 }
@@ -104,21 +104,21 @@ async function resolveContact(ctx: QueryCtx | MutationCtx, contact: Doc<"crm_con
   });
 }
 
-async function resolveSchool(ctx: QueryCtx | MutationCtx, school: Doc<"crm_schools">): Promise<Outcome> {
-  if (isRecordArchived(school)) return { kind: "missing", reason: ARCHIVED };
+async function resolveOrganization(ctx: QueryCtx | MutationCtx, organization: Doc<"crm_organizations">): Promise<Outcome> {
+  if (isRecordArchived(organization)) return { kind: "missing", reason: ARCHIVED };
   const contacts = await ctx.db
     .query("crm_contacts")
-    .withIndex("by_schoolId", (index) => index.eq("schoolId", school._id))
+    .withIndex("by_organizationId", (index) => index.eq("organizationId", organization._id))
     .collect();
   const contact = pickEmailableContact(contacts.filter((item) => !isRecordArchived(item)));
   if (contact) {
-    return checked(ctx, contact.email, contact.fullName, school.name, {
-      type: "school",
-      id: school._id,
+    return checked(ctx, contact.email, contact.fullName, organization.name, {
+      type: "organization",
+      id: organization._id,
       contactId: contact._id,
     });
   }
-  return checked(ctx, school.email, "", school.name, { type: "school", id: school._id });
+  return checked(ctx, organization.email, "", organization.name, { type: "organization", id: organization._id });
 }
 
 export async function resolveTaskRecipient(
@@ -128,7 +128,7 @@ export async function resolveTaskRecipient(
   return resolveLinkedRecipient(ctx, task.linkedEntityType, task.linkedEntityId);
 }
 
-// Resolves a CRM record (lead, deal, contact, school, demo, account) to one emailable recipient.
+// Resolves a CRM record (lead, deal, contact, organization, demo, account) to one emailable recipient.
 export async function resolveLinkedRecipient(
   ctx: QueryCtx | MutationCtx,
   entityType: string,
@@ -153,9 +153,9 @@ export async function resolveLinkedRecipient(
       const contact = await ctx.db.get(id as Id<"crm_contacts">);
       return contact ? resolveContact(ctx, contact) : { kind: "missing", reason: "The linked contact was not found." };
     }
-    case "school": {
-      const school = await ctx.db.get(id as Id<"crm_schools">);
-      return school ? resolveSchool(ctx, school) : { kind: "missing", reason: "The linked school was not found." };
+    case "organization": {
+      const organization = await ctx.db.get(id as Id<"crm_organizations">);
+      return organization ? resolveOrganization(ctx, organization) : { kind: "missing", reason: "The linked organization was not found." };
     }
     case "demo": {
       const demo = await ctx.db.get(id as Id<"crm_demos">);
@@ -164,21 +164,21 @@ export async function resolveLinkedRecipient(
       if (contact && isValidRecipientEmail(contact.email)) return resolveContact(ctx, contact);
       const lead = demo.sourceLeadId ? await ctx.db.get(demo.sourceLeadId) : null;
       if (lead && isValidRecipientEmail(lead.email)) return resolveLead(ctx, lead);
-      const school = await ctx.db.get(demo.schoolId);
-      return school ? resolveSchool(ctx, school) : { kind: "missing", reason: NO_EMAIL };
+      const organization = await ctx.db.get(demo.organizationId);
+      return organization ? resolveOrganization(ctx, organization) : { kind: "missing", reason: NO_EMAIL };
     }
     case "quote": {
-      // A quote emails the person on its deal (deal contact, then the deal's Lead), else its school.
+      // A quote emails the person on its deal (deal contact, then the deal's Lead), else its organization.
       const quote = await ctx.db.get(id as Id<"crm_quotes">);
       if (!quote) return { kind: "missing", reason: "The linked quote was not found." };
       if (isRecordArchived(quote)) return { kind: "missing", reason: ARCHIVED };
       if (quote.sourceDealId) {
         const outcome = await resolveLinkedRecipient(ctx, "deal", quote.sourceDealId);
-        if (outcome.kind !== "missing" || !quote.schoolId) return outcome;
+        if (outcome.kind !== "missing" || !quote.organizationId) return outcome;
       }
-      return quote.schoolId
-        ? resolveLinkedRecipient(ctx, "school", quote.schoolId)
-        : { kind: "missing", reason: "The quote has no linked deal or school with an email address." };
+      return quote.organizationId
+        ? resolveLinkedRecipient(ctx, "organization", quote.organizationId)
+        : { kind: "missing", reason: "The quote has no linked deal or organization with an email address." };
     }
     case "account": {
       const contacts = await ctx.db
@@ -200,7 +200,7 @@ const MODULE_TABLE = {
   tasks: "crm_tasks",
   leads: "crm_leads",
   deals: "crm_deals",
-  schools: "crm_schools",
+  organizations: "crm_organizations",
   contacts: "crm_contacts",
   demos: "crm_demos",
   quotes: "crm_quotes",
@@ -210,7 +210,7 @@ const MODULE_NOUN: Record<BulkEmailModule, string> = {
   tasks: "tasks",
   leads: "leads",
   deals: "deals",
-  schools: "schools",
+  organizations: "organizations",
   contacts: "contacts",
   demos: "demos",
   quotes: "quotes",
@@ -219,7 +219,7 @@ const MODULE_NOUN: Record<BulkEmailModule, string> = {
 const LINKED_TYPE: Record<Exclude<BulkEmailModule, "tasks">, string> = {
   leads: "lead",
   deals: "deal",
-  schools: "school",
+  organizations: "organization",
   contacts: "contact",
   demos: "demo",
   quotes: "quote",
@@ -229,7 +229,7 @@ export function canEmailFromModule(profileKey: string, module: BulkEmailModule) 
   if (module === "leads") return canArchiveLeads(profileKey);
   if (module === "deals") return canWriteDeals(profileKey);
   if (module === "quotes") return canViewQuotes(profileKey) && canWriteQuotes(profileKey);
-  return canAccessSchoolManagementModule(profileKey, module, "edit");
+  return canAccessOrganizationManagementModule(profileKey, module, "edit");
 }
 
 async function sourceLabel(ctx: QueryCtx | MutationCtx, module: BulkEmailModule, doc: Record<string, unknown>) {
@@ -240,16 +240,16 @@ async function sourceLabel(ctx: QueryCtx | MutationCtx, module: BulkEmailModule,
       return String(doc.company || doc.name || "Lead");
     case "deals":
       return String(doc.name || doc.account || "Deal");
-    case "schools":
-      return String(doc.name ?? "School");
+    case "organizations":
+      return String(doc.name ?? "Organization");
     case "contacts":
       return String(doc.fullName ?? "Contact");
     case "demos": {
-      const school = await ctx.db.get(doc.schoolId as Id<"crm_schools">);
-      return `${school?.name ?? "Demo"} (${String(doc.scheduledDate ?? "")})`;
+      const organization = await ctx.db.get(doc.organizationId as Id<"crm_organizations">);
+      return `${organization?.name ?? "Demo"} (${String(doc.scheduledDate ?? "")})`;
     }
     case "quotes":
-      return `${String(doc.quoteNumber || doc.legacyQuoteNumber || "Quote")} · ${String(doc.schoolName ?? "")}`;
+      return `${String(doc.quoteNumber || doc.legacyQuoteNumber || "Quote")} · ${String(doc.organizationName ?? "")}`;
   }
 }
 
@@ -524,8 +524,8 @@ async function applyAcceptedSend(
     bulkEmailId: message.bulkEmailId,
   };
   const audit = (
-    eventType: "lead.email_sent" | "deal.email_sent" | "school.email_sent",
-    aggregateType: "lead" | "deal" | "school",
+    eventType: "lead.email_sent" | "deal.email_sent" | "organization.email_sent",
+    aggregateType: "lead" | "deal" | "organization",
     aggregateId: string,
     label: string,
   ) =>
@@ -573,16 +573,16 @@ async function applyAcceptedSend(
       });
       await audit("deal.email_sent", "deal", deal._id, deal.contactName || deal.account);
     }
-  } else if (message.targetType === "school") {
-    const school = await ctx.db.get(message.targetId as Id<"crm_schools">);
-    if (school) {
-      await ctx.db.patch(school._id, {
+  } else if (message.targetType === "organization") {
+    const organization = await ctx.db.get(message.targetId as Id<"crm_organizations">);
+    if (organization) {
+      await ctx.db.patch(organization._id, {
         lastContactAt: sentAt,
-        touchpoints: (school.touchpoints ?? 0) + 1,
+        touchpoints: (organization.touchpoints ?? 0) + 1,
         updatedAt: sentAt,
         updatedByUserId: actor._id,
       });
-      await audit("school.email_sent", "school", school._id, school.name);
+      await audit("organization.email_sent", "organization", organization._id, organization.name);
     }
   }
 
@@ -855,7 +855,7 @@ export const createBulkEmailFollowUpTasks = mutation({
     title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const actor = await requireSchoolManagementAccess(ctx, "tasks", "create");
+    const actor = await requireOrganizationManagementAccess(ctx, "tasks", "create");
     const bulkEmail = await ctx.db.get(args.bulkEmailId);
     if (!bulkEmail || bulkEmail.actorUserId !== actor._id) throw new ConvexError("Email batch not found.");
     if (bulkEmail.followUpTasksCreatedAt) return { created: 0, alreadyCreated: true };

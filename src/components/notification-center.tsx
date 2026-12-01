@@ -142,7 +142,7 @@ export function NotificationCenter({ enabled, demosEnabled, quotesEnabled }: {
                     {notification.kind === "review_requested" || notification.kind === "conversion_requested" ? <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> : <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">{notification.message}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{notification.schoolName} · {notification.ownerName}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{notification.organizationName} · {notification.ownerName}</span>
                     </span>
                     <Badge className="shrink-0">New</Badge>
                   </button>
@@ -162,7 +162,7 @@ export function NotificationCenter({ enabled, demosEnabled, quotesEnabled }: {
                     <button key={reminder.demoId} type="button" className="flex w-full gap-3 border-b p-4 text-left transition-colors hover:bg-muted/50" onClick={() => void demos.acknowledgeAndOpen(reminder.demoId)}>
                       <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{reminder.schoolName}</span>
+                        <span className="block truncate text-sm font-medium">{reminder.organizationName}</span>
                         <span className="block truncate text-xs text-muted-foreground">{reminder.productLabel} · {formatDemoSchedule(reminder.scheduledAt, demos.timeZone)}</span>
                       </span>
                       {reminder.acknowledgedAt ? <Check className="h-4 w-4 text-emerald-600" /> : isDue ? <Badge>Due</Badge> : null}

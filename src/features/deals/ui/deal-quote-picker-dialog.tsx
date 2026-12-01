@@ -52,7 +52,7 @@ export function DealQuotePickerDialog({
                   <Badge variant="outline">{quote.status}</Badge>
                 </span>
                 <span className="mt-1 block truncate text-xs text-muted-foreground">
-                  {quote.date} · {quote.school}
+                  {quote.date} · {quote.organization}
                 </span>
               </span>
               <span className="shrink-0 font-semibold">{formatCurrency(quote.total)}</span>

@@ -11,7 +11,7 @@ test("detects a lead header row below workbook title rows", () => {
     XLSX.utils.aoa_to_sheet([
       ["Cyphersoft — Organization CRM"],
       ["Pipeline tracker | Updated weekly"],
-      ["School Name", "Contact ", "Role", "Phone", "Email", "Status", "Deal Value (R)"],
+      ["Organization Name", "Contact ", "Role", "Phone", "Email", "Status", "Deal Value (R)"],
       [
         "La Salle College",
         "Martin Jooste",
@@ -33,7 +33,7 @@ test("detects a lead header row below workbook title rows", () => {
   assert.equal(parsed.sheetName, "Pipeline");
   assert.equal(parsed.headerRowNumber, 3);
   assert.equal(parsed.rows.length, 1);
-  assert.equal(parsed.rows[0]["School Name"], "La Salle College");
+  assert.equal(parsed.rows[0]["Organization Name"], "La Salle College");
 });
 
 test("selects one strongest matching worksheet and preserves row-one templates", () => {
@@ -49,8 +49,8 @@ test("selects one strongest matching worksheet and preserves row-one templates",
   XLSX.utils.book_append_sheet(
     workbook,
     XLSX.utils.aoa_to_sheet([
-      ["School Name", "Contact", "Phone", "Email", "Status"],
-      ["Example School", "Sam Nkosi", "0123456789", "sam@example.org", "Cold"],
+      ["Organization Name", "Contact", "Phone", "Email", "Status"],
+      ["Example Organization", "Sam Nkosi", "0123456789", "sam@example.org", "Cold"],
     ]),
     "Pipeline",
   );

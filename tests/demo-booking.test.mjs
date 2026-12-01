@@ -16,25 +16,25 @@ new Function("require", "module", "exports", bundle.outputFiles[0].text)(
 const {
   canAttachDemoMeeting,
   canLinkUnmatchedRecord,
-  dealBelongsToSchool,
-  leadBelongsToSchool,
+  dealBelongsToOrganization,
+  leadBelongsToOrganization,
   requireSingleDemoSource,
   searchDemoOpportunityOptions,
   shouldProjectDemo,
 } = loaded.exports;
 
-const schools = [
+const organizations = [
   { _id: "s1", name: "Greenside High" },
   { _id: "s2", name: "Hillview Primary" },
-  { _id: "s3", name: "Old School", archivedAt: "2026-01-01" },
+  { _id: "s3", name: "Old Organization", archivedAt: "2026-01-01" },
 ];
 const lead = (overrides) => ({
-  _id: "l1", schoolId: "s1", company: "Greenside High", name: "Thandi Mokoena", firstName: "Thandi",
+  _id: "l1", organizationId: "s1", company: "Greenside High", name: "Thandi Mokoena", firstName: "Thandi",
   lastName: "Mokoena", email: "thandi@greenside.co.za", status: "Working", ownerName: "Tubs",
   updatedAt: "2026-10-01", ...overrides,
 });
 const deal = (overrides) => ({
-  _id: "d1", schoolId: "s1", account: "Greenside High", name: "Greenside robotics 2027",
+  _id: "d1", organizationId: "s1", account: "Greenside High", name: "Greenside robotics 2027",
   contactName: "Mr Dlamini", contactEmail: "dlamini@greenside.co.za", stage: "Contacted",
   status: "On Track", ownerName: "Tubs", updatedAt: "2026-10-02", ...overrides,
 });
@@ -46,74 +46,74 @@ test("a demo needs exactly one lead or deal source", () => {
   assert.deepEqual(requireSingleDemoSource({ sourceDealId: "d1" }), { ok: true, kind: "deal", id: "d1" });
 });
 
-test("sources must belong to the chosen school", () => {
-  assert.equal(leadBelongsToSchool(lead(), schools[0]), true);
-  assert.equal(leadBelongsToSchool(lead({ schoolId: "s2" }), schools[0]), false);
-  assert.equal(leadBelongsToSchool(lead({ schoolId: undefined }), schools[0]), true);
-  assert.equal(dealBelongsToSchool(deal({ schoolId: undefined }), schools[1], { schoolId: "s2" }), true);
-  assert.equal(dealBelongsToSchool(deal({ schoolId: undefined, account: "Other" }), schools[0]), false);
+test("sources must belong to the chosen organization", () => {
+  assert.equal(leadBelongsToOrganization(lead(), organizations[0]), true);
+  assert.equal(leadBelongsToOrganization(lead({ organizationId: "s2" }), organizations[0]), false);
+  assert.equal(leadBelongsToOrganization(lead({ organizationId: undefined }), organizations[0]), true);
+  assert.equal(dealBelongsToOrganization(deal({ organizationId: undefined }), organizations[1], { organizationId: "s2" }), true);
+  assert.equal(dealBelongsToOrganization(deal({ organizationId: undefined, account: "Other" }), organizations[0]), false);
 });
 
-test("school-scoped search lists open leads and deals, newest first", () => {
+test("organization-scoped search lists open leads and deals, newest first", () => {
   const results = searchDemoOpportunityOptions({
     leads: [
       lead(),
       lead({ _id: "l2", status: "Converted" }),
       lead({ _id: "l3", archivedAt: "2026-02-02" }),
-      lead({ _id: "l4", schoolId: "s2", company: "Hillview Primary" }),
+      lead({ _id: "l4", organizationId: "s2", company: "Hillview Primary" }),
     ],
     deals: [deal(), deal({ _id: "d2", status: "Closed Lost" })],
-    schools,
+    organizations,
     search: "",
-    schoolId: "s1",
+    organizationId: "s1",
   });
   assert.deepEqual(results.map((item) => `${item.kind}:${item.id}`), ["deal:d1", "lead:l1"]);
   assert.equal(results[0].email, "dlamini@greenside.co.za");
   assert.equal(results[1].title, "Thandi Mokoena");
 });
 
-test("unscoped search needs two characters and fills in the school", () => {
-  const input = { leads: [lead()], deals: [deal()], schools, schoolId: undefined };
+test("unscoped search needs two characters and fills in the organization", () => {
+  const input = { leads: [lead()], deals: [deal()], organizations, organizationId: undefined };
   assert.deepEqual(searchDemoOpportunityOptions({ ...input, search: "g" }), []);
   const results = searchDemoOpportunityOptions({ ...input, search: "robotics" });
   assert.equal(results.length, 1);
   assert.equal(results[0].kind, "deal");
-  assert.equal(results[0].schoolId, "s1");
-  assert.equal(results[0].schoolName, "Greenside High");
+  assert.equal(results[0].organizationId, "s1");
+  assert.equal(results[0].organizationName, "Greenside High");
   assert.deepEqual(
-    searchDemoOpportunityOptions({ ...input, search: "", schoolId: "s3" }),
+    searchDemoOpportunityOptions({ ...input, search: "", organizationId: "s3" }),
     [],
-    "archived schools are not bookable",
+    "archived organizations are not bookable",
   );
 });
 
-// Eagle House (30 Nov 2026): the lead was converted and its deal had no school, and no school of
-// that name existed, so the picker hid it. It is now offered as "No school yet".
-test("unscoped search offers a lead or deal whose school isn't in Schools yet", () => {
-  const eagleLead = lead({ _id: "l9", schoolId: undefined, company: "Eagle house", name: "Charl Ludick",
+// Eagle House (30 Nov 2026): the lead was converted and its deal had no organization, and no organization of
+// that name existed, so the picker hid it. It is now offered as "No organization yet".
+test("unscoped search offers a lead or deal whose organization isn't in Organizations yet", () => {
+  const eagleLead = lead({ _id: "l9", organizationId: undefined, company: "Eagle house", name: "Charl Ludick",
     firstName: "Charl", lastName: "Ludick", status: "Converted" });
-  const eagleDeal = deal({ _id: "d9", schoolId: undefined, account: "Eagle house", name: "Eagle house",
+  const eagleDeal = deal({ _id: "d9", organizationId: undefined, account: "Eagle house", name: "Eagle house",
     sourceLeadId: "l9" });
   const results = searchDemoOpportunityOptions({
-    leads: [eagleLead], deals: [eagleDeal], schools, search: "eagle house",
+    leads: [eagleLead], deals: [eagleDeal], organizations, search: "eagle house",
   });
-  assert.deepEqual(results.map((item) => [item.kind, item.id, item.schoolId, item.accountName]), [
+  assert.deepEqual(results.map((item) => [item.kind, item.id, item.organizationId, item.accountName]), [
     ["deal", "d9", null, "Eagle house"],
-  ], "converted lead stays hidden; its deal is offered without a school");
-  assert.match(results[0].subtitle, /No school yet/);
+  ], "converted lead stays hidden; its deal is offered without an organization");
+  assert.match(results[0].subtitle, /No organization yet/);
   assert.deepEqual(
-    searchDemoOpportunityOptions({ leads: [eagleLead], deals: [eagleDeal], schools, search: "", schoolId: "s1" }),
+    searchDemoOpportunityOptions({ leads: [eagleLead], deals: [eagleDeal], organizations, search: "", organizationId: "s1" }),
     [],
-    "a school-scoped search still lists only that school's records",
+    "an organization-scoped search still lists only that organization's records",
   );
 });
 
-test("only records with no school link and no same-named school can be linked when booking", () => {
-  assert.equal(canLinkUnmatchedRecord({ name: "Eagle house" }, schools), true);
-  assert.equal(canLinkUnmatchedRecord({ name: "greenside high" }, schools), false, "named after an existing school");
-  assert.equal(canLinkUnmatchedRecord({ name: "Old School" }, schools), true, "archived schools don't count");
-  assert.equal(canLinkUnmatchedRecord({ schoolId: "s2", name: "Eagle house" }, schools), false, "already linked");
-  assert.equal(canLinkUnmatchedRecord({ name: "Eagle house", sourceLeadSchoolId: "s2" }, schools), false);
+test("only records with no organization link and no same-named organization can be linked when booking", () => {
+  assert.equal(canLinkUnmatchedRecord({ name: "Eagle house" }, organizations), true);
+  assert.equal(canLinkUnmatchedRecord({ name: "greenside high" }, organizations), false, "named after an existing organization");
+  assert.equal(canLinkUnmatchedRecord({ name: "Old Organization" }, organizations), true, "archived organizations don't count");
+  assert.equal(canLinkUnmatchedRecord({ organizationId: "s2", name: "Eagle house" }, organizations), false, "already linked");
+  assert.equal(canLinkUnmatchedRecord({ name: "Eagle house", sourceLeadOrganizationId: "s2" }, organizations), false);
 });
 
 test("an active linked meeting replaces the demo's own calendar entry", () => {

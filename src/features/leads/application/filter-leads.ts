@@ -3,7 +3,7 @@ export const leadFilterColumns = [
   { key: "firstName", label: "First Name" },
   { key: "lastName", label: "Last Name" },
   { key: "contactName", label: "Contact's Name" },
-  { key: "company", label: "School / Organisation" },
+  { key: "company", label: "Organization" },
   { key: "title", label: "Title" },
   { key: "phone", label: "Phone" },
   { key: "mobile", label: "Mobile" },
@@ -13,7 +13,7 @@ export const leadFilterColumns = [
   // added to the CRM. Display-only (see LEAD_DISPLAY_ONLY_COLUMNS).
   { key: "receivedAt", label: "Lead Received" },
   { key: "leadStatus", label: "Lead Status" },
-  // The lead's own Region, else its linked school's region.
+  // The lead's own Region, else its linked organization's region.
   { key: "region", label: "Region" },
   // The lead's primary opportunity probability (10% contacted, 20% demo given, 40% quote created, ...).
   { key: "probability", label: "Probability" },
@@ -25,7 +25,7 @@ export const leadFilterColumns = [
   { key: "firstContactDate", label: "First Contact Date" },
   { key: "lastContactDate", label: "Last Contact Date" },
   { key: "numberOfTimesContacted", label: "No. of Times Contacted" },
-  { key: "schoolType", label: "School Type" },
+  { key: "organizationType", label: "Organization Type" },
   { key: "dataSource", label: "Data Source" },
   { key: "leadConversionTime", label: "Lead Conversion Time" },
   { key: "overallSalesDuration", label: "Overall Sales Duration" },

@@ -112,7 +112,7 @@ import {
 import { LeadTaskAction } from "@/features/tasks/ui";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSession } from "@/lib/use-session";
-import { SCHOOL_TERMS } from "@/features/schools/domain/school";
+import { ORGANIZATION_TERMS } from "@/features/organizations/domain/organization";
 import { toast } from "sonner";
 import { showArchiveErrorToast } from "@/lib/archive-error-toast";
 import { kanbanColumnClassName, useKanbanDrag } from "@/components/kanban-drag";
@@ -135,7 +135,7 @@ const leadMergeFields: readonly MergeField[] = [
   { field: "firstName", label: "First name" },
   { field: "lastName", label: "Last name" },
   { field: "contactName", label: "Contact name" },
-  { field: "company", label: "School / Organisation" },
+  { field: "company", label: "Organization" },
   { field: "title", label: "Title" },
   { field: "email", label: "Email" },
   { field: "phone", label: "Phone" },
@@ -149,7 +149,7 @@ const leadMergeFields: readonly MergeField[] = [
   { field: "annualRevenue", label: "Annual revenue" },
   { field: "rating", label: "Rating" },
   { field: "description", label: "Description" },
-  { field: "schoolType", label: "School type" },
+  { field: "organizationType", label: "Organization type" },
   { field: "terms", label: "Terms" },
   { field: "streetAddress", label: "Street address" },
   { field: "state", label: "Region" },
@@ -159,7 +159,7 @@ const leadMergeFields: readonly MergeField[] = [
   { field: "lossReason", label: "Reason for loss" },
   { field: "tag", label: "Tag" },
   { field: "productInterested", label: "Product Interested" },
-  { field: "schoolId", label: "Linked school" },
+  { field: "organizationId", label: "Linked organization" },
 ];
 
 const leadFormFields: ReadonlyArray<{
@@ -172,7 +172,7 @@ const leadFormFields: ReadonlyArray<{
   { name: "firstName", label: "First Name" },
   { name: "lastName", label: "Last Name" },
   { name: "contactName", label: "Contact's Name" },
-  { name: "company", label: "School / Organisation" },
+  { name: "company", label: "Organization" },
   { name: "title", label: "Title" },
   { name: "phone", label: "Phone", type: "tel" },
   { name: "mobile", label: "Mobile", type: "tel" },
@@ -182,8 +182,8 @@ const leadFormFields: ReadonlyArray<{
   { name: "rating", label: "Rating" },
   { name: "firstContactDate", label: "First Contact Date", type: "date" },
   { name: "numberOfTimesContacted", label: "No. of Times Contacted", type: "number" },
-  { name: "schoolType", label: "School Type" },
-  { name: "terms", label: "Terms", options: SCHOOL_TERMS },
+  { name: "organizationType", label: "Organization Type" },
+  { name: "terms", label: "Terms", options: ORGANIZATION_TERMS },
   { name: "streetAddress", label: "Street Address" },
   { name: "state", label: "Region" },
   { name: "leadConversionTime", label: "Lead Conversion Time", type: "number" },
@@ -1008,7 +1008,7 @@ function LeadsPage() {
             canBookDemo={
               canEdit &&
               can("demos", "edit") &&
-              (Boolean(selectedLead.schoolId) || can("schools", "edit"))
+              (Boolean(selectedLead.organizationId) || can("organizations", "edit"))
             }
             currentUserName={session?.name ?? "Current user"}
             meetingAction={
@@ -1068,7 +1068,7 @@ function LeadsPage() {
                 search: {
                   section: "quotes",
                   opportunity: opportunityId,
-                  school: selectedLead.company,
+                  organization: selectedLead.company,
                 },
               })
             }
@@ -1086,7 +1086,7 @@ function LeadsPage() {
             isCurrentUser: owner.isCurrentUser,
           }))}
           canAssign={canAssign}
-          canViewSchools={can("schools")}
+          canViewOrganizations={can("organizations")}
           onApply={async (updates) => {
             try {
               const result = await bulkUpdateLeadFields(Array.from(selectedLeadIds), updates);

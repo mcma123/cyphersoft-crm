@@ -848,7 +848,7 @@ export function QuotesWorkspace({
                   <>
                     {canCreate ? <QuotePdfImportDialog onImport={importApprovedPdfQuote} /> : null}
                     <QuoteSheet
-                      key={`create-${search.opportunity ?? "unlinked"}-${search.school ?? "blank"}`}
+                      key={`create-${search.opportunity ?? "unlinked"}-${search.organization ?? "blank"}`}
                       mode="create"
                       accountOptions={accountOptions}
                       productOptions={productOptions}
@@ -864,17 +864,17 @@ export function QuotesWorkspace({
                               section: "quotes",
                               quote: undefined,
                               opportunity: undefined,
-                              school: undefined,
+                              organization: undefined,
                             },
                           });
                         }
                       }}
-                      initialSchool={search.school}
+                      initialOrganization={search.organization}
                       initialSourceDealId={search.opportunity}
                       onSubmit={async (payload) => {
                         await createQuote(payload);
                         toast.success("Quote created", {
-                          description: `${payload.schoolName.trim()} was saved to the Convex database.`,
+                          description: `${payload.organizationName.trim()} was saved to the Convex database.`,
                         });
                       }}
                       trigger={
@@ -1046,7 +1046,7 @@ export function QuotesWorkspace({
             rows={conversionQueue.map((quote) => ({
               id: quote.id,
               quoteNumber: quote.quoteNumber,
-              school: quote.school,
+              organization: quote.organization,
               total: quote.total,
               requestedAt: quote.requestedAt,
               requestedBy: quote.requestedBy,
@@ -1096,7 +1096,7 @@ export function QuotesWorkspace({
                     </TableHead>
                   ) : null}
                   <TableHead>Quote</TableHead>
-                  <TableHead>School</TableHead>
+                  <TableHead>Organization</TableHead>
                   <TableHead>Products</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Status</TableHead>
@@ -1160,7 +1160,7 @@ export function QuotesWorkspace({
                       ) : null}
                     </TableCell>
                     <TableCell>
-                      <div>{quote.school}</div>
+                      <div>{quote.organization}</div>
                       {quote.opportunityLinked ? null : canEdit && !quote.archivedAt ? (
                         <Button
                           variant="outline"
@@ -1170,7 +1170,7 @@ export function QuotesWorkspace({
                             setLinkingQuote({
                               id: quote.id,
                               quoteNumber: quote.quoteNumber,
-                              school: quote.school,
+                              organization: quote.organization,
                               sourceDealId: null,
                             })
                           }
@@ -1261,7 +1261,7 @@ export function QuotesWorkspace({
                             kind: "quote",
                             id: quote.id,
                             number: quote.quoteNumber,
-                            school: quote.school,
+                            organization: quote.organization,
                           })
                         }
                         onEdit={() => setEditingQuote(quote)}
@@ -1269,7 +1269,7 @@ export function QuotesWorkspace({
                           void submitQuoteForReview(quote.id)
                             .then(() =>
                               toast.success("Sent for review", {
-                                description: `${quote.school} is now locked until a manager responds.`,
+                                description: `${quote.organization} is now locked until a manager responds.`,
                               }),
                             )
                             .catch((error) =>
@@ -1284,7 +1284,7 @@ export function QuotesWorkspace({
                           setLinkingQuote({
                             id: quote.id,
                             quoteNumber: quote.quoteNumber,
-                            school: quote.school,
+                            organization: quote.organization,
                             sourceDealId: quote.sourceDealId ? String(quote.sourceDealId) : null,
                           })
                         }
@@ -1319,7 +1319,7 @@ export function QuotesWorkspace({
                     </TableHead>
                   ) : null}
                   <TableHead>Invoice</TableHead>
-                  <TableHead>School</TableHead>
+                  <TableHead>Organization</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Lines</TableHead>
@@ -1361,7 +1361,7 @@ export function QuotesWorkspace({
                         {invoice.invoiceNumber}
                       </RecordLink>
                     </TableCell>
-                    <TableCell>{invoice.school}</TableCell>
+                    <TableCell>{invoice.organization}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{invoice.date}</TableCell>
                     <TableCell>
                       <span
@@ -1391,13 +1391,13 @@ export function QuotesWorkspace({
                             kind: "invoice",
                             id: invoice.id,
                             number: invoice.invoiceNumber,
-                            school: invoice.school,
+                            organization: invoice.organization,
                             proforma: invoice.status !== "Paid",
                           })
                         }
                         canMarkPaid={canReview}
                         onMarkPaid={() => setPayingInvoiceIds([invoice.id])}
-                        onStatement={() => setStatementInvoice({ id: invoice.id, school: invoice.school })}
+                        onStatement={() => setStatementInvoice({ id: invoice.id, organization: invoice.organization })}
                         canManage={canManageInvoices}
                         onManage={(action) => setManagedInvoice({ invoice, action })}
                         onDeliveryNote={() => {
@@ -1446,8 +1446,8 @@ export function QuotesWorkspace({
               result.submittedForReview ? "Quote updated and sent for approval" : "Quote updated",
               {
                 description: result.submittedForReview
-                  ? `${payload.schoolName.trim()} is locked until a Sales Manager approves the revised quote.`
-                  : `${payload.schoolName.trim()} was updated.`,
+                  ? `${payload.organizationName.trim()} is locked until a Sales Manager approves the revised quote.`
+                  : `${payload.organizationName.trim()} was updated.`,
               },
             );
             setEditingQuote(null);
@@ -1549,7 +1549,7 @@ export function QuotesWorkspace({
                   : choice.sourceDealId
                     ? "Quote linked to deal"
                     : "Quote unlinked from deal",
-                { description: `${target.quoteNumber} · ${target.school}` },
+                { description: `${target.quoteNumber} · ${target.organization}` },
               );
             } catch (error) {
               toast.error("Could not save the deal", {
@@ -1679,7 +1679,7 @@ export function QuotesWorkspace({
                   void approveQuoteReview(quote.id, approvalNote.trim() || undefined)
                     .then(() => {
                       toast.success("Quote approved", {
-                        description: `${quote.school} can now be sent or converted.`,
+                        description: `${quote.organization} can now be sent or converted.`,
                       });
                       setApprovingQuote(null);
                       setApprovalNote("");
@@ -1862,7 +1862,7 @@ export function QuotesWorkspace({
               <AlertDialogTitle>Delete quote?</AlertDialogTitle>
               <AlertDialogDescription>
                 {deletingQuote
-                  ? `${deletingQuote.quoteNumber} for ${deletingQuote.school} will be permanently deleted. This cannot be undone.`
+                  ? `${deletingQuote.quoteNumber} for ${deletingQuote.organization} will be permanently deleted. This cannot be undone.`
                   : "This quote will be permanently deleted. This cannot be undone."}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -1878,7 +1878,7 @@ export function QuotesWorkspace({
                   void deleteQuote(deletingQuote.id)
                     .then(() => {
                       toast.success("Quote deleted", {
-                        description: `${deletingQuote.school} was removed.`,
+                        description: `${deletingQuote.organization} was removed.`,
                       });
                       setDeletingQuote(null);
                     })
@@ -1942,7 +1942,7 @@ function QuoteReviewTable({
           <TableHeader>
             <TableRow>
               <TableHead>Quote</TableHead>
-              <TableHead>School</TableHead>
+              <TableHead>Organization</TableHead>
               <TableHead>Salesperson</TableHead>
               <TableHead>Submitted</TableHead>
               <TableHead>Status</TableHead>
@@ -1955,7 +1955,7 @@ function QuoteReviewTable({
               visibleQuotes.map((quote) => (
                 <TableRow key={quote.id}>
                   <TableCell className="font-medium">{quote.quoteNumber}</TableCell>
-                  <TableCell>{quote.school}</TableCell>
+                  <TableCell>{quote.organization}</TableCell>
                   <TableCell>{quote.owner}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {quote.reviewSubmittedAt
@@ -2186,7 +2186,7 @@ function DeliveryNotesTable({
           <TableRow>
             <TableHead>Delivery note</TableHead>
             <TableHead>Invoice</TableHead>
-            <TableHead>School</TableHead>
+            <TableHead>Organization</TableHead>
             <TableHead>Date</TableHead>
             <TableHead className="text-right">Lines</TableHead>
             <TableHead>Owner</TableHead>
@@ -2199,7 +2199,7 @@ function DeliveryNotesTable({
               <TableRow key={deliveryNote.id}>
                 <TableCell className="font-medium">{deliveryNote.deliveryNoteNumber}</TableCell>
                 <TableCell>{deliveryNote.invoiceNumber}</TableCell>
-                <TableCell>{deliveryNote.school}</TableCell>
+                <TableCell>{deliveryNote.organization}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{deliveryNote.date}</TableCell>
                 <TableCell className="text-right">{deliveryNote.lines}</TableCell>
                 <TableCell className="text-sm">{deliveryNote.owner}</TableCell>
@@ -2211,7 +2211,7 @@ function DeliveryNotesTable({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuLabel>{deliveryNote.school}</DropdownMenuLabel>
+                      <DropdownMenuLabel>{deliveryNote.organization}</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => onView(deliveryNote)}>
                         <Eye className="h-4 w-4" /> View
@@ -2278,7 +2278,7 @@ function QuoteActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-96">
-        <DropdownMenuLabel>{quote.school}</DropdownMenuLabel>
+        <DropdownMenuLabel>{quote.organization}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onView}>
           <Eye className="h-4 w-4" />
@@ -2358,7 +2358,7 @@ function InvoiceActionsMenu({
   onView: () => void;
   onSend: () => void;
   onMarkPaid: () => void;
-  /** Sales Manager/Admin (same people who record payments): the school's customer statement. */
+  /** Sales Manager/Admin (same people who record payments): the organization's customer statement. */
   onStatement: () => void;
   onDeliveryNote: () => void;
   canManage: boolean;
@@ -2374,7 +2374,7 @@ function InvoiceActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>{invoice.school}</DropdownMenuLabel>
+        <DropdownMenuLabel>{invoice.organization}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onView}>
           <Eye className="h-4 w-4" />
@@ -2468,7 +2468,7 @@ function QuoteSheet({
   trigger,
   open: controlledOpen,
   onOpenChange,
-  initialSchool,
+  initialOrganization,
   initialSourceDealId,
 }: {
   mode: "create" | "edit";
@@ -2479,7 +2479,7 @@ function QuoteSheet({
   canSubmit: boolean;
   canManagePricing: boolean;
   onSubmit: (payload: {
-    schoolName: string;
+    organizationName: string;
     sourceAccountId?: string;
     sourceDealId?: string | null;
     status?: string;
@@ -2492,11 +2492,11 @@ function QuoteSheet({
   trigger?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  initialSchool?: string;
+  initialOrganization?: string;
   initialSourceDealId?: string;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [school, setSchool] = useState(quote?.school ?? initialSchool ?? "");
+  const [organization, setOrganization] = useState(quote?.organization ?? initialOrganization ?? "");
   const [sourceDealId, setSourceDealId] = useState(
     quote?.sourceDealId ? String(quote.sourceDealId) : (initialSourceDealId ?? "none"),
   );
@@ -2532,9 +2532,9 @@ function QuoteSheet({
   const selectedAccount = useMemo(
     () =>
       accountOptions.find(
-        (account) => account.name.toLowerCase() === school.trim().toLowerCase(),
+        (account) => account.name.toLowerCase() === organization.trim().toLowerCase(),
       ) ?? null,
-    [accountOptions, school],
+    [accountOptions, organization],
   );
 
   // A line's product, or the name/price saved on the quote when that product was deleted or
@@ -2592,7 +2592,7 @@ function QuoteSheet({
   const quoteTotal = roundMoney(subtotal + tax + parsedShipping);
 
   const resetFromQuote = () => {
-    setSchool(quote?.school ?? initialSchool ?? "");
+    setOrganization(quote?.organization ?? initialOrganization ?? "");
     setSourceDealId(
       quote?.sourceDealId ? String(quote.sourceDealId) : (initialSourceDealId ?? "none"),
     );
@@ -2764,7 +2764,7 @@ function QuoteSheet({
   const handleSave = async () => {
     try {
       await onSubmit({
-        schoolName: school.trim(),
+        organizationName: organization.trim(),
         sourceAccountId: selectedAccount?.id,
         sourceDealId: sourceDealId === "none" ? null : sourceDealId,
         status,
@@ -2822,15 +2822,15 @@ function QuoteSheet({
 
       <div className={`mt-8 grid gap-4 ${canManagePricing ? "grid-cols-2" : "grid-cols-1"}`}>
         <div className="space-y-2">
-          <Label htmlFor="quote-school">School</Label>
+          <Label htmlFor="quote-organization">Organization</Label>
           <Input
-            id="quote-school"
-            value={school}
-            onChange={(event) => setSchool(event.target.value)}
-            placeholder="Type a new school or select an account"
-            list="quote-school-options"
+            id="quote-organization"
+            value={organization}
+            onChange={(event) => setOrganization(event.target.value)}
+            placeholder="Type a new organization or select an account"
+            list="quote-organization-options"
           />
-          <datalist id="quote-school-options">
+          <datalist id="quote-organization-options">
             {accountOptions.map((account) => (
               <option key={account.id} value={account.name} />
             ))}

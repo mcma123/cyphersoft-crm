@@ -77,7 +77,7 @@ export const getApprovalEmailPayload = internalQuery({
       .map((quote) => ({
         id: String(quote._id),
         number: quote.quoteNumber ?? String(quote._id).toUpperCase(),
-        school: quote.schoolName,
+        organization: quote.organizationName,
         totalZar: quote.totalZar,
       }));
 

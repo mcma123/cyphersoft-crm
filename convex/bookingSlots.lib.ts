@@ -429,7 +429,7 @@ export function validBookingPhone(value: string | undefined | null) {
 
 /**
  * Description of the salesperson's Google Calendar event for a booking-link booking: who booked
- * (name, school, email, phone) first so it is visible at a glance, then the confirmation message.
+ * (name, organization, email, phone) first so it is visible at a glance, then the confirmation message.
  */
 export function bookingEventDescription(input: {
   name?: string | null;

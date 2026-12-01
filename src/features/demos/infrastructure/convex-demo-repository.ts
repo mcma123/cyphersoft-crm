@@ -1,18 +1,18 @@
 import type { CreateDemoRecord, DemoListFilters, DemoRepository, UpdateDemoRecord } from "@/features/demos/ports";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import {
-  type SchoolManagementReadonlyDatabase,
-  type SchoolManagementWritableDatabase,
-  requireSchoolManagementWritableDatabase,
-} from "@/features/schools/infrastructure/convex-school-management-database";
-import { mapDemoDoc } from "@/features/schools/infrastructure/convex-school-mappers";
+  type OrganizationManagementReadonlyDatabase,
+  type OrganizationManagementWritableDatabase,
+  requireOrganizationManagementWritableDatabase,
+} from "@/features/organizations/infrastructure/convex-organization-management-database";
+import { mapDemoDoc } from "@/features/organizations/infrastructure/convex-organization-mappers";
 
 function toDemoId(value: string) {
   return value as Id<"crm_demos">;
 }
 
-function optionalSchoolId(value: string | undefined) {
-  return value as Id<"crm_schools">;
+function optionalOrganizationId(value: string | undefined) {
+  return value as Id<"crm_organizations">;
 }
 
 function optionalContactId(value: string | null | undefined) {
@@ -25,13 +25,13 @@ function optionalUserId(value: string | null) {
 
 export class ConvexDemoRepository implements DemoRepository {
   constructor(
-    private readonly database: SchoolManagementReadonlyDatabase | SchoolManagementWritableDatabase,
+    private readonly database: OrganizationManagementReadonlyDatabase | OrganizationManagementWritableDatabase,
   ) {}
 
   async list(filters: DemoListFilters = {}) {
     let documents = await this.database.query("crm_demos").collect();
-    if (filters.schoolId) {
-      documents = documents.filter((document) => document.schoolId === optionalSchoolId(filters.schoolId));
+    if (filters.organizationId) {
+      documents = documents.filter((document) => document.organizationId === optionalOrganizationId(filters.organizationId));
     }
     if (filters.contactId) {
       documents = documents.filter((document) => document.contactId === optionalContactId(filters.contactId));
@@ -50,18 +50,18 @@ export class ConvexDemoRepository implements DemoRepository {
     return document ? mapDemoDoc(document) : null;
   }
 
-  async listBySchoolId(schoolId: string) {
+  async listByOrganizationId(organizationId: string) {
     const documents = await this.database
       .query("crm_demos")
-      .withIndex("by_schoolId", (query) => query.eq("schoolId", optionalSchoolId(schoolId)))
+      .withIndex("by_organizationId", (query) => query.eq("organizationId", optionalOrganizationId(organizationId)))
       .collect();
     return documents.map(mapDemoDoc);
   }
 
   async create(record: CreateDemoRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const id = await database.insert("crm_demos", {
-      schoolId: optionalSchoolId(record.schoolId),
+      organizationId: optionalOrganizationId(record.organizationId),
       contactId: optionalContactId(record.contactId),
       salespersonUserId: optionalUserId(record.salespersonUserId),
       salespersonName: record.salespersonName,
@@ -88,13 +88,13 @@ export class ConvexDemoRepository implements DemoRepository {
   }
 
   async update(demoId: string, record: UpdateDemoRecord) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toDemoId(demoId));
     if (!existing) {
       return null;
     }
     await database.patch(toDemoId(demoId), {
-      schoolId: optionalSchoolId(record.schoolId),
+      organizationId: optionalOrganizationId(record.organizationId),
       contactId: optionalContactId(record.contactId),
       salespersonUserId: optionalUserId(record.salespersonUserId),
       salespersonName: record.salespersonName,
@@ -116,7 +116,7 @@ export class ConvexDemoRepository implements DemoRepository {
   }
 
   async delete(demoId: string) {
-    const database = requireSchoolManagementWritableDatabase(this.database);
+    const database = requireOrganizationManagementWritableDatabase(this.database);
     const existing = await database.get(toDemoId(demoId));
     if (!existing) {
       return false;

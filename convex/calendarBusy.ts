@@ -47,17 +47,17 @@ export async function loadBusyItemsForUser(
     if (demo) demoDocs.set(String(demo._id), demo);
   }
 
-  const schoolNames = new Map<string, string>();
+  const organizationNames = new Map<string, string>();
   const demos: BusyDemo[] = [];
   for (const demo of demoDocs.values()) {
-    const schoolKey = String(demo.schoolId);
-    if (!schoolNames.has(schoolKey)) {
-      const school = await ctx.db.get(demo.schoolId);
-      schoolNames.set(schoolKey, school?.name ?? "School");
+    const organizationKey = String(demo.organizationId);
+    if (!organizationNames.has(organizationKey)) {
+      const organization = await ctx.db.get(demo.organizationId);
+      organizationNames.set(organizationKey, organization?.name ?? "Organization");
     }
     demos.push({
       id: String(demo._id),
-      title: `${schoolNames.get(schoolKey)} demo`,
+      title: `${organizationNames.get(organizationKey)} demo`,
       status: demo.status,
       scheduledAt: demo.scheduledAt,
       salespersonUserId: demo.salespersonUserId ? String(demo.salespersonUserId) : undefined,

@@ -5,7 +5,7 @@ import type { ListSort, SortAccessors, SortOption } from "./listSort.lib";
 export const FORECAST_SORT_OPTIONS: readonly SortOption[] = [
   { key: "updatedAt", label: "Recently updated", kind: "date", defaultDir: "desc" },
   { key: "createdAt", label: "Date added", kind: "date", defaultDir: "desc" },
-  { key: "name", label: "School name", kind: "text", defaultDir: "asc" },
+  { key: "name", label: "Organization name", kind: "text", defaultDir: "asc" },
   { key: "value", label: "Value", kind: "number", defaultDir: "desc" },
   { key: "probability", label: "Probability", kind: "number", defaultDir: "desc" },
   { key: "lastActivityAt", label: "Last contact", kind: "date", defaultDir: "desc" },
@@ -26,7 +26,7 @@ export type SortableForecastOpportunity = {
   updatedAt: string;
 };
 
-// The Campaigns table leads with the school (account), so "School name" sorts by account.
+// The Campaigns table leads with the organization (account), so "Organization name" sorts by account.
 export const FORECAST_SORT_ACCESSORS: SortAccessors<SortableForecastOpportunity> = {
   updatedAt: (item) => item.updatedAt,
   createdAt: (item) => item.createdAt,

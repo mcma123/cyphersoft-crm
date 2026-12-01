@@ -5,7 +5,7 @@ import type { DemoMeetingProvider } from "./demo-online-meeting";
 /** The parts of a demo row (`demos.listDemos` / `demos.getDemo`) a reschedule needs. */
 export type ReschedulableDemo = {
   id: string;
-  schoolName: string;
+  organizationName: string;
   productLabel: string;
   notes: string | null;
   meeting: {

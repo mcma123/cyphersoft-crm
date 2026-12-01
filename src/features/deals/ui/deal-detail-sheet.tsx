@@ -313,7 +313,7 @@ export function DealDetailSheet({
                 {!canBookDemo ? (
                   <p className="mt-1 text-xs text-destructive">
                     Demo booking is unavailable because you do not have the required Demos or
-                    Schools access.
+                    Organizations access.
                   </p>
                 ) : null}
               </div>

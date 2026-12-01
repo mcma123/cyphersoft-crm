@@ -8,14 +8,14 @@ import {
   validateSavedViewConfiguration,
   type SavedViewModule,
 } from "./savedViews.lib";
-import { canAccessSchoolManagementModule } from "./schoolManagementAccess";
+import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 
-// Private, per-user saved list views shared by Tasks, Schools, Contacts, Accounts, and Demos.
+// Private, per-user saved list views shared by Tasks, Organizations, Contacts, Accounts, and Demos.
 // Same contract as leadViews: private, auto-saved configuration, close/reopen tabs, delete view only.
 
 const moduleValidator = v.union(
   v.literal("tasks"),
-  v.literal("schools"),
+  v.literal("organizations"),
   v.literal("contacts"),
   v.literal("accounts"),
   v.literal("demos"),
@@ -33,7 +33,7 @@ const configurationValidator = {
 export function canViewSavedViewModule(profileKey: string, module: SavedViewModule) {
   return module === "accounts"
     ? canViewAccounts(profileKey)
-    : canAccessSchoolManagementModule(profileKey, module, "view");
+    : canAccessOrganizationManagementModule(profileKey, module, "view");
 }
 
 export async function requireSavedViewViewer(ctx: QueryCtx | MutationCtx, module: SavedViewModule) {

@@ -19,8 +19,8 @@ export const ALL_PROFILES: Profile[] = [
 
 export type ModuleKey =
   | "dashboard"
-  | "schools"
-  | "school-contacts"
+  | "organizations"
+  | "organization-contacts"
   | "organogram"
   | "contacts"
   | "leads"
@@ -65,8 +65,8 @@ const RW: ModulePerms = { view: true, create: true, edit: true, export: true };
 
 const salesCore: ProfileMatrix = {
   dashboard: { view: true },
-  schools: { ...RW, assign: true },
-  "school-contacts": RW,
+  organizations: { ...RW, assign: true },
+  "organization-contacts": RW,
   organogram: { view: true },
   contacts: RW,
   leads: { ...RW, delete: true, assign: true },
@@ -108,7 +108,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
     deals: READ,
     forecast: READ,
     leads: READ,
-    schools: READ,
+    organizations: READ,
   },
 
   "Sales Manager": {
@@ -125,7 +125,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
 
   Admin: Object.fromEntries(
     [
-      "dashboard","schools","school-contacts","organogram","contacts","leads",
+      "dashboard","organizations","organization-contacts","organogram","contacts","leads",
       "qualified-leads","deals","forecast","quotes","activity","demos","tasks",
       "calendar","products","stock","reports","dev-work",
       "lead-intelligence","emails","whatsapp",

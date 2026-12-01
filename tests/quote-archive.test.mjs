@@ -33,7 +33,7 @@ function fixture() {
   const lead = {
     _id: "lead",
     name: "Prospect",
-    company: "School",
+    company: "Organization",
     email: "person@example.com",
     notes: [],
     status: "New",
@@ -43,8 +43,8 @@ function fixture() {
   };
   const deal = {
     _id: "deal",
-    name: "School",
-    account: "School",
+    name: "Organization",
+    account: "Organization",
     contactName: "Prospect",
     contactEmail: lead.email,
     ownerName: "Actor",
@@ -168,7 +168,7 @@ function quoteFixture() {
   const quote = {
     _id: "quote",
     quoteNumber: "QT0001",
-    schoolName: "School",
+    organizationName: "Organization",
     status: "Sent",
     quoteDate: "2026-10-07",
     totalZar: 100,
@@ -207,7 +207,7 @@ test("selection supports multiple rows, select all, clear, and pruning inaccessi
   assert.equal(h.selectAllQuotes(["a", "b"], false).size, 0);
 });
 test("Archive URLs round-trip through standalone and Deals hosts", () => {
-  const search = { section: "archive", quote: "quote", opportunity: undefined, school: undefined };
+  const search = { section: "archive", quote: "quote", opportunity: undefined, organization: undefined };
   assert.deepEqual(
     h.getDealsQuoteSearch(h.parseDealsWorkspaceSearch(h.toDealsQuoteSearch(search))),
     search,
@@ -232,7 +232,7 @@ test("archiving and restoration preserve quote state, invoices, delivery notes, 
     _id: "invoice",
     sourceQuoteId: quote._id,
     invoiceNumber: "IN0001",
-    schoolName: "School",
+    organizationName: "Organization",
     status: "Paid",
     totalZar: 100,
     lineCount: 1,
@@ -358,7 +358,7 @@ test("archived quotes reject edit, submit, review, conversion and email-link cha
     /Restore/,
   );
   await assert.rejects(
-    () => h.updateQuote._handler(ctx, { quoteId: "quote", schoolName: "School", items: [] }),
+    () => h.updateQuote._handler(ctx, { quoteId: "quote", organizationName: "Organization", items: [] }),
     /Restore/,
   );
   quote.reviewStatus = "approved";
@@ -434,8 +434,8 @@ test("Create Deal for Quote creates a linked deal; a quote on a deleted deal rea
   const result = await h.linkQuoteOpportunity._handler(ctx, { quoteId: "quote", createNew: true });
   const created = tables.crm_deals.find((deal) => deal._id === result.sourceDealId);
   assert.ok(created);
-  assert.equal(created.account, "School");
-  assert.equal(created.name, "School - QT0001");
+  assert.equal(created.account, "Organization");
+  assert.equal(created.name, "Organization - QT0001");
   assert.equal(quote.sourceDealId, created._id);
   const after = await h.getWorkspace._handler(ctx, {});
   assert.equal(after.quotes[0].opportunityLinked, true);

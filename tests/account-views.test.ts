@@ -26,7 +26,7 @@ test("normalization keeps known unique filters, ordered columns, and archive sco
       { column: "city", value: "  " },
       { column: "industry", value: "Education" },
     ],
-    searchText: "school",
+    searchText: "organization",
     displayMode: "kanban",
     visibleColumns: ["city", "name", "notAColumn"],
     pageSize: 30,
@@ -36,7 +36,7 @@ test("normalization keeps known unique filters, ordered columns, and archive sco
     { column: "ownerName", value: "Tubs" },
     { column: "industry", value: "Education" },
   ]);
-  assert.equal(view.searchText, "school");
+  assert.equal(view.searchText, "organization");
   assert.equal(view.displayMode, "table");
   assert.deepEqual(view.visibleColumns, ["name", "city"]);
   assert.equal(view.pageSize, 100);

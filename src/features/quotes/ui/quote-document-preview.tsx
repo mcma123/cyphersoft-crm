@@ -9,7 +9,7 @@ export type QuoteDocumentData = {
   legacyReference?: string | null;
   status: string;
   date: string;
-  schoolName: string;
+  organizationName: string;
   ownerName: string;
   website: string;
   billTo: {

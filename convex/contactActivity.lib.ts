@@ -28,7 +28,7 @@ export function validateContactActivityInput(input: {
 }
 
 // A demo booked from a contact links to that contact's open Deal (sourceContactId), otherwise
-// to the single open Lead at the same school with the same email. Ambiguous matches stay unlinked.
+// to the single open Lead at the same organization with the same email. Ambiguous matches stay unlinked.
 export function chooseContactDemoSource(input: {
   deals: ReadonlyArray<{ _id: string }>;
   leads: ReadonlyArray<{ _id: string }>;

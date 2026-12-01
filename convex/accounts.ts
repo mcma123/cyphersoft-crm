@@ -74,7 +74,7 @@ function validateAccountFilters(filters: readonly AccountFilter[]) {
 
 const seedAccounts = [
   {
-    name: "Annadale School (Eswatini)",
+    name: "Annadale Organization (Eswatini)",
     contactName: "",
     dealsCount: 1,
     openDeals: 0,
@@ -94,7 +94,7 @@ const seedAccounts = [
     ownerName: "Andrew",
   },
   {
-    name: "DSJ The German School",
+    name: "DSJ The German Organization",
     contactName: "",
     dealsCount: 2,
     openDeals: 0,
@@ -104,7 +104,7 @@ const seedAccounts = [
     ownerName: "Julie",
   },
   {
-    name: "Eikendale Primary School",
+    name: "Eikendale Primary Organization",
     contactName: "",
     dealsCount: 1,
     openDeals: 1,
@@ -144,7 +144,7 @@ const seedAccounts = [
     ownerName: "Barry",
   },
   {
-    name: "Hoedspruit Christian School",
+    name: "Hoedspruit Christian Organization",
     contactName: "",
     dealsCount: 1,
     openDeals: 1,
@@ -154,7 +154,7 @@ const seedAccounts = [
     ownerName: "Mike",
   },
   {
-    name: "Bradford School",
+    name: "Bradford Organization",
     contactName: "",
     dealsCount: 1,
     openDeals: 1,

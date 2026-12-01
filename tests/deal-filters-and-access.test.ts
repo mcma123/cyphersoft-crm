@@ -5,7 +5,7 @@ import { filterDealsExact, searchDeals } from "../convex/dealFilters.lib.ts";
 
 const deals = [
   {
-    name: "School renewal",
+    name: "Organization renewal",
     account: "North High",
     contactName: "A. Ndlovu",
     stage: "Quote Sent",
@@ -32,7 +32,7 @@ const deals = [
     leadSource: "Zoho",
     lastContactedAt: "2026-09-19T08:00:00.000Z",
     lossReason: "Budget",
-    description: "Multi-school rollout",
+    description: "Multi-organization rollout",
   },
 ];
 
@@ -44,7 +44,7 @@ test("deal filters use trimmed, case-insensitive exact AND matching", () => {
 
   assert.deepEqual(
     filtered.map((deal) => deal.name),
-    ["School renewal"],
+    ["Organization renewal"],
   );
   assert.equal(filterDealsExact(deals, [{ column: "value", value: "125000" }]).length, 1);
   assert.deepEqual(filterDealsExact(deals, []), deals);
@@ -83,7 +83,7 @@ test("deal search is trimmed, case-insensitive, partial, and composes with filte
     searchDeals(filterDealsExact(deals, [{ column: "stage", value: "Quote Sent" }]), "north").map(
       (deal) => deal.name,
     ),
-    ["School renewal"],
+    ["Organization renewal"],
   );
   assert.deepEqual(searchDeals(deals, ""), deals);
 });

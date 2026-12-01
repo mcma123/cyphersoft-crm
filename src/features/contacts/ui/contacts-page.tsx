@@ -34,7 +34,7 @@ import {
 } from "../../../../convex/contactBulkUpdate.lib";
 import type { BulkFieldUpdate } from "../../../../convex/bulkUpdate.lib";
 import { readableErrorMessage } from "@/lib/archive-error-toast";
-import { ContactLeftSchoolDialog, type LeftSchoolContact } from "./contact-left-school-dialog";
+import { ContactLeftOrganizationDialog, type LeftOrganizationContact } from "./contact-left-organization-dialog";
 import { AppShell } from "@/components/app-shell";
 import { ArchiveScopeToggle } from "@/components/archive-scope-toggle";
 import { archiveSummary } from "../../../../convex/recordArchive.lib";
@@ -106,12 +106,12 @@ const contactMergeFields: readonly MergeField[] = [
   { field: "mailingCountry", label: "Country" },
   { field: "preferredCommunicationMethod", label: "Preferred communication" },
   { field: "relationshipStrength", label: "Relationship strength" },
-  { field: "schoolId", label: "Linked school" },
+  { field: "organizationId", label: "Linked organization" },
   { field: "accountId", label: "Linked account" },
   { field: "ownerName", label: "Owner" },
   { field: "decisionRole", label: "Decision role" },
   { field: "influenceLevel", label: "Influence level" },
-  { field: "isPrimaryForSchool", label: "Primary school contact" },
+  { field: "isPrimaryForOrganization", label: "Primary organization contact" },
   { field: "notes", label: "Notes" },
 ];
 
@@ -126,14 +126,14 @@ function getInitials(value: string) {
 }
 
 function linkedLabel(contact: ReturnType<typeof useContactsPage>["contacts"][number]) {
-  if (contact.accountName && contact.schoolName) {
-    return `${contact.accountName} / ${contact.schoolName}`;
+  if (contact.accountName && contact.organizationName) {
+    return `${contact.accountName} / ${contact.organizationName}`;
   }
 
-  return contact.accountName ?? contact.schoolName ?? "-";
+  return contact.accountName ?? contact.organizationName ?? "-";
 }
 
-// Keeps the contact's current school/account selectable even if it is not in the option list.
+// Keeps the contact's current organization/account selectable even if it is not in the option list.
 function withCurrentOption(
   options: Array<{ id: string; name: string }>,
   id: string | null,
@@ -164,10 +164,10 @@ export function ContactsPage() {
   );
   const drawerOwners = useAssignableOwners(Boolean(openContact));
   const drawerLinkOptions = useContactLinkOptions(Boolean(openContact));
-  // School-linked contacts are edited under School contacts permissions, others under Contacts.
+  // Organization-linked contacts are edited under Organization contacts permissions, others under Contacts.
   const canEditOpenContact = openContact
-    ? openContact.schoolId
-      ? can("school-contacts", "edit")
+    ? openContact.organizationId
+      ? can("organization-contacts", "edit")
       : page.canEdit
     : false;
   const owners = useAssignableOwners(page.canCreate);
@@ -191,7 +191,7 @@ export function ContactsPage() {
   const merge = useContactMerge(Array.from(selectedContactIds), isMergeOpen);
   const [isUpdateFieldOpen, setIsUpdateFieldOpen] = useState(false);
   const [isEmailOpen, setIsEmailOpen] = useState(false);
-  const [leftSchoolContact, setLeftSchoolContact] = useState<LeftSchoolContact | null>(null);
+  const [leftOrganizationContact, setLeftOrganizationContact] = useState<LeftOrganizationContact | null>(null);
   const linkOptions = useContactLinkOptions(isUpdateFieldOpen);
   const bulkOwners = useAssignableOwners(page.canEdit && isUpdateFieldOpen);
   const NO_LINK = "__none__";
@@ -210,10 +210,10 @@ export function ContactsPage() {
   const bulkUpdateFields: BulkUpdateFieldDef[] = [
     { key: "role", label: "Contact role", type: "select", options: CONTACT_BULK_ROLES.map((role) => ({ value: role, label: role })) },
     {
-      key: "school",
-      label: "School",
+      key: "organization",
+      label: "Organization",
       type: "select",
-      options: [{ value: NO_LINK, label: "No school (remove link)" }, ...linkOptions.schools.map((school) => ({ value: school.id, label: school.name }))],
+      options: [{ value: NO_LINK, label: "No organization (remove link)" }, ...linkOptions.organizations.map((organization) => ({ value: organization.id, label: organization.name }))],
     },
     {
       key: "account",
@@ -386,7 +386,7 @@ export function ContactsPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">Contacts</h1>
               <p className="text-sm text-muted-foreground">
-                Shared CRM contacts linked to schools, accounts, or both.
+                Shared CRM contacts linked to organizations, accounts, or both.
               </p>
             </div>
           </div>
@@ -507,7 +507,7 @@ export function ContactsPage() {
             {page.canCreate ? (
               <EntityFormDialog
                 title="New contact"
-                description="Add a person inside one of your accounts or schools."
+                description="Add a person inside one of your accounts or organizations."
                 triggerLabel="New contact"
                 successDescription="Saved to the contacts backend."
                 onSubmit={page.handleCreateContact}
@@ -538,12 +538,12 @@ export function ContactsPage() {
                     })),
                   },
                   {
-                    name: "schoolId",
-                    label: "School",
+                    name: "organizationId",
+                    label: "Organization",
                     type: "select",
-                    options: page.filters.schools.map((school) => ({
-                      label: school.name,
-                      value: school.id,
+                    options: page.filters.organizations.map((organization) => ({
+                      label: organization.name,
+                      value: organization.id,
                     })),
                   },
                   { name: "email", label: "Email", type: "email" },
@@ -602,15 +602,15 @@ export function ContactsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={page.schoolFilter} onValueChange={page.setSchoolFilter}>
+          <Select value={page.organizationFilter} onValueChange={page.setOrganizationFilter}>
             <SelectTrigger className="h-9 w-56">
-              <SelectValue placeholder="School" />
+              <SelectValue placeholder="Organization" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All schools</SelectItem>
-              {page.filters.schools.map((school) => (
-                <SelectItem key={school.id} value={school.id}>
-                  {school.name}
+              <SelectItem value="all">All organizations</SelectItem>
+              {page.filters.organizations.map((organization) => (
+                <SelectItem key={organization.id} value={organization.id}>
+                  {organization.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -755,24 +755,24 @@ export function ContactsPage() {
                   <TableCell className="text-sm">{contact.ownerName}</TableCell>
                   <TableCell onClick={(event) => event.stopPropagation()}>
                     <div className="flex items-center">
-                    {page.canEdit && contact.schoolId && !contact.archivedAt ? (
+                    {page.canEdit && contact.organizationId && !contact.archivedAt ? (
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
-                        title="Contact left the school"
+                        title="Contact left the organization"
                         onClick={() =>
-                          setLeftSchoolContact({
+                          setLeftOrganizationContact({
                             id: contact.id,
                             fullName: contact.fullName,
                             email: contact.email,
-                            schoolName: contact.schoolName,
+                            organizationName: contact.organizationName,
                             accountId: contact.accountId,
                           })
                         }
                       >
                         <UserMinus className="h-4 w-4" />
-                        <span className="sr-only">{contact.fullName} left the school</span>
+                        <span className="sr-only">{contact.fullName} left the organization</span>
                       </Button>
                     ) : null}
                     <Button
@@ -815,7 +815,7 @@ export function ContactsPage() {
           open={isBulkDeleteOpen}
           onOpenChange={setIsBulkDeleteOpen}
           title={`Delete ${selectedContactIds.size} selected contacts?`}
-          description="The selected contact records will be permanently removed. Existing demos will keep their school and lose only the deleted contact link."
+          description="The selected contact records will be permanently removed. Existing demos will keep their organization and lose only the deleted contact link."
           confirmLabel="Delete contacts"
           busyLabel="Deleting..."
           busy={isDeleting}
@@ -867,7 +867,7 @@ export function ContactsPage() {
           open={isConvertOpen}
           onOpenChange={setIsConvertOpen}
           title={`Convert ${selectedContactIds.size} contact${selectedContactIds.size === 1 ? "" : "s"} to leads?`}
-          description="Each contact becomes a New lead (source: Existing Contact) owned by the contact's owner and linked to its school. Contacts with no email, and contacts that already have an open lead, are skipped. The contacts themselves are not changed."
+          description="Each contact becomes a New lead (source: Existing Contact) owned by the contact's owner and linked to its organization. Contacts with no email, and contacts that already have an open lead, are skipped. The contacts themselves are not changed."
           confirmLabel="Convert to leads"
           busyLabel="Converting..."
           busy={isConverting}
@@ -880,7 +880,7 @@ export function ContactsPage() {
             if (!open) setConvertContact(null);
           }}
           title={`Convert ${convertContact?.fullName ?? "this contact"} to a lead?`}
-          description="A New lead (source: Existing Contact) is created with this contact's name, email, phone, title, and school or account, owned by the contact's owner. If the contact already has an open lead, no new lead is created. The contact itself is not changed."
+          description="A New lead (source: Existing Contact) is created with this contact's name, email, phone, title, and organization or account, owned by the contact's owner. If the contact already has an open lead, no new lead is created. The contact itself is not changed."
           confirmLabel="Convert to lead"
           busyLabel="Converting..."
           busy={isConverting}
@@ -912,14 +912,14 @@ export function ContactsPage() {
             canBookDemo={can("demos", "edit")}
             ownerOptions={ownerSelectOptions(drawerOwners, openContact.ownerName)}
             ownerValue={ownerSelectValue(drawerOwners, openContact.ownerUserId, openContact.ownerName)}
-            schoolOptions={withCurrentOption(drawerLinkOptions.schools, openContact.schoolId, openContact.schoolName)}
+            organizationOptions={withCurrentOption(drawerLinkOptions.organizations, openContact.organizationId, openContact.organizationName)}
             accountOptions={withCurrentOption(drawerLinkOptions.accounts, openContact.accountId, openContact.accountName)}
             meetingAction={
               can("calendar", "edit") ? (
                 <RecordMeetingAction
                   recordKind="contact"
                   recordId={openContact.id}
-                  company={openContact.schoolName ?? openContact.accountName ?? openContact.fullName}
+                  company={openContact.organizationName ?? openContact.accountName ?? openContact.fullName}
                   firstName={openContact.fullName}
                   lastName=""
                   email={openContact.email ?? ""}
@@ -932,7 +932,7 @@ export function ContactsPage() {
                   lead={{
                     id: openContact.id,
                     name: openContact.fullName,
-                    company: openContact.schoolName ?? openContact.accountName ?? "",
+                    company: openContact.organizationName ?? openContact.accountName ?? "",
                     contactName: openContact.fullName,
                     linkedEntityType: "contact",
                   }}
@@ -949,20 +949,20 @@ export function ContactsPage() {
                 : undefined
             }
             onContactLeft={() =>
-              setLeftSchoolContact({
+              setLeftOrganizationContact({
                 id: openContact.id,
                 fullName: openContact.fullName,
                 email: openContact.email,
-                schoolName: openContact.schoolName,
+                organizationName: openContact.organizationName,
                 accountId: openContact.accountId,
               })
             }
           />
         ) : null}
-        <ContactLeftSchoolDialog
-          contact={leftSchoolContact}
-          onClose={() => setLeftSchoolContact(null)}
-          onSubmit={page.handleContactLeftSchool}
+        <ContactLeftOrganizationDialog
+          contact={leftOrganizationContact}
+          onClose={() => setLeftOrganizationContact(null)}
+          onSubmit={page.handleContactLeftOrganization}
         />
         <RecordMergeDialog
           open={isMergeOpen}

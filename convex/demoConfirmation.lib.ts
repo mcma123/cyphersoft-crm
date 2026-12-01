@@ -54,15 +54,15 @@ export async function prepareDemoConfirmation(
     .unique();
   if (suppression) throw new ConvexError(suppressionReasonLabel(suppression.reason));
   const sender = await requireUserEmailSender(ctx, user);
-  const school = lead?.company || deal.account || deal.name;
+  const organization = lead?.company || deal.account || deal.name;
   const name = lead?.contactName || lead?.name || deal.contactName;
-  const message = `Hello${name ? ` ${name}` : ""},\n\nYour demo for ${school} is booked.\n\nProduct: ${booking.productLabel}\nDemo type: ${booking.type}\nDate: ${booking.scheduledDate}\nTime: ${booking.scheduledTime} (${timeZone})\nSalesperson: ${externalDisplayName(user)}\n\nPlease reply to this email if you need to change the booking.\n\nKind regards\n${externalDisplayName(user)}\n${DEFAULT_COMPANY_PROFILE.emailSignOff}`;
+  const message = `Hello${name ? ` ${name}` : ""},\n\nYour demo for ${organization} is booked.\n\nProduct: ${booking.productLabel}\nDemo type: ${booking.type}\nDate: ${booking.scheduledDate}\nTime: ${booking.scheduledTime} (${timeZone})\nSalesperson: ${externalDisplayName(user)}\n\nPlease reply to this email if you need to change the booking.\n\nKind regards\n${externalDisplayName(user)}\n${DEFAULT_COMPANY_PROFILE.emailSignOff}`;
   return {
     actorUserId: user._id,
     recipientEmail,
     senderEmail: sender.senderEmail,
     from: sender.from,
-    subject: `Demo confirmation - ${school}`.replace(/[\r\n]+/g, " ").slice(0, 200),
+    subject: `Demo confirmation - ${organization}`.replace(/[\r\n]+/g, " ").slice(0, 200),
     message,
     scheduledAt: booking.scheduledAt,
     status: "pending" as const,

@@ -34,7 +34,7 @@ This slice owns admin backend-facing domain models and future admin use cases.
 - Every profile with Deal edit access also has Deal delete access; product/stock managers retain read-only Deal access.
 - Profiles with Task edit access also receive Task delete capability, but ordinary sales users remain owner-scoped while sales managers and administrators may delete any task.
 - Quote review submission, approval, return, and approval invalidation are durable audit event types.
-- Schools editors have School assignment permission, and `school.reassigned` is a durable audit event type.
+- Organizations editors have Organization assignment permission, and `organization.reassigned` is a durable audit event type.
 - Personal email sender changes use the durable `settings.email_sender_updated` audit event.
 - `contact.merged`, `lead.merged`, and `account.merged` are durable audit events; Account is a supported audit aggregate.
 - Every active profile has read-only Lead Intelligence access; its workspace Google connection and source configuration remain administrator-only.

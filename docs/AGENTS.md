@@ -19,10 +19,10 @@ This subtree contains durable project documentation.
   - `email-storage-deployment.md` (public HTTPS Convex storage origin, frontend fallback, and deployment verification)
   - `clean-architecture-review.md`
   - `admin-backend-execution-plan.md`
-  - `school-management-phase-0-discovery.md`
-  - `school-management-phase-9-migration.md`
-  - `school-management-execution-plan.md`
-  - `school-management-rollout-and-recovery.md`
+  - `organization-management-phase-0-discovery.md`
+  - `organization-management-phase-9-migration.md`
+  - `organization-management-execution-plan.md`
+  - `organization-management-rollout-and-recovery.md`
   - `admin-phase-0-discovery.md`
   - `admin-rollout-and-recovery.md`
   - `forecast remodel.md`

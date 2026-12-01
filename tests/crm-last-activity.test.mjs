@@ -21,8 +21,8 @@ try { h = await import(artifact.href); } finally { await unlink(artifact); }
 const earlier = "2026-10-01T08:00:00.000Z", later = "2026-10-07T06:23:38.240Z";
 
 function fixture() {
-  const lead = { _id: "lead", name: "Prospect", company: "School", email: "person@example.com", notes: [], status: "New", value: 0, primaryOpportunityId: "deal", updatedAt: "2026-12-01T00:00:00.000Z" };
-  const deal = { _id: "deal", name: "School", account: "School", contactName: "Prospect", contactEmail: lead.email, ownerName: "Actor", followUpDate: "", nextAction: "", sourceLeadId: "lead", probability: 50, stage: "Quote Sent", status: "On Track", value: 0, productId: "", quantity: 1, updatedAt: lead.updatedAt };
+  const lead = { _id: "lead", name: "Prospect", company: "Organization", email: "person@example.com", notes: [], status: "New", value: 0, primaryOpportunityId: "deal", updatedAt: "2026-12-01T00:00:00.000Z" };
+  const deal = { _id: "deal", name: "Organization", account: "Organization", contactName: "Prospect", contactEmail: lead.email, ownerName: "Actor", followUpDate: "", nextAction: "", sourceLeadId: "lead", probability: 50, stage: "Quote Sent", status: "On Track", value: 0, productId: "", quantity: 1, updatedAt: lead.updatedAt };
   const tables = { users: [{ _id: "actor", fullName: "Actor", profileKey: "admin", status: "active" }], crm_leads: [lead], crm_deals: [deal, { ...deal, _id: "secondary", probability: 20 }],
     audit_events: [], workspace_settings: [{ _id: "settings", timeZone: "Africa/Johannesburg" }], crm_quotes: [], crm_invoices: [], crm_quote_items: [], crm_forecast_notes: [], crm_lead_activity_entries: [], crm_deal_activity_entries: [], crm_forecast_email_activities: [], crm_demos: [], crm_dropdown_options: [] };
   const writes = [];
@@ -79,7 +79,7 @@ test("information changes and notes record activity; unauthorized edits leave ti
   const { ctx, tables, lead, deal } = fixture();
   await h.updateLeadStatus._handler(ctx, { leadId: "lead", status: "Working" });
   assert.ok(lead.lastActivityAt);
-  await h.addLeadNote._handler(ctx, { leadId: "lead", note: "Spoke to school" });
+  await h.addLeadNote._handler(ctx, { leadId: "lead", note: "Spoke to organization" });
   assert.equal(lead.notes.length, 1);
   await h.updateOpportunity._handler(ctx, { dealId: "deal", probability: 50 });
   assert.equal(deal.probability, 50);
