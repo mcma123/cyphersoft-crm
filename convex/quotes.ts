@@ -5,12 +5,12 @@ import { canViewLeads } from "./leadAccess.lib";
 import { canViewDeals } from "./dealAccess.lib";
 import { canAccessOrganizationManagementModule } from "./organizationManagementAccess";
 import { getQuoteShipTo, resolveQuoteLead } from "./quoteShipping.lib";
-import { QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_COMPANY_NAME } from "./quoteDocumentPolicy.lib";
 import {
   buildCustomerStatement,
   countsOnStatement,
   isStatementDate,
   normalizeCustomerName,
+  statementCompany,
   type CustomerStatementDocument,
 } from "./customerStatement.lib";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -76,7 +76,8 @@ import {
   legacyOrganizationNameScore,
   normalizeLegacyImportKey,
 } from "./quoteImport.lib";
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
+import type { CompanyProfile } from "./brand.lib";
+import { companyLogoUrl, loadCompanyProfile } from "./companyProfile";
 import { isDemoSeedEnabled } from "./demoData.lib";
 
 const quoteStatuses = ["Draft", "Sent", "Accepted", "Declined"] as const;
@@ -177,21 +178,11 @@ async function reclassifyQuoteOpportunities(
   }
 }
 
-const defaultWorkspaceSettings = {
-  companyName: DEFAULT_COMPANY_PROFILE.companyName,
-  website: DEFAULT_COMPANY_PROFILE.website,
-  currency: "ZAR",
-};
-
-const defaultQuotePaymentSettings = {
-  bankName: QUOTE_DOCUMENT_BANKING.bankName,
-  branchName: QUOTE_DOCUMENT_BANKING.branchName,
-  accountNumber: QUOTE_DOCUMENT_BANKING.accountNumber,
-};
+type DocumentWorkspace = { companyName: string; website: string };
 
 function buildDefaultQuoteSenderSettings(
   user: { fullName: string },
-  workspace: typeof defaultWorkspaceSettings,
+  workspace: DocumentWorkspace,
 ) {
   return {
     companyName: workspace.companyName,
@@ -675,15 +666,36 @@ async function getDeliveryNoteItems(
     .collect();
 }
 
+/** The live Company Profile (and logo URL) every document is built from. */
 async function getDocumentSettings(ctx: QueryCtx | MutationCtx) {
-  const [workspaceDocument, paymentDocument] = await Promise.all([
-    ctx.db.query("workspace_settings").take(1),
-    ctx.db.query("quote_payment_settings").take(1),
-  ]);
-
+  const profile = await loadCompanyProfile(ctx);
   return {
-    workspace: workspaceDocument[0] ?? defaultWorkspaceSettings,
-    payment: paymentDocument[0] ?? defaultQuotePaymentSettings,
+    workspace: { companyName: profile.companyName, website: profile.website } as DocumentWorkspace,
+    profile,
+    logoUrl: await companyLogoUrl(ctx, profile),
+  };
+}
+
+/** Company block printed under the company name on quotes, invoices and delivery notes. */
+function documentCompanyDetails(profile: CompanyProfile) {
+  return {
+    companyLegalName: profile.legalName,
+    companyAddressLines: [...profile.addressLines],
+    companyPhone: profile.phone,
+    companyEmail: profile.email,
+    vatNumber: profile.vatNumber,
+    registrationNumber: profile.registrationNumber,
+  };
+}
+
+/** Banking printed on quotes and invoices, from the live Company Profile. */
+function documentPayment(profile: CompanyProfile, reference: string) {
+  return {
+    accountName: profile.banking.accountName,
+    bankName: profile.banking.bankName,
+    branchName: profile.banking.branchName,
+    accountNumber: profile.banking.accountNumber,
+    reference,
   };
 }
 
@@ -699,7 +711,7 @@ async function getStoredQuoteSenderSettings(ctx: QueryCtx | MutationCtx, userId:
 async function getQuoteSenderSettingsForUser(
   ctx: QueryCtx | MutationCtx,
   user: { _id: Id<"users">; fullName: string } | null,
-  workspace: typeof defaultWorkspaceSettings,
+  workspace: DocumentWorkspace,
   fallbackRepresentative: string,
 ) {
   if (!user) {
@@ -776,7 +788,7 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
       addressLines: billToAddressLines(shipTo, organization),
     },
     shipTo,
-    from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
+    from: { ...fromSettings, companyName: settings.profile.companyName },
     items: items.map((item) => ({
       id: String(item._id),
       productName: item.productName,
@@ -799,19 +811,11 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
       grandTotalZar: pricing.grandTotalZar,
       paymentZar: 0,
       balanceDueZar: pricing.grandTotalZar,
-      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
-      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
-      companyEmail: DEFAULT_COMPANY_PROFILE.email,
-      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
-      bankingTerms: QUOTE_DOCUMENT_BANKING.terms,
+      ...documentCompanyDetails(settings.profile),
+      bankingTerms: settings.profile.banking.terms,
     },
-    payment: {
-      accountName: QUOTE_DOCUMENT_BANKING.accountName,
-      bankName: QUOTE_DOCUMENT_BANKING.bankName,
-      branchName: QUOTE_DOCUMENT_BANKING.branchName,
-      accountNumber: QUOTE_DOCUMENT_BANKING.accountNumber,
-      reference: quoteNumber(quote),
-    },
+    payment: documentPayment(settings.profile, quoteNumber(quote)),
+    logoUrl: settings.logoUrl,
   };
 }
 
@@ -862,7 +866,7 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
       addressLines: billToAddressLines(shipTo, organization),
     },
     shipTo,
-    from: { ...fromSettings, companyName: QUOTE_DOCUMENT_COMPANY_NAME },
+    from: { ...fromSettings, companyName: settings.profile.companyName },
     items: items.map((item) => ({
       id: String(item._id),
       productName: item.productName,
@@ -889,19 +893,11 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
       grandTotalZar: pricing.grandTotalZar,
       paymentZar: payment.paidZar,
       balanceDueZar: invoice.status === "Cancelled" ? 0 : payment.balanceZar,
-      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
-      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
-      companyEmail: DEFAULT_COMPANY_PROFILE.email,
-      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
-      bankingTerms: QUOTE_DOCUMENT_BANKING.terms,
+      ...documentCompanyDetails(settings.profile),
+      bankingTerms: settings.profile.banking.terms,
     },
-    payment: {
-      accountName: QUOTE_DOCUMENT_BANKING.accountName,
-      bankName: QUOTE_DOCUMENT_BANKING.bankName,
-      branchName: QUOTE_DOCUMENT_BANKING.branchName,
-      accountNumber: QUOTE_DOCUMENT_BANKING.accountNumber,
-      reference: invoice.invoiceNumber,
-    },
+    payment: documentPayment(settings.profile, invoice.invoiceNumber),
+    logoUrl: settings.logoUrl,
   };
 }
 
@@ -939,7 +935,7 @@ async function buildDeliveryNoteDocumentPreview(
     date: deliveryNote.deliveryDate,
     organizationName: deliveryNote.organizationName,
     ownerName: deliveryNote.ownerName,
-    website: DEFAULT_COMPANY_PROFILE.website,
+    website: settings.profile.website,
     billTo: {
       name: deliveryNote.organizationName,
       contactName: organization?.contactName || null,
@@ -955,8 +951,8 @@ async function buildDeliveryNoteDocumentPreview(
     },
     from: {
       ...fromSettings,
-      companyName: DEFAULT_COMPANY_PROFILE.companyName,
-      website: DEFAULT_COMPANY_PROFILE.website,
+      companyName: settings.profile.companyName,
+      website: settings.profile.website,
     },
     items: items.map((item) => ({
       id: String(item._id),
@@ -971,17 +967,10 @@ async function buildDeliveryNoteDocumentPreview(
     deliveryDetails: {
       invoiceNumber: deliveryNote.invoiceNumber,
       deliveryDate: deliveryNote.deliveryDate,
-      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
-      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
-      companyEmail: DEFAULT_COMPANY_PROFILE.email,
-      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
+      ...documentCompanyDetails(settings.profile),
     },
-    payment: {
-      bankName: settings.payment.bankName,
-      branchName: settings.payment.branchName,
-      accountNumber: settings.payment.accountNumber,
-      reference: invoice.invoiceNumber,
-    },
+    payment: documentPayment(settings.profile, invoice.invoiceNumber),
+    logoUrl: settings.logoUrl,
   };
 }
 
@@ -4390,10 +4379,12 @@ async function loadCustomerStatement(
   const newest =
     [...invoices.values()].sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate))[0] ?? invoice;
   const billTo = (await buildInvoiceDocumentPreview(ctx, newest._id)).billTo;
+  const company = await getDocumentSettings(ctx);
   const document: CustomerStatementDocument = {
     ...statement,
     statementNumber: null,
     statementDate: args.toDate,
+    company: statementCompany(company.profile, company.logoUrl),
     customer: {
       name: invoice.organizationName,
       contactName: billTo.contactName,

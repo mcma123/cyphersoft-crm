@@ -112,6 +112,7 @@
     "test:contact-lead-convert": "node --test --experimental-strip-types tests/contact-lead-convert.test.ts",
     "test:contact-zoho-import": "node --test --experimental-strip-types tests/contact-zoho-import.test.ts",
     "test:email-sender-settings": "node --test --experimental-strip-types tests/email-sender-settings.test.ts",
+    "test:company-profile": "node --test --experimental-strip-types tests/company-profile.test.ts",
     "test:lead-import-ownership": "node --test --experimental-strip-types tests/lead-import-ownership.test.ts",
     "test:lead-access": "node --test --experimental-strip-types tests/lead-access.test.ts",
     "test:lead-reassignment": "node --test --experimental-strip-types tests/lead-reassignment.test.ts",

@@ -5,6 +5,7 @@ import { requireDemoEditor } from "./organizationManagementAccess";
 import { canWriteDeals } from "./dealAccess.lib";
 import { getWorkspaceTimeZone } from "./demoScheduling";
 import { prepareDemoConfirmation } from "./demoConfirmation.lib";
+import { loadCompanyProfile } from "./companyProfile";
 import { recordDealActivity } from "./crmActivity.lib";
 import { reclassifyDealOpportunity } from "./leadOpportunity.lib";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
@@ -34,6 +35,7 @@ export const retryConfirmation = mutation({
       deal,
       { ...demo, type: demo.type, scheduledAt: demo.scheduledAt },
       await getWorkspaceTimeZone(ctx),
+      (await loadCompanyProfile(ctx)).emailSignOff,
     );
     await ctx.db.patch(demo._id, { confirmationEmail });
     await ctx.scheduler.runAfter(0, internal.demoConfirmationEmails.sendConfirmation, {
@@ -94,13 +96,18 @@ export const claimConfirmation = internalMutation({
     // add a second calendar entry next to Google's invitation.
     const meeting = demo.calendarEventId ? await ctx.db.get(demo.calendarEventId) : null;
     const activeMeeting = meeting && meeting.eventStatus !== "cancelled" ? meeting : null;
-    const inviteUid = meetingInviteUid({
-      calendarEventId: activeMeeting ? String(activeMeeting._id) : null,
-      demoId: String(demo._id),
-      conferenceProvider: activeMeeting?.conferenceProvider,
-      providerEventId: activeMeeting?.providerEventId,
-    });
-    return { ...email, claimedAt, inviteUid, joinUrl: activeMeeting?.joinUrl ?? null };
+    const profile = await loadCompanyProfile(ctx);
+    const inviteUid = meetingInviteUid(
+      {
+        calendarEventId: activeMeeting ? String(activeMeeting._id) : null,
+        demoId: String(demo._id),
+        conferenceProvider: activeMeeting?.conferenceProvider,
+        providerEventId: activeMeeting?.providerEventId,
+      },
+      profile.emailSenderDomain,
+    );
+    // companyName: the invite organizer when the sender has no display name.
+    return { ...email, claimedAt, inviteUid, joinUrl: activeMeeting?.joinUrl ?? null, companyName: profile.companyName };
   },
 });
 

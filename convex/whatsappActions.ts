@@ -22,6 +22,7 @@ import {
   type WhatsAppTemplateComponent,
 } from "./whatsapp.lib";
 import { requireZernioKey, ZernioError, zernioFetch } from "./zernio";
+import { loadCompanyProfileForAction } from "./companyProfileActions";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -130,6 +131,7 @@ async function deliverChunk(
   const components = JSON.parse(prepared.templateComponents) as WhatsAppTemplateComponent[];
   const template = { components };
   const mode = deliveryMode();
+  const { companyName } = await loadCompanyProfileForAction(ctx);
 
   // {{booking_link}}: one personal booking link per recipient, as in bulk emails.
   const bookingLinks = new Map<string, string>();
@@ -168,6 +170,7 @@ async function deliverChunk(
       company: recipient.company,
       senderName: prepared.senderName,
       bookingLink: bookingLinks.get(String(recipient.messageId)),
+      companyName,
     });
     const renderedText = previewTemplateText(template, params);
     const fail = (errorMessage: string, errorCode?: string) =>
@@ -367,6 +370,7 @@ export const sendChatTemplate = action({
       company: prepared.company,
       senderName: prepared.senderName,
       bookingLink,
+      companyName: (await loadCompanyProfileForAction(ctx)).companyName,
     });
     const renderedText = previewTemplateText({ components }, params);
     return deliverChat(

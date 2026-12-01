@@ -1,5 +1,3 @@
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
-
 // "Demo rescheduled" notices (demoRescheduleEmails.sendRescheduled): who gets one and what it says.
 // Import-free so Convex functions, the node action and tests share it.
 
@@ -77,6 +75,8 @@ export function demoRescheduledEmail(input: {
   joinUrl?: string | null;
   calendarAttached: boolean;
   crmUrl?: string | null;
+  /** Live Company Profile sign-off. */
+  emailSignOff: string;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
@@ -109,7 +109,7 @@ export function demoRescheduledEmail(input: {
     details.join("\n"),
     ...notes,
     input.crmUrl ? `View it in the CRM: ${input.crmUrl}` : "",
-    `Kind regards\n${DEFAULT_COMPANY_PROFILE.emailSignOff}`,
+    `Kind regards\n${input.emailSignOff}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -129,7 +129,7 @@ export function demoRescheduledEmail(input: {
     (input.crmUrl
       ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.crmUrl)}" style="color:#2563eb">View it in the CRM</a></p>`
       : "") +
-    paragraph(`Kind regards\n${DEFAULT_COMPANY_PROFILE.emailSignOff}`);
+    paragraph(`Kind regards\n${input.emailSignOff}`);
   return {
     subject,
     text,

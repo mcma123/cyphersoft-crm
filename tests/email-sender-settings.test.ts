@@ -3,18 +3,29 @@ import test from "node:test";
 import {
   buildEmailFrom,
   buildEmailSenderAddress,
-  EMAIL_SENDER_DOMAIN,
   normalizeEmailSenderLocalPart,
 } from "../convex/emailSenderSettings.lib.ts";
 
-test("normalizes a personal sender against the fixed company domain", () => {
-  assert.equal(EMAIL_SENDER_DOMAIN, "cyphersoft.co.za");
+test("normalizes a personal sender against the company sender domain", () => {
   assert.equal(normalizeEmailSenderLocalPart("  Jane.Doe  "), "jane.doe");
-  assert.equal(buildEmailSenderAddress("Jane.Doe"), "jane.doe@cyphersoft.co.za");
+  assert.equal(buildEmailSenderAddress("Jane.Doe", "cyphersoft.co.za"), "jane.doe@cyphersoft.co.za");
   assert.equal(
     buildEmailFrom("Jane Doe", "jane.doe@cyphersoft.co.za"),
     "Jane Doe <jane.doe@cyphersoft.co.za>",
   );
+});
+
+test("the sender address uses the domain it is given (the live Company Profile)", () => {
+  assert.equal(buildEmailSenderAddress("Sales", "Acme.Example"), "sales@acme.example");
+  assert.throws(
+    () => normalizeEmailSenderLocalPart("sales@acme.example", "acme.example"),
+    /Enter only the part before @acme\.example\./,
+  );
+});
+
+test("a blank display name falls back to the given company name", () => {
+  assert.equal(buildEmailFrom("  ", "sales@acme.example", "Acme Learning"), "Acme Learning <sales@acme.example>");
+  assert.equal(buildEmailFrom("", "jane@cyphersoft.co.za"), "Cyphersoft <jane@cyphersoft.co.za>");
 });
 
 test("rejects full addresses and unsafe local parts", () => {

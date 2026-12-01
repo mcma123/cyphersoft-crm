@@ -23,12 +23,11 @@ export const exportAdminSnapshot = query({
   args: {},
   handler: async (ctx) => {
     const actor = await requireAdminViewer(ctx);
-    const [users, auditEvents, workspaceSettings, securitySettings, quotePaymentSettings] = await Promise.all([
+    const [users, auditEvents, workspaceSettings, securitySettings] = await Promise.all([
       ctx.db.query("users").collect(),
       ctx.db.query("audit_events").withIndex("by_occurredAt").order("desc").collect(),
       ctx.db.query("workspace_settings").collect(),
       ctx.db.query("security_settings").collect(),
-      ctx.db.query("quote_payment_settings").collect(),
     ]);
 
     return {
@@ -43,13 +42,11 @@ export const exportAdminSnapshot = query({
         auditEvents: auditEvents.length,
         workspaceSettings: workspaceSettings.length,
         securitySettings: securitySettings.length,
-        quotePaymentSettings: quotePaymentSettings.length,
       },
       users,
       auditEvents,
       workspaceSettings,
       securitySettings,
-      quotePaymentSettings,
     };
   },
 });

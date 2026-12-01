@@ -1,4 +1,6 @@
-import { applyQuoteDocumentPolicy, QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_BANKING_LINES } from "../../../../convex/quoteDocumentPolicy.lib";
+import { applyQuoteDocumentPolicy, quoteDocumentBankingLines } from "../../../../convex/quoteDocumentPolicy.lib";
+import { companyDocumentLines } from "../../../../convex/companyProfile.lib";
+import { companyMonogram } from "../../../../convex/documentLogo.lib";
 import { formatCurrency } from "@/core/utils/money";
 import { singleDiscountPercentLabel } from "../../../../convex/quoteReview.lib";
 
@@ -7,6 +9,8 @@ export type QuoteDocumentData = {
   title: "Quote" | "Invoice" | "Proforma Invoice" | "Delivery Note";
   number: string;
   legacyReference?: string | null;
+  /** Uploaded company logo (Company Profile); null or missing shows none. */
+  logoUrl?: string | null;
   status: string;
   date: string;
   organizationName: string;
@@ -59,19 +63,23 @@ export type QuoteDocumentData = {
     grandTotalZar: number;
     paymentZar: number;
     balanceDueZar: number;
+    companyLegalName?: string;
     companyAddressLines: string[];
     companyPhone: string;
     companyEmail: string;
     vatNumber: string;
+    registrationNumber?: string;
     bankingTerms: string;
   };
   deliveryDetails?: {
     invoiceNumber: string;
     deliveryDate: string;
+    companyLegalName?: string;
     companyAddressLines: string[];
     companyPhone: string;
     companyEmail: string;
     vatNumber: string;
+    registrationNumber?: string;
   };
   payment: {
     accountName?: string;
@@ -98,6 +106,42 @@ function formatInvoiceMoney(value: number) {
 
 function compactLines(lines: Array<string | null | undefined>) {
   return lines.map((line) => line?.trim()).filter((line): line is string => !!line);
+}
+
+type CompanyDetails = NonNullable<QuoteDocumentData["invoiceDetails"] | QuoteDocumentData["deliveryDetails"]>;
+
+/** Legal name, address, phone, email, VAT and registration numbers; blank details are left out. */
+function documentCompanyLines(companyName: string, details: CompanyDetails) {
+  return companyDocumentLines({
+    companyName,
+    legalName: details.companyLegalName,
+    addressLines: details.companyAddressLines,
+    phone: details.companyPhone,
+    email: details.companyEmail,
+    vatNumber: details.vatNumber,
+    registrationNumber: details.registrationNumber,
+  });
+}
+
+/** Company name and details on the left, the uploaded logo (if any) on the right. */
+function CompanyHeader({ document, details }: { document: QuoteDocumentData; details: CompanyDetails }) {
+  return (
+    <div className="flex min-h-[128px] justify-between gap-6">
+      <div className="leading-[1.55]">
+        <div className="mb-1 text-[16px] font-bold">{document.from.companyName}</div>
+        {documentCompanyLines(document.from.companyName, details).map((line, index) => (
+          <div key={`${line}-${index}`}>{line}</div>
+        ))}
+      </div>
+      {document.logoUrl ? (
+        <img
+          src={document.logoUrl}
+          alt={`${document.from.companyName} logo`}
+          className="max-h-[107px] max-w-[227px] self-start object-contain"
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function escapeHtml(value: string) {
@@ -136,9 +180,17 @@ export function QuoteDocumentPreview({ document }: { document: QuoteDocumentData
         <div className="absolute inset-x-0 -top-8 h-20 rotate-[-3deg] bg-white/18" />
         <div className="relative flex items-start justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="flex h-18 w-18 items-center justify-center rounded-full border-[10px] border-white text-4xl font-bold leading-none">
-              S
-            </div>
+            {document.logoUrl ? (
+              <img
+                src={document.logoUrl}
+                alt={`${document.from.companyName} logo`}
+                className="max-h-20 max-w-40 rounded-md bg-white object-contain p-1"
+              />
+            ) : (
+              <div className="flex h-18 w-18 items-center justify-center rounded-full border-[10px] border-white text-4xl font-bold leading-none">
+                {companyMonogram(document.from.companyName)}
+              </div>
+            )}
             <div>
               <div className="text-5xl font-black uppercase tracking-[0.18em]">
                 {document.title}
@@ -228,18 +280,12 @@ export function QuoteDocumentPreview({ document }: { document: QuoteDocumentData
           <div>
             <div className="text-xl font-bold text-primary">Banking Details</div>
             <div className="mt-4 grid gap-x-6 gap-y-2 text-lg text-slate-700 md:grid-cols-[auto_1fr]">
-              <div className="font-semibold">Name:</div>
-              <div>{QUOTE_DOCUMENT_BANKING.accountName}</div>
-              <div className="font-semibold">Bank:</div>
-              <div>{document.payment.bankName}</div>
-              <div className="font-semibold">Branch:</div>
-              <div>{document.payment.branchName}</div>
-              <div className="font-semibold">Account No:</div>
-              <div>{document.payment.accountNumber}</div>
-              <div className="font-semibold">Reference:</div>
-              <div>{document.payment.reference}</div>
-              <div className="font-semibold">Terms:</div>
-              <div>{QUOTE_DOCUMENT_BANKING.terms}</div>
+              {simplePaymentRows(document).map(([label, value]) => (
+                <div key={label} className="contents">
+                  <div className="font-semibold">{label}</div>
+                  <div>{value}</div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -258,17 +304,7 @@ function DeliveryNoteDocumentPreview({ document }: { document: QuoteDocumentData
   return (
     <div className="mx-auto aspect-[8.5/11] w-full max-w-[816px] overflow-hidden border bg-white font-sans text-[12px] text-black shadow-lg">
       <div className="flex h-full flex-col px-6 pb-4 pt-9">
-        <div className="flex min-h-[128px] justify-between">
-          <div className="leading-[1.55]">
-            <div className="mb-1 text-[16px] font-bold">{document.from.companyName}</div>
-            {details.companyAddressLines.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-            <div>{details.companyPhone}</div>
-            <div>{details.companyEmail}</div>
-            <div>VAT Registration No. {details.vatNumber}</div>
-          </div>
-        </div>
+        <CompanyHeader document={document} details={details} />
 
         <div className="mt-9 text-[20px] text-[#00465a]">Delivery Note</div>
         <div className="mt-4 grid grid-cols-[1fr_1fr_1.15fr] gap-12">
@@ -327,7 +363,8 @@ function InvoiceDocumentPreview({ document }: { document: QuoteDocumentData }) {
   const shipToLines = document.shipTo
     ? [document.shipTo.name, ...document.shipTo.addressLines]
     : partyLines;
-  const bankingLines = QUOTE_DOCUMENT_BANKING_LINES;
+  const bankingLines = quoteDocumentBankingLines(document.payment, details.bankingTerms);
+  const accountLines = quoteDocumentBankingLines(document.payment, null);
   const shippingRows = [
     details.shipDate ? { label: "SHIP DATE", value: formatInvoiceDate(details.shipDate) } : null,
     details.shipVia ? { label: "SHIP VIA", value: details.shipVia } : null,
@@ -337,17 +374,7 @@ function InvoiceDocumentPreview({ document }: { document: QuoteDocumentData }) {
   return (
     <div className="mx-auto min-h-[1056px] w-full max-w-[816px] overflow-hidden border bg-white font-sans text-[12px] text-black shadow-lg">
       <div className="flex min-h-[1056px] flex-col px-6 pb-4 pt-9">
-        <div className="flex min-h-[128px] justify-between">
-          <div className="leading-[1.55]">
-            <div className="mb-1 text-[16px] font-bold">{document.from.companyName}</div>
-            {details.companyAddressLines.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-            <div>{details.companyPhone}</div>
-            <div>{details.companyEmail}</div>
-            <div>VAT Registration No. {details.vatNumber}</div>
-          </div>
-        </div>
+        <CompanyHeader document={document} details={details} />
 
         <div className="mt-9 text-[20px] text-[#00465a]">{heading}</div>
         <div
@@ -467,10 +494,10 @@ function InvoiceDocumentPreview({ document }: { document: QuoteDocumentData }) {
 
         <div className="mt-2 bg-[#dfe7ea] p-3 text-[11px] leading-[1.35]">
           <div>Banking Details</div>
-          {bankingLines.slice(0, 4).map((line) => (
+          {accountLines.slice(0, 4).map((line) => (
             <div key={line}>{line}</div>
           ))}
-          <div className="mt-3">Terms: {details.bankingTerms}</div>
+          {details.bankingTerms.trim() ? <div className="mt-3">Terms: {details.bankingTerms.trim()}</div> : null}
         </div>
         <div className="mt-auto text-center text-[10px] text-[#8b8f94]">Page 1 of 1</div>
       </div>
@@ -601,6 +628,14 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         font-weight: 700;
         line-height: 1;
       }
+      .logo-image {
+        max-width: 40mm;
+        max-height: 22mm;
+        object-fit: contain;
+        background: white;
+        border-radius: 3mm;
+        padding: 1mm;
+      }
       .title {
         font-size: 20mm;
         font-weight: 900;
@@ -723,7 +758,11 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
       <div class="hero">
         <div class="hero-row">
           <div class="brand">
-            <div class="logo">C</div>
+            ${
+              document.logoUrl
+                ? `<img class="logo-image" src="${escapeHtml(document.logoUrl)}" alt="${escapeHtml(document.from.companyName)} logo" />`
+                : `<div class="logo">${escapeHtml(companyMonogram(document.from.companyName))}</div>`
+            }
             <div>
               <div class="title">${escapeHtml(document.title)}</div>
               <div class="status">${escapeHtml(document.status)}</div>
@@ -770,18 +809,29 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         <div class="payment">
           <div class="heading" style="font-size:7mm;">Banking Details</div>
           <div class="payment-grid">
-            <strong>Name:</strong><span>${escapeHtml(QUOTE_DOCUMENT_BANKING.accountName)}</span>
-            <strong>Bank:</strong><span>${escapeHtml(document.payment.bankName)}</span>
-            <strong>Branch:</strong><span>${escapeHtml(document.payment.branchName)}</span>
-            <strong>Account No:</strong><span>${escapeHtml(document.payment.accountNumber)}</span>
-            <strong>Reference:</strong><span>${escapeHtml(document.payment.reference)}</span>
-            <strong>Terms:</strong><span>${escapeHtml(QUOTE_DOCUMENT_BANKING.terms)}</span>
+            ${simplePaymentRows(document)
+              .map(([label, value]) => `<strong>${escapeHtml(label)}</strong><span>${escapeHtml(value)}</span>`)
+              .join("")}
           </div>
         </div>
       </div>
     </div>
   </body>
 </html>`;
+}
+
+/** Banking rows of the simple quote layout from the document's own payment details; blanks are left out. */
+function simplePaymentRows(document: QuoteDocumentData) {
+  return (
+    [
+      ["Name:", document.payment.accountName ?? ""],
+      ["Bank:", document.payment.bankName],
+      ["Branch:", document.payment.branchName],
+      ["Account No:", document.payment.accountNumber],
+      ["Reference:", document.payment.reference],
+      ["Terms:", document.invoiceDetails?.bankingTerms ?? ""],
+    ] as const
+  ).filter(([, value]) => value.trim() !== "");
 }
 
 /** "DISCOUNT (5%)" when the only discount is one percentage, else "DISCOUNT". */

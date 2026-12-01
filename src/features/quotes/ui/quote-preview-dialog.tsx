@@ -33,11 +33,11 @@ export function QuotePreviewDialog({
   ) as QuoteDocumentData | undefined;
   const [isExporting, setIsExporting] = useState(false);
 
-  function exportPdf() {
+  async function exportPdf() {
     if (!document) return;
     setIsExporting(true);
     try {
-      downloadQuoteDocumentPdf(document);
+      await downloadQuoteDocumentPdf(document);
       toast.success("PDF downloaded", {
         description: `${document.title} ${document.number} was downloaded as a PDF.`,
       });
@@ -65,7 +65,7 @@ export function QuotePreviewDialog({
             <Button
               variant="outline"
               className="gap-1.5 bg-white"
-              onClick={exportPdf}
+              onClick={() => void exportPdf()}
               disabled={!document || isExporting}
             >
               <Download className="h-3.5 w-3.5" /> {isExporting ? "Exporting..." : "Export PDF"}

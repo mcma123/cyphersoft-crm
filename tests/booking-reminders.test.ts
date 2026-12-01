@@ -42,6 +42,7 @@ test("a rescheduled meeting gets its reminders again for the new time", () => {
 test("the reminder names the company, the salesperson, the time, and the Meet link", () => {
   const email = reminderEmail({
     stage: "24h",
+    companyName: "Cyphersoft",
     recipientName: "Thandi Mokoena",
     salespersonName: "Michael <Sales>",
     when: "Friday, 30 October 2026 at 10:00",
@@ -55,8 +56,8 @@ test("the reminder names the company, the salesperson, the time, and the Meet li
   assert.match(email.html, /Michael &lt;Sales&gt;/);
   assert.doesNotMatch(email.html, /<Sales>/);
 
-  const soon = reminderEmail({ stage: "30m", recipientName: "", salespersonName: "Julie", when: "10:00", zone: "UTC" });
-  assert.match(soon.subject, /starts soon/);
-  assert.match(soon.text, /^Hi,\n\nplease remember your meeting with Cyphersoft and Julie on 10:00 \(UTC time\)\./);
+  const soon = reminderEmail({ stage: "30m", companyName: "Acme Learning", recipientName: "", salespersonName: "Julie", when: "10:00", zone: "UTC" });
+  assert.equal(soon.subject, "Reminder: your meeting with Acme Learning starts soon");
+  assert.match(soon.text, /^Hi,\n\nplease remember your meeting with Acme Learning and Julie on 10:00 \(UTC time\)\./);
   assert.doesNotMatch(soon.html, /Google Meet/);
 });

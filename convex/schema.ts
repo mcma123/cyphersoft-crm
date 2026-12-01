@@ -105,11 +105,28 @@ export default defineSchema({
     .index("by_eventType", ["eventType"])
     .index("by_aggregate", ["aggregateType", "aggregateId"]),
 
+  // Single row: workspace defaults plus the admin-edited Company Profile printed on documents and
+  // used for email identity (convex/companyProfile.ts; blanks merge over DEFAULT_COMPANY_PROFILE).
   workspace_settings: defineTable({
     companyName: v.string(),
     website: v.string(),
     currency: v.string(),
     timeZone: v.string(),
+    legalName: v.optional(v.string()),
+    addressLines: v.optional(v.array(v.string())),
+    phone: v.optional(v.string()),
+    email: v.optional(v.string()),
+    vatNumber: v.optional(v.string()),
+    registrationNumber: v.optional(v.string()),
+    logoStorageId: v.optional(v.id("_storage")),
+    bankAccountName: v.optional(v.string()),
+    bankName: v.optional(v.string()),
+    bankBranch: v.optional(v.string()),
+    bankAccountNumber: v.optional(v.string()),
+    paymentTerms: v.optional(v.string()),
+    emailSenderDomain: v.optional(v.string()),
+    systemSenderName: v.optional(v.string()),
+    emailSignOff: v.optional(v.string()),
     updatedAt: v.string(),
     updatedByUserId: v.optional(v.id("users")),
   }),
@@ -118,14 +135,6 @@ export default defineSchema({
     requireStrongPasswords: v.boolean(),
     requireTwoFactorAuth: v.boolean(),
     autoSignOutMinutes: v.number(),
-    updatedAt: v.string(),
-    updatedByUserId: v.optional(v.id("users")),
-  }),
-
-  quote_payment_settings: defineTable({
-    bankName: v.string(),
-    branchName: v.string(),
-    accountNumber: v.string(),
     updatedAt: v.string(),
     updatedByUserId: v.optional(v.id("users")),
   }),

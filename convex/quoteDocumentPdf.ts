@@ -1,4 +1,6 @@
-import { applyQuoteDocumentPolicy, QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_BANKING_LINES } from "./quoteDocumentPolicy.lib";
+import { applyQuoteDocumentPolicy, quoteDocumentBankingLines } from "./quoteDocumentPolicy.lib";
+import { companyDocumentLines } from "./companyProfile.lib";
+import { companyMonogram, drawDocumentLogo } from "./documentLogo.lib";
 import { jsPDF } from "jspdf";
 import { singleDiscountPercentLabel } from "./quoteReview.lib";
 import { PRODUCT_NAME } from "./brand.lib";
@@ -8,6 +10,8 @@ export type EmailDocumentData = {
   title: "Quote" | "Invoice" | "Proforma Invoice" | "Delivery Note";
   number: string;
   legacyReference?: string | null;
+  /** Uploaded company logo URL (the PDF takes it as `logoDataUri`); null prints none. */
+  logoUrl?: string | null;
   status: string;
   date: string;
   billTo: {
@@ -57,19 +61,23 @@ export type EmailDocumentData = {
     grandTotalZar: number;
     paymentZar: number;
     balanceDueZar: number;
+    companyLegalName?: string;
     companyAddressLines: string[];
     companyPhone: string;
     companyEmail: string;
     vatNumber: string;
+    registrationNumber?: string;
     bankingTerms: string;
   };
   deliveryDetails?: {
     invoiceNumber: string;
     deliveryDate: string;
+    companyLegalName?: string;
     companyAddressLines: string[];
     companyPhone: string;
     companyEmail: string;
     vatNumber: string;
+    registrationNumber?: string;
   };
   payment: {
     accountName?: string;
@@ -91,6 +99,31 @@ const INVOICE_TEAL = "#00465a";
 const INVOICE_GREY = "#8b8f94";
 const INVOICE_RULE = "#aeb8be";
 const INVOICE_FILL = "#dbe5e8";
+/** Company logo, top right of the letter-size invoice and delivery-note layouts. */
+const LETTER_LOGO_BOX = { right: 594, top: 26, maxWidth: 170, maxHeight: 80 };
+
+/** Legal name, address, phone, email, VAT and registration numbers; blank details are left out. */
+function documentCompanyLines(
+  companyName: string,
+  details: {
+    companyLegalName?: string;
+    companyAddressLines: string[];
+    companyPhone: string;
+    companyEmail: string;
+    vatNumber: string;
+    registrationNumber?: string;
+  },
+) {
+  return companyDocumentLines({
+    companyName,
+    legalName: details.companyLegalName,
+    addressLines: details.companyAddressLines,
+    phone: details.companyPhone,
+    email: details.companyEmail,
+    vatNumber: details.vatNumber,
+    registrationNumber: details.registrationNumber,
+  }).slice(0, 9);
+}
 
 function formatCurrency(value: number) {
   return `R ${new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 0 })
@@ -137,8 +170,9 @@ function drawDeliveryNoteContinuation(pdf: jsPDF, document: EmailDocumentData) {
   return drawDeliveryNoteTableHeader(pdf, 52);
 }
 
-function drawDeliveryNoteDocument(pdf: jsPDF, document: EmailDocumentData) {
+function drawDeliveryNoteDocument(pdf: jsPDF, document: EmailDocumentData, logoDataUri: string | null | undefined) {
   const details = document.deliveryDetails!;
+  drawDocumentLogo(pdf, logoDataUri, LETTER_LOGO_BOX);
   const addressLines = document.billTo.addressLines?.length
     ? document.billTo.addressLines
     : compactLines([document.billTo.city]);
@@ -150,12 +184,7 @@ function drawDeliveryNoteDocument(pdf: jsPDF, document: EmailDocumentData) {
   pdf.text(document.from.companyName, 18, 43);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
-  const companyLines = [
-    ...details.companyAddressLines,
-    details.companyPhone,
-    details.companyEmail,
-    `VAT Registration No. ${details.vatNumber}`,
-  ];
+  const companyLines = documentCompanyLines(document.from.companyName, details);
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
 
   pdf.setTextColor(INVOICE_TEAL);
@@ -247,8 +276,9 @@ function invoiceShippingRows(document: {
   return rows;
 }
 
-function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData) {
+function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData, logoDataUri: string | null | undefined) {
   const details = document.invoiceDetails!;
+  drawDocumentLogo(pdf, logoDataUri, LETTER_LOGO_BOX);
   // "Proforma Invoice" until paid, then "Invoice" (document.title from the server).
   const heading = document.kind === "quote" ? "Quote" : document.title;
   const numberLabel = document.kind === "quote" ? "QUOTE" : "INVOICE";
@@ -265,7 +295,8 @@ function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData) {
   const shipToLines = document.shipTo
     ? [document.shipTo.name, ...document.shipTo.addressLines]
     : partyLines;
-  const bankingLines = QUOTE_DOCUMENT_BANKING_LINES;
+  const bankingLines = quoteDocumentBankingLines(document.payment, details.bankingTerms);
+  const accountLines = quoteDocumentBankingLines(document.payment, null);
 
   pdf.setTextColor(0, 0, 0);
   pdf.setFont("helvetica", "bold");
@@ -273,12 +304,7 @@ function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData) {
   pdf.text(document.from.companyName, 18, 43);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
-  const companyLines = [
-    ...details.companyAddressLines,
-    details.companyPhone,
-    details.companyEmail,
-    `VAT Registration No. ${details.vatNumber}`,
-  ];
+  const companyLines = documentCompanyLines(document.from.companyName, details);
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
 
   pdf.setTextColor(INVOICE_TEAL);
@@ -415,8 +441,8 @@ function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData) {
   pdf.setTextColor(0, 0, 0);
   pdf.setFontSize(9);
   pdf.text("Banking Details", 26, bankingY + 14);
-  bankingLines.slice(0, 4).forEach((line, index) => pdf.text(line, 26, bankingY + 27 + index * 10));
-  pdf.text(`Terms: ${details.bankingTerms}`, 26, bankingY + 76);
+  accountLines.slice(0, 4).forEach((line, index) => pdf.text(line, 26, bankingY + 27 + index * 10));
+  if (details.bankingTerms.trim()) pdf.text(`Terms: ${details.bankingTerms.trim()}`, 26, bankingY + 76);
   const pageCount = pdf.getNumberOfPages();
   for (let page = 1; page <= pageCount; page += 1) {
     pdf.setPage(page);
@@ -436,7 +462,7 @@ function drawHeader(pdf: jsPDF, document: EmailDocumentData) {
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(22);
-  pdf.text("S", 25, 31, { align: "center" });
+  pdf.text(companyMonogram(document.from.companyName), 25, 31, { align: "center" });
   pdf.setFontSize(25);
   pdf.text(document.title.toUpperCase(), 42, 25);
   pdf.setFont("helvetica", "normal");
@@ -480,7 +506,11 @@ function addContinuationPage(pdf: jsPDF, document: EmailDocumentData) {
   return drawTableHeader(pdf, 23);
 }
 
-export function createEmailDocumentPdf(document: EmailDocumentData) {
+/**
+ * `logoDataUri`: the company logo (`document.logoUrl` read into a data URI by the caller, since
+ * jsPDF needs the bytes); omitted or null prints no logo.
+ */
+export function createEmailDocumentPdf(document: EmailDocumentData, options: { logoDataUri?: string | null } = {}) {
   document = applyQuoteDocumentPolicy(document);
   const pdf =
     document.invoiceDetails || document.deliveryDetails
@@ -493,11 +523,11 @@ export function createEmailDocumentPdf(document: EmailDocumentData) {
     creator: PRODUCT_NAME,
   });
   if (document.kind === "deliveryNote" && document.deliveryDetails) {
-    drawDeliveryNoteDocument(pdf, document);
+    drawDeliveryNoteDocument(pdf, document, options.logoDataUri);
     return new Uint8Array(pdf.output("arraybuffer"));
   }
   if (document.invoiceDetails) {
-    drawInvoiceDocument(pdf, document);
+    drawInvoiceDocument(pdf, document, options.logoDataUri);
     return new Uint8Array(pdf.output("arraybuffer"));
   }
   drawHeader(pdf, document);
@@ -576,13 +606,12 @@ export function createEmailDocumentPdf(document: EmailDocumentData) {
   pdf.setTextColor(DARK);
   pdf.setFontSize(9.5);
   const paymentRows = [
-    ["Name:", QUOTE_DOCUMENT_BANKING.accountName],
+    ["Name:", document.payment.accountName ?? ""],
     ["Bank:", document.payment.bankName],
     ["Branch:", document.payment.branchName],
     ["Account No:", document.payment.accountNumber],
     ["Reference:", document.payment.reference],
-    ["Terms:", QUOTE_DOCUMENT_BANKING.terms],
-  ];
+  ].filter(([, value]) => value.trim() !== "");
   paymentRows.forEach(([label, value], index) => {
     const rowY = y + 7 + index * 5.5;
     pdf.setFont("helvetica", "bold");

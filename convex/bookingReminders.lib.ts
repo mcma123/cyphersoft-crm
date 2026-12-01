@@ -1,5 +1,3 @@
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
-
 // Reminder emails to people who booked a meeting through a booking link (/book or /meet): one 24 hours
 // before and one 30 minutes before, to the booker only. Import-free so Node tests can load it.
 
@@ -45,9 +43,13 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-/** Subject and body of a reminder. `when` is the formatted local time, `zone` the time zone label. */
+/**
+ * Subject and body of a reminder. `when` is the formatted local time, `zone` the time zone label,
+ * `companyName` the live Company Profile name.
+ */
 export function reminderEmail(input: {
   stage: ReminderStage;
+  companyName: string;
   recipientName: string;
   salespersonName: string;
   when: string;
@@ -56,7 +58,7 @@ export function reminderEmail(input: {
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
-  const company = DEFAULT_COMPANY_PROFILE.companyName;
+  const company = input.companyName.trim();
   const withWhom = input.salespersonName.trim()
     ? `${company} and ${input.salespersonName.trim()}`
     : company;

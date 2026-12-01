@@ -1,6 +1,7 @@
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { loadCompanyProfile } from "./companyProfile";
 import { buildEmailFrom } from "./emailSenderSettings.lib";
 import { externalDisplayName } from "./ownerMatching.lib";
 
@@ -26,10 +27,11 @@ export async function getUserEmailSender(
     .withIndex("by_userId", (index) => index.eq("userId", user._id))
     .unique();
   if (!settings) return null;
+  const profile = await loadCompanyProfile(ctx);
   return {
     senderEmail: settings.emailAddress,
     senderName: externalDisplayName(user),
-    from: buildEmailFrom(externalDisplayName(user), settings.emailAddress),
+    from: buildEmailFrom(externalDisplayName(user), settings.emailAddress, profile.companyName),
   };
 }
 

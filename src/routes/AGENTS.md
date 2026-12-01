@@ -17,7 +17,7 @@ This subtree contains route adapters and app-level route composition.
 
 ## Work Guidance
 
-- The Quotes & invoices banking settings panel is read-only and displays the shared fixed document banking policy; it must not offer payment-setting edits.
+- Settings > Company profile (admins; `CompanyProfilePanel` and `CompanyLogoPanel` in `settings.tsx`) edits the deployment's Company Profile through `convex/companyProfile.ts`: company and legal name, website, email, phone, address (one line per row), VAT and registration numbers, banking (account name, bank, branch, account number, payment terms), email identity (sender domain, system sender name, sign-off; blanks show their defaults), currency/time zone, and the document logo (PNG/JPEG up to 1 MB, preview, replace, remove). There is no separate quote payment settings panel.
 
 - Important files:
   - `__root.tsx`

@@ -240,6 +240,7 @@ test("group sessions are one meeting of a Google Meet length", () => {
 
 test("the salesperson's calendar event lists who booked", () => {
   const description = bookingEventDescription({
+    companyName: "Cyphersoft",
     name: "Robynne Thornton",
     company: "Kloof Junior Primary",
     email: "robynne@example.com",
@@ -252,8 +253,8 @@ test("the salesperson's calendar event lists who booked", () => {
     ),
   );
   assert.match(description, /Booked through Cyphersoft's booking page\.$/);
-  const noPhone = bookingEventDescription({ name: "A", email: "a@b.co", phone: "", company: null, confirmationMessage: "" });
-  assert.equal(noPhone, "Booked by: A\nEmail: a@b.co\n\nBooked through Cyphersoft's booking page.");
+  const noPhone = bookingEventDescription({ companyName: "Acme Learning", name: "A", email: "a@b.co", phone: "", company: null, confirmationMessage: "" });
+  assert.equal(noPhone, "Booked by: A\nEmail: a@b.co\n\nBooked through Acme Learning's booking page.");
 });
 
 test("booking phone is required and must look like a phone number", () => {

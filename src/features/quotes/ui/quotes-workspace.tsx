@@ -555,18 +555,17 @@ export function QuotesWorkspace({
 
   useEffect(() => {
     if (!deliveryNoteExport || !deliveryNoteExportId) return;
-    try {
-      downloadQuoteDocumentPdf(deliveryNoteExport);
-      toast.success("PDF downloaded", {
-        description: `${deliveryNoteExport.number} was downloaded as a PDF.`,
-      });
-    } catch (error) {
-      toast.error("Export failed", {
-        description: normalizeError(error, "Failed to export the delivery note.").message,
-      });
-    } finally {
-      setDeliveryNoteExportId(null);
-    }
+    setDeliveryNoteExportId(null);
+    downloadQuoteDocumentPdf(deliveryNoteExport).then(
+      () =>
+        toast.success("PDF downloaded", {
+          description: `${deliveryNoteExport.number} was downloaded as a PDF.`,
+        }),
+      (error: unknown) =>
+        toast.error("Export failed", {
+          description: normalizeError(error, "Failed to export the delivery note.").message,
+        }),
+    );
   }, [deliveryNoteExport, deliveryNoteExportId]);
 
   if (!canView) {
@@ -577,7 +576,7 @@ export function QuotesWorkspace({
   const canEdit = can("quotes", "edit");
   const canDelete = can("quotes", "delete");
 
-  const exportCurrentDocument = () => {
+  const exportCurrentDocument = async () => {
     if (!previewDocument) {
       toast.error("Select a document first", {
         description: "Open a quote, invoice, or delivery note before exporting the PDF.",
@@ -587,7 +586,7 @@ export function QuotesWorkspace({
 
     setIsExportingPdf(true);
     try {
-      downloadQuoteDocumentPdf(previewDocument);
+      await downloadQuoteDocumentPdf(previewDocument);
       toast.success("PDF downloaded", {
         description: `${previewDocument.title} ${previewDocument.number} was downloaded as a PDF.`,
       });
@@ -838,7 +837,7 @@ export function QuotesWorkspace({
                   variant="outline"
                   size="sm"
                   className="gap-1.5"
-                  onClick={exportCurrentDocument}
+                  onClick={() => void exportCurrentDocument()}
                   disabled={!previewDocument || isExportingPdf}
                 >
                   <Download className="h-3.5 w-3.5" />{" "}
@@ -1485,7 +1484,7 @@ export function QuotesWorkspace({
                 <Button
                   variant="outline"
                   className="gap-1.5 bg-white"
-                  onClick={exportCurrentDocument}
+                  onClick={() => void exportCurrentDocument()}
                   disabled={!previewDocument || isExportingPdf}
                 >
                   <Download className="h-3.5 w-3.5" />{" "}

@@ -8,14 +8,13 @@ import { crmAppOrigin } from "./appUrl";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { formatTaskDue, taskReminderEmail, taskReminderSourceRef } from "./taskSchedule.lib";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 /**
  * Emails each task owner when their task reminder fires (run every minute by crons.ts). Sent from
@@ -26,6 +25,8 @@ const SENDER_NAME = SYSTEM_SENDER_NAME;
 export const sendDue = internalAction({
   args: {},
   handler: async (ctx): Promise<{ sent: number; failed: number }> => {
+    // Company Profile system sender name (logged sender and invite organizer).
+    const systemSenderName = await loadSystemSenderName(ctx);
     const due = await ctx.runQuery(internal.taskReminderEmails.listDue, { now: Date.now() });
     const result = { sent: 0, failed: 0 };
     if (!due.length) return result;
@@ -47,7 +48,7 @@ export const sendDue = internalAction({
       });
       const logBase = {
         kind: "task_reminder" as const,
-        senderName: SENDER_NAME,
+        senderName: systemSenderName,
         senderEmail: from || "(not configured)",
         recipientEmail: item.email || "(no email set up)",
         recipientName: item.ownerName,

@@ -78,6 +78,7 @@ import { dealLeadValidators, saveDealLead } from "./dealLeadDetails";
 import { leadDetailsForDeal, sharedDealProjection, syncLeadDealDetails } from "./dealLeadProjection.lib";
 import { externalDisplayName } from "./ownerMatching.lib";
 import { isDemoSeedEnabled } from "./demoData.lib";
+import { loadCompanyProfile } from "./companyProfile";
 
 const dealStages = [
   "Uncontacted",
@@ -1304,7 +1305,14 @@ export const logDealActivity = mutation({
         timeZone,
         { requireFuture: true, now },
       );
-      const prepared = await tryPrepareDemoConfirmation(ctx, viewer, deal, { ...demoSchedule, type, productLabel }, timeZone);
+      const prepared = await tryPrepareDemoConfirmation(
+        ctx,
+        viewer,
+        deal,
+        { ...demoSchedule, type, productLabel },
+        timeZone,
+        (await loadCompanyProfile(ctx)).emailSignOff,
+      );
       const confirmationEmail = prepared.confirmation;
       confirmationSkippedReason = prepared.skippedReason;
       const organization = await resolveOrganizationForDealDemo(ctx, deal, viewer, nowIso);

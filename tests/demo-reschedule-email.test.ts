@@ -51,6 +51,7 @@ test("the email says the demo moved from the old to the new time", () => {
     changedByName: "",
     online: true,
     calendarAttached: true,
+    emailSignOff: "Cyphersoft",
   });
   assert.equal(email.subject, "Demo rescheduled - Eastern Hills Academy, Wednesday, 11 November 2026 at 14:00");
   assert.match(email.text, /^Hi Thandi,/);
@@ -74,12 +75,16 @@ test("team copies link to the CRM, say who changed it, and HTML is escaped", () 
     online: false,
     calendarAttached: false,
     crmUrl: "https://crm.example/demos?demo=abc",
+    emailSignOff: "Acme Learning",
   });
   assert.match(email.text, /has been moved to Thursday/);
   assert.match(email.text, /Changed by: Nthabiseng/);
   assert.match(email.text, /View it in the CRM: https:\/\/crm\.example\/demos\?demo=abc/);
   assert.doesNotMatch(email.text, /online meeting link/);
   assert.match(email.html, /St &lt;Mary&#39;s&gt;/);
+  // Signed off with the company's own sign-off from the Company Profile.
+  assert.match(email.text, /Kind regards\nAcme Learning$/);
+  assert.match(email.html, /Kind regards<br>Acme Learning/);
 });
 
 test("one notice per person per reschedule", () => {
@@ -102,6 +107,7 @@ test("an online demo's email carries its join link", () => {
     online: true,
     joinUrl: "https://meet.google.com/abc-defg-hij",
     calendarAttached: true,
+    emailSignOff: "Cyphersoft",
   });
   assert.match(email.text, /Join the meeting: https:\/\/meet\.google\.com\/abc-defg-hij/);
   assert.doesNotMatch(email.text, /sent to you separately/);
@@ -122,6 +128,7 @@ test("a meeting-link email gives the link without saying the demo moved", () => 
     online: true,
     joinUrl: "https://meet.google.com/xyz-abcd-efg",
     calendarAttached: true,
+    emailSignOff: "Cyphersoft",
   });
   assert.equal(email.subject, "Online meeting link - Laerskool Louw Geldenhuys, Thursday, 12 November 2026 at 10:00");
   assert.match(email.text, /Here is the online meeting link for the Laerskool Louw Geldenhuys demo/);

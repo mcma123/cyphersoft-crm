@@ -10,14 +10,13 @@ import { crmAppOrigin } from "./appUrl";
 import { bucketAlertSourceRef, buildBucketAlertEmail, buildDailyDigestEmail } from "./bucketAlerts.lib";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit when emailing the whole team.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 type AlertPayload = NonNullable<FunctionReturnType<typeof internal.bucketAlerts.getAlertPayload>>;
 
@@ -37,6 +36,7 @@ async function deliverToTeam(
   },
 ) {
   const { payload, email } = input;
+  const systemSenderName = await loadSystemSenderName(ctx);
   // A sender on our own domain keeps the alert out of spam; other emails keep RESEND_FROM_EMAIL.
   const from = process.env.LEAD_ALERT_FROM_EMAIL?.trim() || process.env.RESEND_FROM_EMAIL?.trim() || "";
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -46,7 +46,7 @@ async function deliverToTeam(
     const sourceRef = bucketAlertSourceRef(input.alertKey, String(recipient.userId));
     const logBase = {
       kind: "bucket_alert" as const,
-      senderName: SENDER_NAME,
+      senderName: systemSenderName,
       senderEmail: from || "(not configured)",
       recipientEmail: recipient.email || "(no email set up)",
       recipientName: recipient.name,

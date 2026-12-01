@@ -2,10 +2,10 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { loadCompanyProfile } from "./companyProfile";
 import {
   buildEmailFrom,
   buildEmailSenderAddress,
-  EMAIL_SENDER_DOMAIN,
   normalizeEmailSenderLocalPart,
 } from "./emailSenderSettings.lib";
 import { externalDisplayName } from "./ownerMatching.lib";
@@ -23,6 +23,7 @@ export const getMyEmailSettings = query({
   args: {},
   handler: async (ctx) => {
     const viewer = await requireActiveViewer(ctx);
+    const profile = await loadCompanyProfile(ctx);
     const settings = await ctx.db
       .query("user_email_settings")
       .withIndex("by_userId", (index) => index.eq("userId", viewer._id))
@@ -31,11 +32,11 @@ export const getMyEmailSettings = query({
       configured: Boolean(settings),
       localPart: settings?.localPart ?? "",
       emailAddress: settings?.emailAddress ?? "",
-      domain: EMAIL_SENDER_DOMAIN,
+      domain: profile.emailSenderDomain,
       displayName: externalDisplayName(viewer),
       crmName: viewer.fullName,
       emailDisplayName: viewer.emailDisplayName ?? "",
-      from: settings ? buildEmailFrom(externalDisplayName(viewer), settings.emailAddress) : "",
+      from: settings ? buildEmailFrom(externalDisplayName(viewer), settings.emailAddress, profile.companyName) : "",
       updatedAt: settings?.updatedAt ?? null,
     };
   },
@@ -45,13 +46,15 @@ export const updateMyEmailSettings = mutation({
   args: { localPart: v.string() },
   handler: async (ctx, args) => {
     const viewer = await requireActiveViewer(ctx);
+    const profile = await loadCompanyProfile(ctx);
+    const domain = profile.emailSenderDomain;
     let localPart: string;
     try {
-      localPart = normalizeEmailSenderLocalPart(args.localPart);
+      localPart = normalizeEmailSenderLocalPart(args.localPart, domain);
     } catch (error) {
       throw new ConvexError(error instanceof Error ? error.message : "Invalid email name.");
     }
-    const emailAddress = buildEmailSenderAddress(localPart);
+    const emailAddress = buildEmailSenderAddress(localPart, domain);
     const [existing, addressOwner] = await Promise.all([
       ctx.db
         .query("user_email_settings")
@@ -70,9 +73,9 @@ export const updateMyEmailSettings = mutation({
         configured: true,
         localPart,
         emailAddress,
-        domain: EMAIL_SENDER_DOMAIN,
+        domain,
         displayName: externalDisplayName(viewer),
-        from: buildEmailFrom(externalDisplayName(viewer), emailAddress),
+        from: buildEmailFrom(externalDisplayName(viewer), emailAddress, profile.companyName),
         updatedAt: existing.updatedAt,
       };
     }
@@ -110,9 +113,9 @@ export const updateMyEmailSettings = mutation({
       configured: true,
       localPart,
       emailAddress,
-      domain: EMAIL_SENDER_DOMAIN,
+      domain,
       displayName: externalDisplayName(viewer),
-      from: buildEmailFrom(externalDisplayName(viewer), emailAddress),
+      from: buildEmailFrom(externalDisplayName(viewer), emailAddress, profile.companyName),
       updatedAt: now,
     };
   },

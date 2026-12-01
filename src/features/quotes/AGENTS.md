@@ -45,7 +45,7 @@ This slice owns quote creation, quote listing, paid invoice conversion, delivery
 
 - Long Bill To / Ship To address lines always wrap inside their own column (previews, browser PDFs and emailed PDFs, including delivery notes), and the items table starts below the longest address; `npm run test:quote-document` guards against overlap.
 
-- Quote and invoice headings show the company name and banking details from `convex/brand.lib.ts` (`DEFAULT_COMPANY_PROFILE`), applied by `convex/quoteDocumentPolicy.lib.ts`.
+- Company identity on every document (name, legal name, address, phone, email, VAT/registration numbers, banking, logo) comes from the admin-edited Company Profile (`convex/companyProfile.ts`, Settings > Company profile) and is filled into the document payload by `convex/quotes.ts`; `DEFAULT_COMPANY_PROFILE` is only the fallback. The preview and both PDFs read it from the payload: `convex/quoteDocumentPolicy.lib.ts` capitalises the quote/invoice heading and `quoteDocumentBankingLines` builds banking from the document's own payment details (blank details are left out). `logoUrl` shows in the preview; `downloadQuoteDocumentPdf` (async) fetches it into a data URI (`ui/document-logo.ts`) and the emailed PDF reads it from storage. Statements print `document.company` the same way.
 
 - Important files:
   - `ui/quotes-page.tsx`
@@ -61,12 +61,12 @@ This slice owns quote creation, quote listing, paid invoice conversion, delivery
   - `convex/quotes.ts`
   - `convex/products.ts`
 - Keep the page heading and summary copy aligned with the active quotes, invoices, delivery-notes, or sales view state.
-- Sender representative and website settings remain user-editable; quote and invoice company headings follow the fixed document policy.
+- Sender representative and website settings remain user-editable; quote and invoice company headings follow the Company Profile.
 - PDF export should generate a real PDF directly from document data and download it during the user's click, without depending on DOM screenshot rendering or browser print UI.
 - Invoice previews, browser exports, and emailed attachments must share the supplied company invoice layout (titled **Proforma Invoice** until paid, then **Invoice**), logo, 15% VAT breakdown, payment/balance state, and banking presentation. Unconverted quotes use that same layout titled **Quote** (number label `QUOTE`; download, email subject and attachment name follow) while retaining quote lifecycle and conversion behavior.
-- Delivery-note previews and browser exports must follow the supplied fixed company delivery-note layout and branding, and omit pricing.
+- Delivery-note previews and browser exports must follow the supplied company delivery-note layout with the Company Profile identity and logo, and omit pricing.
 - Quote and invoice row menus should expose `Send` directly below `View`; email delivery must generate the attachment server-side and keep Resend credentials out of client code.
-- Quote and invoice delivery uses the authenticated user's configured `@<company email domain>` address for email From and Reply-To; the existing per-user document From settings remain presentation-only.
+- Quote and invoice delivery uses the authenticated user's configured `@<Company Profile sender domain>` address for email From and Reply-To; the existing per-user document From settings remain presentation-only.
 - Sales Only and Sales + Development users see their own quote-derived documents. Their quotes must be approved at the current revision before customer email or invoice conversion.
 - `Items` is the Sales Manager/Admin review queue. Submission locks salesperson edits; managers may edit pending pricing, tax, shipping, discounts, approve, or return with a required note.
 - Manager/Admin-created quotes are approved automatically. Saving edits to an approved salesperson-owned quote creates a new Draft document revision and submits it directly to the Sales Manager/Admin review queue; drafts and returned quotes retain manual submission.

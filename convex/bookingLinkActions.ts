@@ -32,7 +32,7 @@ import { createProviderMeetingForUser, googleBusyIntervals } from "./calendarInt
 import { personalizeEmailDocument } from "./emailDocument.lib";
 import { bookingLinkFor } from "./emailTemplates.lib";
 import { deliverLeadEmail } from "./leadEmails";
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
+import { loadCompanyProfileForAction } from "./companyProfileActions";
 
 const MAX_TOKEN_LENGTH = 100;
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
@@ -84,7 +84,7 @@ function localDateTime(iso: string, timeZone: string) {
   return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}` };
 }
 
-type PublicBookingState =
+type BookingPageState =
   | { state: "invalid" | "expired" | "cancelled" | "unavailable" | "taken"; salespersonName?: string }
   | { state: "group"; salespersonName: string; timeZone: string; title: string; startAt: string; endAt: string; full: boolean }
   | { state: "booked"; salespersonName: string; recipientName: string; slotStartAt: string | null; joinUrl: string | null; recipientEmail: string; timeZone: string; confirmationMessage: string }
@@ -98,6 +98,13 @@ type PublicBookingState =
       // Set for a booking link for a specific time: only this day is offered.
       onlyDate: string | null;
     };
+
+/** What the public booking pages receive: the state plus the company name (nothing else of the profile). */
+type PublicBookingState = BookingPageState & { companyName: string };
+
+async function withCompanyName(ctx: ActionCtx, state: BookingPageState): Promise<PublicBookingState> {
+  return { ...state, companyName: (await loadCompanyProfileForAction(ctx)).companyName };
+}
 
 type OpenContext = {
   connection: Parameters<typeof googleBusyIntervals>[1];
@@ -120,43 +127,46 @@ async function openSlots(ctx: ActionCtx, context: OpenContext) {
 /** Public: the booking page's data. */
 export const getBookingAvailability = action({
   args: { token: v.string() },
-  handler: async (ctx, args): Promise<PublicBookingState> => {
-    const token = cleanToken(args.token);
-    if (!token) return { state: "invalid" };
-    const context = await ctx.runQuery(internal.bookingLinks.getLinkContext, { tokenHash: tokenHash(token) });
-    if (context.state === "booked") {
-      return {
-        state: "booked",
-        salespersonName: context.salespersonName,
-        recipientName: context.recipientName,
-        slotStartAt: context.slotStartAt,
-        joinUrl: context.joinUrl,
-        recipientEmail: context.recipientEmail,
-        timeZone: context.timeZone,
-        confirmationMessage: context.confirmationMessage,
-      };
-    }
-    if (context.state !== "open") {
-      return { state: context.state, salespersonName: "salespersonName" in context ? context.salespersonName : undefined };
-    }
-    let slots;
-    try {
-      slots = await openSlots(ctx, context);
-    } catch (error) {
-      console.error(`Booking availability failed: ${error instanceof Error ? error.message : String(error)}`);
-      return { state: "unavailable", salespersonName: context.salespersonName };
-    }
+  handler: async (ctx, args): Promise<PublicBookingState> =>
+    withCompanyName(ctx, await emailedBookingState(ctx, args.token)),
+});
+
+async function emailedBookingState(ctx: ActionCtx, rawToken: string): Promise<BookingPageState> {
+  const token = cleanToken(rawToken);
+  if (!token) return { state: "invalid" };
+  const context = await ctx.runQuery(internal.bookingLinks.getLinkContext, { tokenHash: tokenHash(token) });
+  if (context.state === "booked") {
     return {
-      state: "open",
+      state: "booked",
       salespersonName: context.salespersonName,
       recipientName: context.recipientName,
+      slotStartAt: context.slotStartAt,
+      joinUrl: context.joinUrl,
+      recipientEmail: context.recipientEmail,
       timeZone: context.timeZone,
-      meetingMinutes: context.rules.meetingMinutes,
-      slots,
-      onlyDate: context.onlyDate,
+      confirmationMessage: context.confirmationMessage,
     };
-  },
-});
+  }
+  if (context.state !== "open") {
+    return { state: context.state, salespersonName: "salespersonName" in context ? context.salespersonName : undefined };
+  }
+  let slots;
+  try {
+    slots = await openSlots(ctx, context);
+  } catch (error) {
+    console.error(`Booking availability failed: ${error instanceof Error ? error.message : String(error)}`);
+    return { state: "unavailable", salespersonName: context.salespersonName };
+  }
+  return {
+    state: "open",
+    salespersonName: context.salespersonName,
+    recipientName: context.recipientName,
+    timeZone: context.timeZone,
+    meetingMinutes: context.rules.meetingMinutes,
+    slots,
+    onlyDate: context.onlyDate,
+  };
+}
 
 type BookingResult = { slotStartAt: string; joinUrl: string | null; recipientEmail: string; label: string };
 
@@ -196,13 +206,14 @@ async function bookWithLink(ctx: ActionCtx, hash: string, startAt: string): Prom
       throw new ConvexError("That time was just taken. Please choose another time.");
     }
     const local = localDateTime(startAt, context.timeZone);
+    const { companyName } = await loadCompanyProfileForAction(ctx);
     const meeting = await createProviderMeetingForUser(ctx, context.salesUserId, {
       provider: "google_meet",
       title: `Meeting: ${
         context.recipientName && context.company && context.company !== context.recipientName
           ? `${context.recipientName} (${context.company})`
           : context.recipientName || context.company || "Organization"
-      } – ${DEFAULT_COMPANY_PROFILE.companyName}`,
+      } – ${companyName}`,
       date: local.date,
       time: local.time,
       durationMinutes: context.rules.meetingMinutes,
@@ -211,6 +222,7 @@ async function bookWithLink(ctx: ActionCtx, hash: string, startAt: string): Prom
       attendeeLabel: context.recipientName,
       // The salesperson sees who booked straight in their Google Calendar event.
       notes: bookingEventDescription({
+        companyName,
         name: context.recipientName,
         company: context.company,
         email: context.recipientEmail,
@@ -326,42 +338,45 @@ export const createTimeBookingLink = action({
 /** Public: the personal booking page's data (the booker enters their details when booking). */
 export const getPersonalBookingAvailability = action({
   args: { token: v.string() },
-  handler: async (ctx, args): Promise<PublicBookingState> => {
-    const token = cleanToken(args.token);
-    if (!token) return { state: "invalid" };
-    const context = await ctx.runQuery(internal.bookingLinks.getPersonalLinkContext, { token });
-    if (context.state === "group") {
-      return {
-        state: "group",
-        salespersonName: context.salespersonName,
-        timeZone: context.timeZone,
-        title: context.title,
-        startAt: context.startAt,
-        endAt: context.endAt,
-        full: context.full,
-      };
-    }
-    if (context.state !== "open") {
-      return { state: context.state, salespersonName: "salespersonName" in context ? context.salespersonName : undefined };
-    }
-    let slots;
-    try {
-      slots = await openSlots(ctx, context);
-    } catch (error) {
-      console.error(`Booking availability failed: ${error instanceof Error ? error.message : String(error)}`);
-      return { state: "unavailable", salespersonName: context.salespersonName };
-    }
-    return {
-      state: "open",
-      salespersonName: context.salespersonName,
-      recipientName: "",
-      timeZone: context.timeZone,
-      meetingMinutes: context.rules.meetingMinutes,
-      slots,
-      onlyDate: context.onlyDate,
-    };
-  },
+  handler: async (ctx, args): Promise<PublicBookingState> =>
+    withCompanyName(ctx, await personalBookingState(ctx, args.token)),
 });
+
+async function personalBookingState(ctx: ActionCtx, rawToken: string): Promise<BookingPageState> {
+  const token = cleanToken(rawToken);
+  if (!token) return { state: "invalid" };
+  const context = await ctx.runQuery(internal.bookingLinks.getPersonalLinkContext, { token });
+  if (context.state === "group") {
+    return {
+      state: "group",
+      salespersonName: context.salespersonName,
+      timeZone: context.timeZone,
+      title: context.title,
+      startAt: context.startAt,
+      endAt: context.endAt,
+      full: context.full,
+    };
+  }
+  if (context.state !== "open") {
+    return { state: context.state, salespersonName: "salespersonName" in context ? context.salespersonName : undefined };
+  }
+  let slots;
+  try {
+    slots = await openSlots(ctx, context);
+  } catch (error) {
+    console.error(`Booking availability failed: ${error instanceof Error ? error.message : String(error)}`);
+    return { state: "unavailable", salespersonName: context.salespersonName };
+  }
+  return {
+    state: "open",
+    salespersonName: context.salespersonName,
+    recipientName: "",
+    timeZone: context.timeZone,
+    meetingMinutes: context.rules.meetingMinutes,
+    slots,
+    onlyDate: context.onlyDate,
+  };
+}
 
 function cleanBookerDetails(args: { name: string; email: string; company: string; phone?: string }) {
   const name = args.name.trim().replace(/\s+/g, " ");
@@ -525,7 +540,9 @@ async function sendBookingConfirmations(ctx: ActionCtx, hash: string) {
   if (!sender) return;
   const when = formatWhen(info.slotStartAt, info.timeZone);
   const zone = info.timeZone.replace(/_/g, " ");
-  const title = info.groupTitle ?? `Meeting: ${info.recipientName || info.company || "Organization"} – ${DEFAULT_COMPANY_PROFILE.companyName}`;
+  const title =
+    info.groupTitle ??
+    `Meeting: ${info.recipientName || info.company || "Organization"} – ${(await loadCompanyProfileForAction(ctx)).companyName}`;
   const ics = bookingInviteIcs({
     uid: info.inviteUid,
     startAt: info.slotStartAt,

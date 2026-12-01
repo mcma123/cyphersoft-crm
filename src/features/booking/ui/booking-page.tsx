@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAction } from "convex/react";
 import { CalendarCheck2, CalendarClock, LoaderCircle, Video } from "lucide-react";
@@ -6,14 +6,18 @@ import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { COMPANY_NAME } from "@/lib/brand";
 
 type Slot = { startAt: string; endAt: string; date: string; time: string };
-type Availability =
+type AvailabilityState =
   | { state: "invalid" | "expired" | "cancelled" | "unavailable" | "taken"; salespersonName?: string }
   | { state: "group"; salespersonName: string; timeZone: string; title: string; startAt: string; endAt: string; full: boolean }
   | { state: "booked"; salespersonName: string; recipientName: string; slotStartAt: string | null; joinUrl: string | null; recipientEmail: string; timeZone: string; confirmationMessage: string }
   | { state: "open"; salespersonName: string; recipientName: string; timeZone: string; meetingMinutes: number; slots: Slot[]; onlyDate?: string | null };
+// `companyName`: the deployment's Company Profile name (the only profile detail the public page gets).
+type Availability = AvailabilityState & { companyName: string };
+
+/** Company name shown above every booking-page card; blank until the availability has loaded. */
+const CompanyNameContext = createContext("");
 
 function errorText(error: unknown) {
   const data = (error as { data?: unknown })?.data;
@@ -33,10 +37,11 @@ function formatWhen(iso: string, timeZone: string) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const companyName = useContext(CompanyNameContext);
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
       <div className="mx-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{COMPANY_NAME}</p>
+        {companyName ? <p className="text-xs font-semibold uppercase tracking-wide text-primary">{companyName}</p> : null}
         {children}
       </div>
       <p className="mx-auto mt-6 max-w-xl text-center text-xs text-slate-500">
@@ -88,6 +93,23 @@ function Message({ title, body }: { title: string; body: string }) {
 // `personal`: a salesperson's reusable link (/meet/<token>, shared on WhatsApp etc.). The booker
 // enters their details, and after booking moves to their own one-time link (/book/<token>).
 export function BookingPage({ token, personal = false }: { token: string; personal?: boolean }) {
+  const [companyName, setCompanyName] = useState("");
+  return (
+    <CompanyNameContext.Provider value={companyName}>
+      <BookingPageContent token={token} personal={personal} onCompanyName={setCompanyName} />
+    </CompanyNameContext.Provider>
+  );
+}
+
+function BookingPageContent({
+  token,
+  personal,
+  onCompanyName,
+}: {
+  token: string;
+  personal: boolean;
+  onCompanyName: (companyName: string) => void;
+}) {
   const navigate = useNavigate();
   const getEmailedAvailability = useAction(api.bookingLinkActions.getBookingAvailability);
   const getPersonalAvailability = useAction(api.bookingLinkActions.getPersonalBookingAvailability);
@@ -112,6 +134,7 @@ export function BookingPage({ token, personal = false }: { token: string; person
     setLoadError(null);
     try {
       const result = (await getAvailability({ token })) as Availability;
+      onCompanyName(result.companyName);
       setData(result);
       if (result.state === "open") setDay((current) => current && result.slots.some((slot) => slot.date === current) ? current : result.slots[0]?.date ?? null);
     } catch (error) {

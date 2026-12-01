@@ -24,6 +24,7 @@ import {
   type CustomerStatementDocument,
 } from "../../../../convex/customerStatement.lib";
 import { createCustomerStatementPdf } from "../../../../convex/customerStatementPdf";
+import { fetchImageDataUri } from "./document-logo";
 
 // Invoices row menu > Statement (Sales Manager/Admin; the server enforces it). The organization's
 // statement for a date range: Balance Forward, invoices (+) and payments (-) with a running
@@ -119,7 +120,8 @@ export function CustomerStatementDialog({
     setBusy("download");
     try {
       const document = await issueStatement({ invoiceId: invoice.id as never, fromDate, toDate });
-      createCustomerStatementPdf(document).save(statementFilename(document));
+      const logoDataUri = document.company.logoUrl ? await fetchImageDataUri(document.company.logoUrl) : null;
+      createCustomerStatementPdf(document, { logoDataUri }).save(statementFilename(document));
       toast.success(`Statement ${document.statementNumber} downloaded`);
     } catch (error) {
       toast.error("Statement not created", { description: readableErrorMessage(error, "Please try again.") });

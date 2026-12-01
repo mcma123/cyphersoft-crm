@@ -10,7 +10,6 @@ import { sendBookingEmail } from "./bookingLinkActions";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { reminderEmail } from "./bookingReminders.lib";
 import { meetingInviteAttachment } from "./bookingSlots.lib";
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
 function formatWhen(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-ZA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(new Date(iso));
@@ -33,13 +32,14 @@ export const sendDueBookingReminders = internalAction({
       try {
         const email = reminderEmail({
           stage: item.stage,
+          companyName: item.companyName,
           recipientName: item.recipientName,
           salespersonName: item.sender.senderName,
           when: formatWhen(item.startAt, item.timeZone),
           zone: item.timeZone.replace(/_/g, " "),
           joinUrl: item.joinUrl,
         });
-        const title = `Meeting: ${item.recipientName || item.company || "Organization"} – ${DEFAULT_COMPANY_PROFILE.companyName}`;
+        const title = `Meeting: ${item.recipientName || item.company || "Organization"} – ${item.companyName}`;
         const links = calendarLinks({
           title,
           startAt: item.startAt,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "convex/react";
 import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, ExternalLink, Loader2, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import {
   formatWhatsAppNumber,
@@ -371,6 +373,7 @@ function TemplateComposer({ inbox, thread }: { inbox: Inbox; thread: Thread }) {
   const [template, setTemplate] = useState<WhatsAppTemplateOption | null>(null);
   const [mapping, setMapping] = useState<WhatsAppParamMapping[]>([]);
   const [sending, setSending] = useState(false);
+  const branding = useQuery(api.companyProfile.getDocumentBranding, {});
   const slots = template ? templateParamSlots(template) : [];
   const preview = template
     ? previewTemplateText(
@@ -380,6 +383,7 @@ function TemplateComposer({ inbox, thread }: { inbox: Inbox; thread: Thread }) {
           company: thread.company,
           senderName: "you",
           bookingLink: "(booking link)",
+          companyName: branding?.companyName ?? "",
         }),
       )
     : "";

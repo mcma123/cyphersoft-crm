@@ -1,11 +1,10 @@
-import { QUOTE_DOCUMENT_BANKING } from "./quoteDocumentPolicy.lib";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v, ConvexError } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
-const defaultWorkspaceSettings = {
+export const defaultWorkspaceSettings = {
   id: "workspace_defaults",
   companyName: DEFAULT_COMPANY_PROFILE.companyName,
   website: DEFAULT_COMPANY_PROFILE.website,
@@ -24,16 +23,7 @@ const defaultSecuritySettings = {
   updatedByUserId: null as string | null,
 };
 
-const defaultQuotePaymentSettings = {
-  id: "quote_payment_defaults",
-  bankName: QUOTE_DOCUMENT_BANKING.bankName,
-  branchName: QUOTE_DOCUMENT_BANKING.branchName,
-  accountNumber: QUOTE_DOCUMENT_BANKING.accountNumber,
-  updatedAt: "",
-  updatedByUserId: null as string | null,
-};
-
-async function requireAdminViewer(ctx: QueryCtx | MutationCtx) {
+export async function requireAdminViewer(ctx: QueryCtx | MutationCtx) {
   const userId = await getAuthUserId(ctx);
   if (!userId) {
     throw new ConvexError("Not authenticated.");
@@ -88,7 +78,7 @@ function mapSecuritySettings(document: {
   };
 }
 
-function normalizeCompanyName(value: string) {
+export function normalizeCompanyName(value: string) {
   const normalized = value.trim();
   if (normalized.length < 2 || normalized.length > 120) {
     throw new ConvexError("Company name must be between 2 and 120 characters.");
@@ -96,7 +86,7 @@ function normalizeCompanyName(value: string) {
   return normalized;
 }
 
-function normalizeWebsite(value: string) {
+export function normalizeWebsite(value: string) {
   const trimmed = value.trim();
   if (!trimmed) {
     throw new ConvexError("Website is required.");
@@ -125,7 +115,7 @@ function normalizeWebsite(value: string) {
   return parsed.toString();
 }
 
-function normalizeCurrency(value: string) {
+export function normalizeCurrency(value: string) {
   const normalized = value.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(normalized)) {
     throw new ConvexError("Currency must be a 3-letter ISO code.");
@@ -133,7 +123,7 @@ function normalizeCurrency(value: string) {
   return normalized;
 }
 
-function normalizeTimeZone(value: string) {
+export function normalizeTimeZone(value: string) {
   const normalized = value.trim();
   if (!normalized) {
     throw new ConvexError("Time zone is required.");
@@ -308,25 +298,5 @@ export const updateSecuritySettings = mutation({
     });
 
     return mapSecuritySettings(stored);
-  },
-});
-
-export const getQuotePaymentSettings = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireAdminViewer(ctx);
-    return { ...defaultQuotePaymentSettings, accountName: QUOTE_DOCUMENT_BANKING.accountName, terms: QUOTE_DOCUMENT_BANKING.terms };
-  },
-});
-
-export const updateQuotePaymentSettings = mutation({
-  args: {
-    bankName: v.string(),
-    branchName: v.string(),
-    accountNumber: v.string(),
-  },
-  handler: async (ctx, args) => {
-    await requireAdminViewer(ctx);
-    throw new ConvexError("Quote and invoice banking details are fixed and cannot be edited.");
   },
 });

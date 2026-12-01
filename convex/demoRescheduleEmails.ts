@@ -20,7 +20,7 @@ import {
   demoRescheduledSourceRef,
   rescheduleRecipients,
 } from "./demoReschedule.lib";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -30,7 +30,6 @@ const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 const DEMO_MINUTES = 60;
 
 function formatWhen(iso: string, timeZone: string) {
@@ -53,6 +52,8 @@ export const sendRescheduled = internalAction({
     purpose: v.optional(v.union(v.literal("rescheduled"), v.literal("meeting_link"))),
   },
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
+    // Company Profile system sender name (logged sender and invite organizer).
+    const systemSenderName = await loadSystemSenderName(ctx);
     const result = { sent: 0, failed: 0 };
     const context = await ctx.runQuery(internal.demos.getRescheduleNoticeContext, {
       demoId: args.demoId,
@@ -115,6 +116,7 @@ export const sendRescheduled = internalAction({
           calendarAttached,
           // Only CRM users can open the CRM link.
           crmUrl: recipient.userId ? crmUrl : null,
+          emailSignOff: context.emailSignOff,
         }),
         links,
       );
@@ -132,7 +134,7 @@ export const sendRescheduled = internalAction({
                     title,
                     description: `${context.productLabel} demo (rescheduled).`,
                     joinUrl: context.joinUrl,
-                    organizerName: SENDER_NAME,
+                    organizerName: systemSenderName,
                     organizerEmail: senderAddress(from),
                     attendeeName: recipient.name,
                     attendeeEmail: recipient.email,
@@ -145,7 +147,7 @@ export const sendRescheduled = internalAction({
           : undefined;
       const logBase = {
         kind: "calendar_meeting" as const,
-        senderName: SENDER_NAME,
+        senderName: systemSenderName,
         senderEmail: from || "(not configured)",
         recipientEmail: recipient.email || "(no email set up)",
         recipientName: recipient.name || recipient.email || "",

@@ -33,8 +33,11 @@ new Function("require", "module", "exports", bundle.outputFiles[0].text)(
 const { createQuoteDocumentPdf, createEmailDocumentPdf, QuoteDocumentPreview,
   applyQuoteDocumentPolicy, getQuoteShipTo, createElement, renderToStaticMarkup } = loaded.exports;
 
-// The default company profile has no bank account yet, so only the populated lines print.
-const bankingLines = ["Name: Cyphersoft", "Terms: 30 Days from Invoice"];
+// Identity and banking come from the document payload (filled from the live Company Profile when
+// the server builds it); the blank branch is left out.
+const bankingLines = ["Name: Acme Learning", "Bank: First Bank", "Account Number: 123456789", "Terms: 7 Days from Invoice"];
+// 1x1 PNG standing in for an uploaded company logo.
+const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 function fixture(kind, count = 1) {
   return {
@@ -43,8 +46,8 @@ function fixture(kind, count = 1) {
     status: kind === "quote" ? "Draft" : "Paid", date: "2026-10-06",
     organizationName: "Test Organization", ownerName: "Test User", website: "https://example.com",
     billTo: { name: "Test Organization", contactName: null, website: null, city: null },
-    from: { companyName: "stale sender company", representative: "Test User", website: "https://example.com" },
-    payment: { bankName: "Name Bank", branchName: "Main Branch", accountNumber: "123-456-7890", reference: "Reference" },
+    from: { companyName: "Acme Learning", representative: "Test User", website: "https://example.com" },
+    payment: { accountName: "Acme Learning", bankName: "First Bank", branchName: "", accountNumber: "123456789", reference: "Reference" },
     items: Array.from({ length: count }, (_, i) => ({ id: String(i), productName: `Product ${i + 1}`, quantity: 1, unitPriceZar: 100, lineTotalZar: 100 })),
     adjustments: [], totalZar: count * 115,
     invoiceDetails: {
@@ -53,19 +56,20 @@ function fixture(kind, count = 1) {
       taxZar: count * 15, shippingZar: 0, grandTotalZar: count * 115,
       paymentZar: 0, balanceDueZar: count * 115,
       companyAddressLines: ["1 Example Street", "Sandton, Johannesburg", "Gauteng 2196"],
-      companyPhone: "011 000 0000", companyEmail: "info@cyphersoft.co.za",
-      vatNumber: "4000000000", bankingTerms: "Old terms",
+      companyPhone: "011 000 0000", companyEmail: "accounts@acme.example",
+      vatNumber: "4000000000", bankingTerms: "7 Days from Invoice",
     },
   };
 }
 
 for (const kind of ["quote", "invoice"]) {
-  test(`${kind} preview overrides stale settings and retains its final banking section`, () => {
+  test(`${kind} preview prints the document's company identity and retains its final banking section`, () => {
     const html = renderToStaticMarkup(createElement(QuoteDocumentPreview, { document: fixture(kind, 60) }));
-    assert.ok(html.includes("CYPHERSOFT"));
+    assert.ok(html.includes("ACME LEARNING"));
+    assert.ok(html.includes("VAT Registration No. 4000000000"));
     assert.ok(html.includes("Banking Details"));
     for (const line of bankingLines) assert.ok(html.includes(line), line);
-    for (const old of ["stale sender company", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!html.includes(old), old);
+    for (const absent of ["Branch:", "Cyphersoft", "CYPHERSOFT", "<img"]) assert.ok(!html.includes(absent), absent);
     assert.ok(html.includes("Product 60"));
     assert.ok(html.includes("min-h-[1056px]"));
   });
@@ -87,7 +91,7 @@ for (const kind of ["quote", "invoice"]) {
           const content = await page.getTextContent();
           const strings = content.items.filter(item => "str" in item);
           const text = strings.map(item => item.str).join("\n");
-          assert.ok(text.includes("CYPHERSOFT"), `heading on page ${i}`);
+          assert.ok(text.includes("ACME LEARNING"), `heading on page ${i}`);
           pages.push(text);
           if (i === pdf.numPages) {
             for (const line of ["Banking Details", ...bankingLines]) {
@@ -98,7 +102,7 @@ for (const kind of ["quote", "invoice"]) {
           }
         }
         const text = pages.join("\n");
-        for (const old of ["stale sender company", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!text.includes(old), old);
+        for (const absent of ["Branch:", "Cyphersoft", "CYPHERSOFT"]) assert.ok(!text.includes(absent), absent);
         extracted.push(text);
         await pdf.destroy();
       }
@@ -107,14 +111,15 @@ for (const kind of ["quote", "invoice"]) {
   }
 }
 
-test("fixed identity survives absent sender/payment values without mutating source data", () => {
+test("the policy keeps the document's own identity and falls back only for a blank name, without mutating source data", () => {
   const document = fixture("quote");
   document.from.companyName = "";
   document.payment = { bankName: "", branchName: "", accountNumber: "", reference: "QT0001" };
   const normalized = applyQuoteDocumentPolicy(document);
   assert.equal(normalized.from.companyName, "CYPHERSOFT");
-  assert.equal(normalized.payment.accountName, "Cyphersoft");
+  assert.equal(normalized.payment.accountName, undefined);
   assert.equal(normalized.payment.accountNumber, "");
+  assert.equal(normalized.invoiceDetails.bankingTerms, "7 Days from Invoice");
   assert.equal(document.from.companyName, "");
   assert.equal(normalized.from.representative, document.from.representative);
   assert.equal(normalized.invoiceDetails.terms, "Before delivery");
@@ -273,5 +278,30 @@ for (const kind of ["quote", "invoice", "deliveryNote"]) {
       await pdf.destroy();
     }
     assert.equal(texts[0], texts[1]);
+  });
+}
+
+/** Whether the PDF embeds an image (the company logo). */
+function hasImage(bytes) {
+  return Buffer.from(bytes).toString("latin1").includes("/Subtype /Image");
+}
+
+for (const kind of ["quote", "invoice", "deliveryNote"]) {
+  test(`${kind} prints the uploaded logo in the preview and both PDFs, and no image without one`, () => {
+    const document = fixture(kind === "deliveryNote" ? "invoice" : kind);
+    if (kind === "deliveryNote") {
+      document.kind = "deliveryNote";
+      document.title = "Delivery Note";
+      const { companyAddressLines, companyPhone, companyEmail, vatNumber } = document.invoiceDetails;
+      document.deliveryDetails = { companyAddressLines, companyPhone, companyEmail, vatNumber, invoiceNumber: "IN0001", deliveryDate: "2026-10-06" };
+      delete document.invoiceDetails;
+    }
+    document.logoUrl = "https://files.example/logo.png";
+    const html = renderToStaticMarkup(createElement(QuoteDocumentPreview, { document }));
+    assert.ok(html.includes('src="https://files.example/logo.png"'), "preview shows the logo");
+    assert.ok(hasImage(createQuoteDocumentPdf(document, { logoDataUri: LOGO }).output("arraybuffer")));
+    assert.ok(hasImage(createEmailDocumentPdf(document, { logoDataUri: LOGO })));
+    assert.equal(hasImage(createQuoteDocumentPdf(document).output("arraybuffer")), false);
+    assert.equal(hasImage(createEmailDocumentPdf(document, { logoDataUri: null })), false);
   });
 }

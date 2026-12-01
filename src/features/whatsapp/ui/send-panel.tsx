@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { CheckCircle2, ListTodo, Loader2, Lock, RefreshCw, Search, Send, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -109,6 +109,8 @@ export function WhatsAppSendPanel() {
   const send = useWhatsAppSend();
   const templates = useWhatsAppTemplates();
   const [busy, setBusy] = useState(false);
+  // {{sender_name}} preview fallback: the company name from the Company Profile.
+  const branding = useQuery(api.companyProfile.getDocumentBranding, {});
   const sendable = useMemo(() => (templates.templates ?? []).filter((template) => template.sendable), [templates.templates]);
 
   if (!send.modules.length) {
@@ -133,6 +135,7 @@ export function WhatsAppSendPanel() {
           company: sample?.company ?? "Sunrise Traders",
           senderName: preview?.senderName ?? "You",
           bookingLink: "https://crm.example.com/book/…",
+          companyName: branding?.companyName ?? "",
         }),
       )
     : "";

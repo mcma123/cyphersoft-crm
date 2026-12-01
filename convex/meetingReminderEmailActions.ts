@@ -10,7 +10,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { meetingReminderSourceRef, salespersonReminderEmail } from "./meetingReminderEmails.lib";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { meetingInviteAttachment, meetingInviteUid } from "./bookingSlots.lib";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadCompanyProfileForAction } from "./companyProfileActions";
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -21,7 +21,6 @@ const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 function formatWhen(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-ZA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(new Date(iso));
@@ -36,6 +35,9 @@ function formatWhen(iso: string, timeZone: string) {
 export const sendDue = internalAction({
   args: {},
   handler: async (ctx): Promise<{ sent: number; failed: number }> => {
+    // Company Profile system sender name (logged sender and invite organizer).
+    const profile = await loadCompanyProfileForAction(ctx);
+    const systemSenderName = profile.systemSenderName;
     const due = await ctx.runQuery(internal.meetingReminderEmails.listDue, { now: Date.now() });
     const result = { sent: 0, failed: 0 };
     if (!due.length) return result;
@@ -52,7 +54,7 @@ export const sendDue = internalAction({
       // desktop Outlook and other non-Google calendars can add it; the shared UID avoids duplicates.
       const inviteUid =
         item.meeting.inviteUid ??
-        (item.meeting.id.startsWith("demo:") ? meetingInviteUid({ demoId: item.meeting.id.slice(5) }) : null);
+        (item.meeting.id.startsWith("demo:") ? meetingInviteUid({ demoId: item.meeting.id.slice(5) }, profile.emailSenderDomain) : null);
       const withInvite = Boolean(inviteUid && item.email && from);
       const email = withCalendarLinks(
         salespersonReminderEmail({
@@ -80,7 +82,7 @@ export const sendDue = internalAction({
               endAt: item.meeting.endAt,
               title: item.meeting.title,
               joinUrl: item.meeting.joinUrl,
-              organizerName: SENDER_NAME,
+              organizerName: systemSenderName,
               organizerEmail: senderAddress(from),
               attendeeName: item.name,
               attendeeEmail: item.email,
@@ -90,7 +92,7 @@ export const sendDue = internalAction({
       const demoId = item.meeting.id.startsWith("demo:") ? item.meeting.id.slice(5) : null;
       const logBase = {
         kind: "meeting_reminder" as const,
-        senderName: SENDER_NAME,
+        senderName: systemSenderName,
         senderEmail: from || "(not configured)",
         recipientEmail: item.email || "(no email set up)",
         recipientName: item.name,

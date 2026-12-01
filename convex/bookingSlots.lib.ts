@@ -1,6 +1,6 @@
 // Pure availability rules for public booking links (bookingLinks.ts). Its only import is the
 // constant-only brand.lib.ts (explicit extension), so node tests and the browser can load it directly.
-import { DEFAULT_COMPANY_PROFILE, PRODUCT_NAME } from "./brand.lib.ts";
+import { PRODUCT_NAME } from "./brand.lib.ts";
 
 export type DayHours = {
   // 0 = Sunday … 6 = Saturday, in the workspace time zone.
@@ -343,20 +343,23 @@ export function bookingInviteIcs(input: {
 /**
  * The calendar UID every invite.ics for one meeting shares, so re-sends and reschedules update the
  * same calendar entry. A Google Meet meeting uses Google's own UID (`<eventId>@google.com`), so
- * people who also accept Google's invitation see one entry, not two.
+ * people who also accept Google's invitation see one entry, not two. `domain` is the live Company
+ * Profile's email sender domain.
  */
-export function meetingInviteUid(input: {
-  calendarEventId?: string | null;
-  demoId?: string | null;
-  bookingLinkId?: string | null;
-  conferenceProvider?: string | null;
-  providerEventId?: string | null;
-}) {
+export function meetingInviteUid(
+  input: {
+    calendarEventId?: string | null;
+    demoId?: string | null;
+    bookingLinkId?: string | null;
+    conferenceProvider?: string | null;
+    providerEventId?: string | null;
+  },
+  domain: string,
+) {
   if (input.conferenceProvider === "google_meet" && input.providerEventId) {
     return `${input.providerEventId}@google.com`;
   }
   const safe = (value: string) => value.replace(/[^a-zA-Z0-9-]/g, "-");
-  const domain = DEFAULT_COMPANY_PROFILE.emailSenderDomain;
   if (input.calendarEventId) return `crm-${safe(input.calendarEventId)}@${domain}`;
   if (input.demoId) return `crm-demo-${safe(input.demoId)}@${domain}`;
   if (input.bookingLinkId) return `booking-${safe(input.bookingLinkId)}@${domain}`;
@@ -430,8 +433,10 @@ export function validBookingPhone(value: string | undefined | null) {
 /**
  * Description of the salesperson's Google Calendar event for a booking-link booking: who booked
  * (name, organization, email, phone) first so it is visible at a glance, then the confirmation message.
+ * `companyName` is the live Company Profile name.
  */
 export function bookingEventDescription(input: {
+  companyName: string;
   name?: string | null;
   company?: string | null;
   email?: string | null;
@@ -448,7 +453,7 @@ export function bookingEventDescription(input: {
   const parts = [
     details.join("\n"),
     input.confirmationMessage?.trim() ?? "",
-    `Booked through ${DEFAULT_COMPANY_PROFILE.companyName}'s booking page.`,
+    `Booked through ${input.companyName}'s booking page.`,
   ].filter(Boolean);
   return parts.join("\n\n").slice(0, 5000);
 }

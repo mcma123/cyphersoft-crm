@@ -53,7 +53,8 @@ import { externalDisplayName, normalizeOwnerName } from "./ownerMatching.lib";
 import { calendarInvitationAttempt, safeWriteEmailAttempt } from "./emailLog";
 import { canAttachDemoMeeting, shouldProjectDemo } from "./demoBooking.lib";
 import { selectUpcomingMeetings, type ReminderDemo } from "./meetingReminders.lib";
-import { buildEmailFrom, EMAIL_SENDER_DOMAIN } from "./emailSenderSettings.lib";
+import { buildEmailFrom } from "./emailSenderSettings.lib";
+import { loadCompanyProfile } from "./companyProfile";
 
 const sourceTypes = ["meeting", "demo", "task_reminder", "follow_up", "blocked_time"] as const;
 const locationModes = ["Video", "Onsite", "Phone", "Unspecified"] as const;
@@ -909,11 +910,14 @@ export const getMeetingInviteUid = internalQuery({
   args: { calendarEventId: v.id("crm_calendar_events") },
   handler: async (ctx, args): Promise<string> => {
     const event = await ctx.db.get(args.calendarEventId);
-    return meetingInviteUid({
-      calendarEventId: String(args.calendarEventId),
-      conferenceProvider: event?.conferenceProvider,
-      providerEventId: event?.providerEventId,
-    });
+    return meetingInviteUid(
+      {
+        calendarEventId: String(args.calendarEventId),
+        conferenceProvider: event?.conferenceProvider,
+        providerEventId: event?.providerEventId,
+      },
+      (await loadCompanyProfile(ctx)).emailSenderDomain,
+    );
   },
 });
 
@@ -937,16 +941,17 @@ export const getMeetingEmailSender = internalQuery({
           )
           .unique()
       : null;
+    const profile = await loadCompanyProfile(ctx);
     const email = meetingSenderEmail(
       {
         settingsEmail: settings?.emailAddress,
         providerEmail: connection?.providerEmail,
         loginEmail: creator.email,
       },
-      EMAIL_SENDER_DOMAIN,
+      profile.emailSenderDomain,
     );
     if (!email) return null;
-    return { email, from: buildEmailFrom(externalDisplayName(creator), email) };
+    return { email, from: buildEmailFrom(externalDisplayName(creator), email, profile.companyName) };
   },
 });
 
@@ -1674,6 +1679,7 @@ export async function loadUpcomingMeetingsForUser(
       attendeeUserIds: (demo.attendeeUserIds ?? []).map(String),
     });
   }
+  const inviteDomain = (await loadCompanyProfile(ctx)).emailSenderDomain;
   return selectUpcomingMeetings({
     userId: String(user._id),
     now,
@@ -1691,11 +1697,14 @@ export async function loadUpcomingMeetingsForUser(
       attendeeUserIds: (event.attendeeUserIds ?? []).map(String),
       demoId: event.sourceType === "demo" ? event.sourceId : undefined,
       durationMinutes: event.durationMinutes,
-      inviteUid: meetingInviteUid({
-        calendarEventId: String(event._id),
-        conferenceProvider: event.conferenceProvider,
-        providerEventId: event.providerEventId,
-      }),
+      inviteUid: meetingInviteUid(
+        {
+          calendarEventId: String(event._id),
+          conferenceProvider: event.conferenceProvider,
+          providerEventId: event.providerEventId,
+        },
+        inviteDomain,
+      ),
     })),
   });
 }
@@ -2172,12 +2181,15 @@ export const getAttendeeNoticeContext = internalQuery({
       joinUrl: target.event?.joinUrl ?? null,
       eventId: target.event?._id ?? null,
       demoId: target.demo?._id ?? null,
-      inviteUid: meetingInviteUid({
-        calendarEventId: target.event ? String(target.event._id) : null,
-        demoId: target.demo ? String(target.demo._id) : null,
-        conferenceProvider: target.event?.conferenceProvider,
-        providerEventId: target.event?.providerEventId,
-      }),
+      inviteUid: meetingInviteUid(
+        {
+          calendarEventId: target.event ? String(target.event._id) : null,
+          demoId: target.demo ? String(target.demo._id) : null,
+          conferenceProvider: target.event?.conferenceProvider,
+          providerEventId: target.event?.providerEventId,
+        },
+        (await loadCompanyProfile(ctx)).emailSenderDomain,
+      ),
       timeZone,
       recipients,
     };
@@ -2499,11 +2511,14 @@ export const getTeamBlockNoticeContext = internalQuery({
       when,
       timeZone,
       joinUrl: event.joinUrl ?? null,
-      inviteUid: meetingInviteUid({
-        calendarEventId: String(event._id),
-        conferenceProvider: event.conferenceProvider,
-        providerEventId: event.providerEventId,
-      }),
+      inviteUid: meetingInviteUid(
+        {
+          calendarEventId: String(event._id),
+          conferenceProvider: event.conferenceProvider,
+          providerEventId: event.providerEventId,
+        },
+        (await loadCompanyProfile(ctx)).emailSenderDomain,
+      ),
       replyTo,
       recipients,
     };

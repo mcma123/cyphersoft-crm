@@ -28,6 +28,7 @@ import {
 import { activeOpportunityLeadStatuses } from "./leadOpportunityRules.lib";
 import { isRecordArchived } from "./recordArchive.lib";
 import { getUserEmailSender } from "./emailSenderSettingsData";
+import { loadCompanyProfile } from "./companyProfile";
 import { REMINDER_LEAD_MS, dueReminderStage } from "./bookingReminders.lib";
 import {
   BOOKING_LINK_TTL_DAYS,
@@ -1378,15 +1379,19 @@ export const getBookingEmailContext = internalQuery({
     if (!salesperson) return null;
     const sender = await getUserEmailSender(ctx, salesperson);
     const meetingEvent = link.calendarEventId ? await ctx.db.get(link.calendarEventId) : null;
+    const profile = await loadCompanyProfile(ctx);
     return {
       linkId: link._id,
       // Shared with the booking reminders' invite.ics (Google's UID when it is a Google Meet event).
-      inviteUid: meetingInviteUid({
-        calendarEventId: meetingEvent ? String(meetingEvent._id) : null,
-        conferenceProvider: meetingEvent?.conferenceProvider,
-        providerEventId: meetingEvent?.providerEventId,
-        bookingLinkId: String(link._id),
-      }),
+      inviteUid: meetingInviteUid(
+        {
+          calendarEventId: meetingEvent ? String(meetingEvent._id) : null,
+          conferenceProvider: meetingEvent?.conferenceProvider,
+          providerEventId: meetingEvent?.providerEventId,
+          bookingLinkId: String(link._id),
+        },
+        profile.emailSenderDomain,
+      ),
       salesUserId: salesperson._id,
       sender,
       // The salesperson's own copy goes to their personal sender address, else their login email.
@@ -1428,6 +1433,7 @@ export const listDueReminders = internalQuery({
       )
       .collect();
     const timeZone = await getWorkspaceTimeZone(ctx);
+    const profile = await loadCompanyProfile(ctx);
     const due = [];
     for (const link of links) {
       if (!link.slotStartAt) continue;
@@ -1480,12 +1486,16 @@ export const listDueReminders = internalQuery({
         dealId: link.dealId ?? null,
         joinUrl,
         // Shared with the booking confirmation's invite.ics, so the reminder updates the same entry.
-        inviteUid: meetingInviteUid({
-          calendarEventId: meetingEvent ? String(meetingEvent._id) : null,
-          conferenceProvider: meetingEvent?.conferenceProvider,
-          providerEventId: meetingEvent?.providerEventId,
-          bookingLinkId: String(link._id),
-        }),
+        inviteUid: meetingInviteUid(
+          {
+            calendarEventId: meetingEvent ? String(meetingEvent._id) : null,
+            conferenceProvider: meetingEvent?.conferenceProvider,
+            providerEventId: meetingEvent?.providerEventId,
+            bookingLinkId: String(link._id),
+          },
+          profile.emailSenderDomain,
+        ),
+        companyName: profile.companyName,
         timeZone,
       });
     }

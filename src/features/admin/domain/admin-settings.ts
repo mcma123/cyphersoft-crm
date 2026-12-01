@@ -16,12 +16,3 @@ export type SecuritySettings = {
   updatedAt: string;
   updatedByUserId: string | null;
 };
-
-export type QuotePaymentSettings = {
-  id: string;
-  bankName: string;
-  branchName: string;
-  accountNumber: string;
-  updatedAt: string;
-  updatedByUserId: string | null;
-};

@@ -24,7 +24,7 @@ This slice owns the Emails module (`/emails`): the page shell with Send, Templat
 - `application/emails-navigation.ts`: `parseEmailsSearch` accepts `section: "send" | "templates" | "reports" | "settings"`, an optional `templateId`, and the report filter params (only with `section=reports`); `resolveEmailsSection` falls back to `send` for editors and `settings` for view-only profiles (also when a view-only user requests send/templates); `sendWithTemplateSearch(templateId)` builds the "use template" link.
 - `ui/emails-page.tsx` (`EmailsPage`): AppShell header "Emails" and URL-driven Tabs (tab change navigates). The Send tab stays mounted (`forceMount`, hidden when inactive) so a draft survives tab switches. Templates `onUseTemplate` navigates to `section=send&templateId=...`.
 - Settings section renders `EmailSettingsPanel` (personal sender + "Name in emails"), `SignatureSettingsSection`, and `PriceListPanel` (everyone downloads; admins/sales managers upload/replace/remove, enforced in `convex/emailAttachments.ts`). User-facing copy refers to this place as "Emails > Settings".
-- Sender rules: personal sender addresses use the fixed company email (`DEFAULT_COMPANY_PROFILE.emailSenderDomain`) domain; the browser submits only the local part; Convex validates, enforces uniqueness, and builds the address. Sender settings are separate from login email fields.
+- Sender rules: personal sender addresses use the Company Profile sender domain (`emailSenderDomain`, default `DEFAULT_COMPANY_PROFILE.emailSenderDomain`); the browser submits only the local part; Convex validates, enforces uniqueness, and builds the address. Sender settings are separate from login email fields.
 
 ### Send page
 

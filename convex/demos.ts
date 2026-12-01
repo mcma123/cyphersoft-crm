@@ -50,6 +50,7 @@ import {
 } from "./leadOpportunity.lib";
 import { dateKeyInTimeZone, incrementDailyActivity, requirePastOrTodayDate } from "./activityCounters";
 import { meetingInviteUid } from "./bookingSlots.lib";
+import { loadCompanyProfile } from "./companyProfile";
 
 const demoTypes = ["Online", "Onsite", "Phone", "Group demo"] as const;
 const demoStatuses = ["Scheduled", "Completed", "Cancelled", "Rescheduled", "No-show"] as const;
@@ -1555,14 +1556,19 @@ export const getRescheduleNoticeContext = internalQuery({
       ...(await (async () => {
         const found = demo.calendarEventId ? await ctx.db.get(demo.calendarEventId) : null;
         const meeting = found && found.eventStatus !== "cancelled" ? found : null;
+        const profile = await loadCompanyProfile(ctx);
         return {
           joinUrl: meeting?.joinUrl ?? null,
-          inviteUid: meetingInviteUid({
-            calendarEventId: meeting ? String(meeting._id) : null,
-            demoId: String(demo._id),
-            conferenceProvider: meeting?.conferenceProvider,
-            providerEventId: meeting?.providerEventId,
-          }),
+          inviteUid: meetingInviteUid(
+            {
+              calendarEventId: meeting ? String(meeting._id) : null,
+              demoId: String(demo._id),
+              conferenceProvider: meeting?.conferenceProvider,
+              providerEventId: meeting?.providerEventId,
+            },
+            profile.emailSenderDomain,
+          ),
+          emailSignOff: profile.emailSignOff,
         };
       })()),
       team,

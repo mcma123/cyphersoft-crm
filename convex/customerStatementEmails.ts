@@ -17,7 +17,7 @@ import { toResendSendError } from "./emailLog.lib";
 import { attemptRef, emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { loadEmailSignature } from "./emailSignatureSend";
 import { buildEmailHtml, normalizeRecipients, normalizeSubject, resendComponent } from "./quoteEmails";
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
+import { loadCompanyLogoDataUri } from "./companyProfileActions";
 
 export const sendCustomerStatementEmail = action({
   args: {
@@ -51,9 +51,12 @@ export const sendCustomerStatementEmail = action({
     );
     const statementNumber = document.statementNumber ?? "";
     const filename = statementFilename(document);
-    const pdfBytes = createCustomerStatementPdfBytes(document);
+    const profile = await ctx.runQuery(internal.companyProfile.getForActions, {});
+    const pdfBytes = createCustomerStatementPdfBytes(document, {
+      logoDataUri: await loadCompanyLogoDataUri(ctx, profile),
+    });
     const signature = await loadEmailSignature(ctx, actorUserId);
-    const html = buildEmailHtml(content.message, DEFAULT_COMPANY_PROFILE.companyName, signature.html, content.messageDocument);
+    const html = buildEmailHtml(content.message, profile.companyName, signature.html, content.messageDocument);
     const logBase = {
       kind: "invoice" as const,
       senderUserId: actorUserId,

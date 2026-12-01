@@ -15,7 +15,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { bookingInviteIcs } from "./bookingSlots.lib";
 import { addedToMeetingEmail, addedToMeetingSourceRef } from "./meetingAttendees.lib";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 /** "Name <email>" or "email" -> the address. */
 function senderAddress(from: string) {
@@ -26,7 +26,6 @@ const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 function formatWhen(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-ZA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(
@@ -45,6 +44,8 @@ export const sendAdded = internalAction({
     changeKey: v.string(),
   },
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
+    // Company Profile system sender name (logged sender and invite organizer).
+    const systemSenderName = await loadSystemSenderName(ctx);
     const context = await ctx.runQuery(internal.calendar.getAttendeeNoticeContext, {
       meetingId: args.meetingId,
       userIds: args.userIds,
@@ -111,7 +112,7 @@ export const sendAdded = internalAction({
                     title: context.title,
                     description: `${args.addedByName || "A colleague"} added you to this meeting.`,
                     joinUrl: context.joinUrl,
-                    organizerName: args.addedByName || SENDER_NAME,
+                    organizerName: args.addedByName || systemSenderName,
                     organizerEmail: senderAddress(from),
                     attendeeName: recipient.name,
                     attendeeEmail: recipient.email,
@@ -124,7 +125,7 @@ export const sendAdded = internalAction({
           : undefined;
       const logBase = {
         kind: "calendar_meeting" as const,
-        senderName: SENDER_NAME,
+        senderName: systemSenderName,
         senderEmail: from || "(not configured)",
         recipientEmail: recipient.email || "(no email set up)",
         recipientName: recipient.name || recipient.email || "",

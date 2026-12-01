@@ -98,6 +98,17 @@ function document(statement, overrides = {}) {
     ...statement,
     statementNumber: "ST0001",
     statementDate: statement.toDate,
+    // The company block comes from the live Company Profile (statementCompany in quotes.ts).
+    company: {
+      name: "Acme Learning",
+      legalName: "Acme Learning (Pty) Ltd",
+      addressLines: ["1 Main Road", "Durban"],
+      phone: "031 000 0000",
+      email: "accounts@acme.example",
+      vatNumber: "",
+      registrationNumber: "",
+      logoUrl: null,
+    },
     customer: { name: "Cliffview Primary Organization", contactName: "Miss L Pieterse", addressLines: ["12 Organization Road", "Gauteng"] },
     ...overrides,
   };
@@ -118,7 +129,8 @@ test("statement PDF follows the company statement layout", async () => {
   const [page] = await pdfPages(createCustomerStatementPdfBytes(document(november())));
   const text = page.map((item) => item.str);
   for (const expected of [
-    "Cyphersoft", "Statement", "TO", "Miss L Pieterse", "Cliffview Primary Organization",
+    "Acme Learning", "Acme Learning (Pty) Ltd", "1 Main Road", "Durban", "031 000 0000", "accounts@acme.example",
+    "Statement", "TO", "Miss L Pieterse", "Cliffview Primary Organization",
     "STATEMENT NO.", "ST0001", "DATE", "30/11/2026", "TOTAL DUE", "ZAR 1,100.00", "ENCLOSED",
     "DESCRIPTION", "AMOUNT", "BALANCE", "31/10/2026", "Balance Forward", "600.00",
     "Invoice No.IN0002", "2,500.00", "3,100.00", "-2,000.00", "1,100.00",
@@ -130,6 +142,8 @@ test("statement PDF follows the company statement layout", async () => {
   const y = (str) => page.find((item) => item.str === str).transform[5];
   assert.ok(y("Balance Forward") > y("Invoice No.IN0002"));
   assert.ok(y("Invoice No.IN0002") > y("90+ Days"));
+  // A blank VAT number prints no VAT line, and no other company's name appears.
+  assert.ok(!text.some((str) => /VAT Registration|Cyphersoft/.test(str)));
   assert.equal(statementFilename(document(november())), "statement-st0001-cliffview-primary-organization.pdf");
 });
 
@@ -157,4 +171,11 @@ test("a long statement continues on more pages with the ageing footer once, on t
   assert.deepEqual(footerPages, pages.map((_, i) => i === pages.length - 1));
   const rows = pages.flat().filter((item) => /^Invoice No\.IN\d{4}$/.test(item.str));
   assert.equal(rows.length, 60);
+});
+
+test("the statement PDF prints the uploaded logo only when one is given", () => {
+  const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const hasImage = (bytes) => Buffer.from(bytes).toString("latin1").includes("/Subtype /Image");
+  assert.ok(hasImage(createCustomerStatementPdfBytes(document(november()), { logoDataUri: LOGO })));
+  assert.equal(hasImage(createCustomerStatementPdfBytes(document(november()))), false);
 });

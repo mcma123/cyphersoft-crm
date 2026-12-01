@@ -1,5 +1,3 @@
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
-
 // Pure rules for the WhatsApp module (bulk WhatsApp follow-ups sent through Zernio).
 // Import-free so the browser, Convex functions and node tests can all use it.
 
@@ -118,6 +116,8 @@ export type WhatsAppRecipientValues = {
   company: string;
   senderName: string;
   bookingLink?: string | null;
+  /** `{{sender_name}}` when the sender has no name: the live Company Profile name. */
+  companyName: string;
 };
 
 export function isWhatsAppField(value: string): value is WhatsAppField {
@@ -220,7 +220,7 @@ export function renderTemplateParams(
       case "company":
         return values.company.trim() || "your organization";
       case "sender_name":
-        return values.senderName.trim() || DEFAULT_COMPANY_PROFILE.companyName;
+        return values.senderName.trim() || values.companyName.trim();
       case "booking_link":
         return values.bookingLink?.trim() || "";
       case "custom":

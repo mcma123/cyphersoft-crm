@@ -15,13 +15,12 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { bookingInviteIcs } from "./bookingSlots.lib";
 import { teamBlockEmail, teamBlockSourceRef } from "./teamBlock.lib";
-import { SYSTEM_SENDER_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -34,6 +33,8 @@ export const sendTeamBlock = internalAction({
     actorUserId: v.id("users"),
   },
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
+    // Company Profile system sender name (logged sender and invite organizer).
+    const systemSenderName = await loadSystemSenderName(ctx);
     const result = { sent: 0, failed: 0 };
     const context = await ctx.runQuery(internal.calendar.getTeamBlockNoticeContext, {
       eventId: args.eventId,
@@ -84,7 +85,7 @@ export const sendTeamBlock = internalAction({
                     title: context.title,
                     description: `Blocked for the whole team by ${context.blockedByName}.`,
                     joinUrl: context.joinUrl,
-                    organizerName: context.blockedByName || SENDER_NAME,
+                    organizerName: context.blockedByName || systemSenderName,
                     organizerEmail: senderAddress(from),
                     attendeeName: recipient.name,
                     attendeeEmail: recipient.email,
@@ -97,7 +98,7 @@ export const sendTeamBlock = internalAction({
           : undefined;
       const logBase = {
         kind: "calendar_meeting" as const,
-        senderName: SENDER_NAME,
+        senderName: systemSenderName,
         senderEmail: from || "(not configured)",
         recipientEmail: recipient.email || "(no email set up)",
         recipientName: recipient.name,

@@ -9,7 +9,6 @@ import { bookingInviteIcs } from "./bookingSlots.lib";
 import { emailErrorDetails, toResendSendError } from "./emailLog.lib";
 import { loadEmailSignature } from "./emailSignatureSend";
 import { plainTextToHtml } from "./forecastShared";
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
 export const sendConfirmation = internalAction({
   args: { demoId: v.id("crm_demos") },
@@ -48,7 +47,7 @@ export const sendConfirmation = internalAction({
                 title,
                 description: email.message,
                 joinUrl: email.joinUrl,
-                organizerName: email.from.replace(/\s*<[^>]*>\s*$/, "").replace(/"/g, "") || DEFAULT_COMPANY_PROFILE.companyName,
+                organizerName: email.from.replace(/\s*<[^>]*>\s*$/, "").replace(/"/g, "") || email.companyName,
                 organizerEmail: email.senderEmail,
                 attendeeName: "",
                 attendeeEmail: email.recipientEmail,

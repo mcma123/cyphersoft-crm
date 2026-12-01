@@ -33,6 +33,8 @@ import type * as calendar from "../calendar.js";
 import type * as calendarBusy from "../calendarBusy.js";
 import type * as calendarIntegrations from "../calendarIntegrations.js";
 import type * as calendarSync from "../calendarSync.js";
+import type * as companyProfile from "../companyProfile.js";
+import type * as companyProfileActions from "../companyProfileActions.js";
 import type * as contactEmails from "../contactEmails.js";
 import type * as contacts from "../contacts.js";
 import type * as crmActivityBackfill from "../crmActivityBackfill.js";
@@ -159,6 +161,8 @@ declare const fullApi: ApiFromModules<{
   calendarBusy: typeof calendarBusy;
   calendarIntegrations: typeof calendarIntegrations;
   calendarSync: typeof calendarSync;
+  companyProfile: typeof companyProfile;
+  companyProfileActions: typeof companyProfileActions;
   contactEmails: typeof contactEmails;
   contacts: typeof contacts;
   crmActivityBackfill: typeof crmActivityBackfill;

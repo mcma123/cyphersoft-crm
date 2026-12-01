@@ -66,11 +66,16 @@ test("params render from the recipient and the preview fills the text", () => {
     { field: "custom" as const, customValue: "demo" },
   ];
   assert.equal(validateParamMapping(template, mapping), null);
-  const params = renderTemplateParams(mapping, { name: "Thandi Nkosi", company: "", senderName: "Barry" });
+  const params = renderTemplateParams(mapping, { name: "Thandi Nkosi", company: "", senderName: "Barry", companyName: "Cyphersoft" });
   assert.deepEqual(params, ["Thandi", "Thandi", "Barry", "your organization", "demo"]);
   assert.equal(
     previewTemplateText(template, params),
     "Hi Thandi\n\nHello Thandi, Barry here from Cyphersoft. Book a demo for your organization.\n\nReply STOP to opt out",
+  );
+  // A sender without a name falls back to the company name from the Company Profile.
+  assert.equal(
+    renderTemplateParams([{ field: "sender_name" as const }], { name: "", company: "", senderName: " ", companyName: "Acme Learning" })[0],
+    "Acme Learning",
   );
   assert.match(validateParamMapping(template, mapping.slice(0, 2)) ?? "", /needs 5 values/);
   assert.match(
@@ -100,6 +105,7 @@ test("named placeholders fill in order of appearance and map to CRM fields", () 
     company: "Rosebank Primary",
     senderName: "Barry",
     bookingLink: "https://book.test/x",
+    companyName: "Cyphersoft",
   });
   assert.deepEqual(params, ["Thandi", "Rosebank Primary", "https://book.test/x", "Barry"]);
   assert.equal(

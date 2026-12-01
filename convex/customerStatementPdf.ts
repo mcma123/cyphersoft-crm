@@ -4,8 +4,9 @@
 // ageing footer (Current Due ... 90+ Days Past Due, Amount Due) on the last page.
 import { jsPDF } from "jspdf";
 
+import { companyDocumentLines } from "./companyProfile.lib";
+import { drawDocumentLogo } from "./documentLogo.lib";
 import {
-  STATEMENT_COMPANY,
   formatStatementDate,
   formatStatementMoney,
   type CustomerStatementDocument,
@@ -72,25 +73,34 @@ function drawAgeingFooter(pdf: jsPDF, document: CustomerStatementDocument) {
   pdf.text(`ZAR ${formatStatementMoney(document.closingBalanceZar)}`, 563, FOOTER_Y + 40, { align: "right" });
 }
 
-export function createCustomerStatementPdf(document: CustomerStatementDocument) {
+/**
+ * `logoDataUri`: the company logo (`document.company.logoUrl` fetched into a data URI by the
+ * caller, since jsPDF needs the bytes); omitted or null prints no logo.
+ */
+export function createCustomerStatementPdf(
+  document: CustomerStatementDocument,
+  options: { logoDataUri?: string | null } = {},
+) {
+  const company = document.company;
   const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "letter" });
   pdf.setProperties({
     title: `Statement ${document.statementNumber ?? ""}`.trim(),
     subject: `Statement for ${document.customer.name}`,
-    author: STATEMENT_COMPANY.name,
+    author: company.name,
     creator: PRODUCT_NAME,
   });
 
-  // Company block.
+  // Company block (blank details are left out), with the logo on the right.
+  drawDocumentLogo(pdf, options.logoDataUri, { right: 566, top: 30, maxWidth: 170, maxHeight: 80 });
   pdf.setTextColor(0, 0, 0);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10.5);
-  pdf.text(STATEMENT_COMPANY.name, LEFT, 48);
+  pdf.text(company.name, LEFT, 48);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9.5);
-  [...STATEMENT_COMPANY.addressLines, STATEMENT_COMPANY.phone, STATEMENT_COMPANY.email].filter(Boolean).forEach((line, index) =>
-    pdf.text(line, LEFT, 63 + index * 14),
-  );
+  companyDocumentLines({ ...company, companyName: company.name })
+    .slice(0, 7)
+    .forEach((line, index) => pdf.text(line, LEFT, 63 + index * 14));
 
   pdf.setTextColor(TEAL);
   pdf.setFontSize(20);
@@ -148,7 +158,7 @@ export function createCustomerStatementPdf(document: CustomerStatementDocument) 
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(12);
       pdf.setTextColor(TEAL);
-      pdf.text(`${STATEMENT_COMPANY.name} - Statement ${document.statementNumber ?? ""}`.trim(), 18, 34);
+      pdf.text(`${company.name} - Statement ${document.statementNumber ?? ""}`.trim(), 18, 34);
       y = drawTableHeader(pdf, 52) + 15;
     }
     drawRow(
@@ -183,6 +193,9 @@ export function createCustomerStatementPdf(document: CustomerStatementDocument) 
 }
 
 /** PDF bytes for the email attachment. */
-export function createCustomerStatementPdfBytes(document: CustomerStatementDocument) {
-  return new Uint8Array(createCustomerStatementPdf(document).output("arraybuffer"));
+export function createCustomerStatementPdfBytes(
+  document: CustomerStatementDocument,
+  options: { logoDataUri?: string | null } = {},
+) {
+  return new Uint8Array(createCustomerStatementPdf(document, options).output("arraybuffer"));
 }

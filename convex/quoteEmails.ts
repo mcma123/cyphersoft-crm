@@ -21,6 +21,7 @@ import {
   personalizeRecordEmail,
 } from "./recordEmailContent";
 import { createEmailDocumentPdf } from "./quoteDocumentPdf";
+import { loadCompanyLogoDataUri } from "./companyProfileActions";
 import { parseRecipientEmails, recipientListError } from "./quoteEmailRecipients.lib";
 
 export const resendComponent = new ResendComponent(components.resend, {
@@ -115,7 +116,8 @@ export const sendDocumentEmail = action({
       kind: args.kind,
       documentId: args.documentId,
     });
-    const pdfBytes = createEmailDocumentPdf(document);
+    const profile = await ctx.runQuery(internal.companyProfile.getForActions, {});
+    const pdfBytes = createEmailDocumentPdf(document, { logoDataUri: await loadCompanyLogoDataUri(ctx, profile) });
     const filename = attachmentFilename(document.title, document.number);
     const from = document.emailSender.from;
     const replyTo = document.emailSender.senderEmail;

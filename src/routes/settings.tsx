@@ -1,8 +1,9 @@
-import { QUOTE_DOCUMENT_BANKING_LINES } from "../../convex/quoteDocumentPolicy.lib";
+import { addressLinesFromText } from "../../convex/companyProfile.lib";
 import { DropdownSettingsPanel } from "@/features/dropdown-options/ui/dropdown-settings-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import {
   Settings,
   User,
@@ -10,7 +11,6 @@ import {
   Users,
   Bell,
   Lock,
-  FileText,
   UserPlus,
   UserX,
   Trash2,
@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -76,18 +77,34 @@ export const Route = createFileRoute("/settings")({
 type SectionKey =
   | "profile"
   | "workspace"
-  | "quotes"
   | "users"
   | "notifications"
   | "security"
   | "dropdowns";
 
-type WorkspaceSettingsForm = {
+type CompanyProfileForm = {
   companyName: string;
+  legalName: string;
   website: string;
+  email: string;
+  phone: string;
+  /** Address, one line per row (saved as addressLines). */
+  addressText: string;
+  vatNumber: string;
+  registrationNumber: string;
+  bankAccountName: string;
+  bankName: string;
+  bankBranch: string;
+  bankAccountNumber: string;
+  paymentTerms: string;
+  emailSenderDomain: string;
+  systemSenderName: string;
+  emailSignOff: string;
   currency: string;
   timeZone: string;
 };
+
+type CompanyProfileSettings = NonNullable<FunctionReturnType<typeof api.companyProfile.getCompanyProfileSettings>>;
 
 type PersonalProfileForm = {
   firstName: string;
@@ -109,8 +126,7 @@ type SecuritySettingsForm = {
 // managerOnly: admins and sales managers (Dropdown fields).
 const sections: { key: SectionKey; icon: LucideIcon; label: string; adminOnly?: boolean; managerOnly?: boolean }[] = [
   { key: "profile", icon: User, label: "My profile" },
-  { key: "workspace", icon: Building, label: "Workspace", adminOnly: true },
-  { key: "quotes", icon: FileText, label: "Quotes & invoices", adminOnly: true },
+  { key: "workspace", icon: Building, label: "Company profile", adminOnly: true },
   { key: "users", icon: Users, label: "User management", adminOnly: true },
   { key: "notifications", icon: Bell, label: "Notifications" },
   { key: "security", icon: Lock, label: "Security", adminOnly: true },
@@ -131,9 +147,23 @@ const timeZoneOptions = [
   { value: "America/New_York", label: "America/New_York" },
 ];
 const autoSignOutOptions = [15, 30, 60, 120, 480];
-const defaultWorkspaceSettings: WorkspaceSettingsForm = {
-  companyName: "Cyphersoft",
-  website: "https://cyphersoft.co.za",
+const defaultCompanyProfileForm: CompanyProfileForm = {
+  companyName: "",
+  legalName: "",
+  website: "",
+  email: "",
+  phone: "",
+  addressText: "",
+  vatNumber: "",
+  registrationNumber: "",
+  bankAccountName: "",
+  bankName: "",
+  bankBranch: "",
+  bankAccountNumber: "",
+  paymentTerms: "",
+  emailSenderDomain: "",
+  systemSenderName: "",
+  emailSignOff: "",
   currency: "ZAR",
   timeZone: "Africa/Johannesburg",
 };
@@ -194,8 +224,12 @@ function SettingsPage() {
                 <EmailsSettingsNotice />
               </>
             )}
-            {active === "workspace" && <WorkspaceSettingsPanel />}
-            {active === "quotes" && <QuotePaymentSettingsPanel />}
+            {active === "workspace" && (
+              <>
+                <CompanyProfilePanel />
+                <CompanyLogoPanel />
+              </>
+            )}
             {active === "users" && <UserManagement />}
 
             {active === "notifications" && (
@@ -495,41 +529,88 @@ function MyProfilePanel() {
   );
 }
 
-function WorkspaceSettingsPanel() {
-  const workspaceSettings = useQuery(api.adminSettings.getWorkspaceSettings, {});
-  const updateWorkspaceSettings = useMutation(api.adminSettings.updateWorkspaceSettings);
-  const [form, setForm] = useState<WorkspaceSettingsForm>(defaultWorkspaceSettings);
+function companyProfileFormFrom(settings: CompanyProfileSettings): CompanyProfileForm {
+  return {
+    companyName: settings.companyName,
+    legalName: settings.legalName,
+    website: settings.website,
+    email: settings.email,
+    phone: settings.phone,
+    addressText: settings.addressLines.join("\n"),
+    vatNumber: settings.vatNumber,
+    registrationNumber: settings.registrationNumber,
+    bankAccountName: settings.bankAccountName,
+    bankName: settings.bankName,
+    bankBranch: settings.bankBranch,
+    bankAccountNumber: settings.bankAccountNumber,
+    paymentTerms: settings.paymentTerms,
+    emailSenderDomain: settings.emailSenderDomain,
+    systemSenderName: settings.systemSenderName,
+    emailSignOff: settings.emailSignOff,
+    currency: settings.currency,
+    timeZone: settings.timeZone,
+  };
+}
+
+function mutationErrorMessage(mutationError: unknown, fallback: string) {
+  return mutationError instanceof ConvexError && typeof mutationError.data === "string"
+    ? mutationError.data
+    : mutationError instanceof Error
+      ? mutationError.message
+      : fallback;
+}
+
+function ProfileField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  hint?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+// Company profile: the identity printed on quotes, invoices, delivery notes and statements and
+// used for email (convex/companyProfile.ts). Blank email-identity fields use the shown defaults.
+function CompanyProfilePanel() {
+  const settings = useQuery(api.companyProfile.getCompanyProfileSettings, {});
+  const updateCompanyProfile = useMutation(api.companyProfile.updateCompanyProfile);
+  const [form, setForm] = useState<CompanyProfileForm>(defaultCompanyProfileForm);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!workspaceSettings) {
-      return;
-    }
+    if (settings) setForm(companyProfileFormFrom(settings));
+  }, [settings]);
 
-    setForm({
-      companyName: workspaceSettings.companyName,
-      website: workspaceSettings.website,
-      currency: workspaceSettings.currency,
-      timeZone: workspaceSettings.timeZone,
-    });
-  }, [workspaceSettings]);
+  const set = (key: keyof CompanyProfileForm) => (value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
 
   async function handleSave() {
     setError(null);
     setSuccess(null);
     setIsSaving(true);
-
     try {
-      await updateWorkspaceSettings(form);
-      setSuccess("Workspace settings saved.");
+      const { addressText, ...rest } = form;
+      await updateCompanyProfile({ ...rest, addressLines: addressLinesFromText(addressText) });
+      setSuccess("Company profile saved. New documents and emails use it straight away.");
     } catch (mutationError) {
-      setError(
-        mutationError instanceof ConvexError || mutationError instanceof Error
-          ? mutationError.message
-          : "Failed to save workspace settings.",
-      );
+      setError(mutationErrorMessage(mutationError, "Failed to save the company profile."));
     } finally {
       setIsSaving(false);
     }
@@ -538,99 +619,160 @@ function WorkspaceSettingsPanel() {
   function handleReset() {
     setError(null);
     setSuccess(null);
-
-    if (!workspaceSettings) {
-      setForm(defaultWorkspaceSettings);
-      return;
-    }
-
-    setForm({
-      companyName: workspaceSettings.companyName,
-      website: workspaceSettings.website,
-      currency: workspaceSettings.currency,
-      timeZone: workspaceSettings.timeZone,
-    });
+    setForm(settings ? companyProfileFormFrom(settings) : defaultCompanyProfileForm);
   }
 
   return (
     <Card className="p-6">
-      <h2 className="text-base font-semibold">Workspace details</h2>
+      <h2 className="text-base font-semibold">Company profile</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        Your company&apos;s profile within Cyphersoft CRM.
+        Your company&apos;s identity on quotes, invoices, delivery notes, statements and emails.
       </p>
 
       <SettingsFeedback error={error} success={success} />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="workspace-company-name">Company name</Label>
-          <Input
-            id="workspace-company-name"
-            value={form.companyName}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, companyName: event.target.value }))
-            }
-          />
-        </div>
+      <div className="space-y-6">
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Company details</h3>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ProfileField id="profile-company-name" label="Company name" value={form.companyName} onChange={set("companyName")} />
+            <ProfileField
+              id="profile-legal-name"
+              label="Legal name"
+              value={form.legalName}
+              onChange={set("legalName")}
+              placeholder="Registered name, if different"
+            />
+            <ProfileField
+              id="profile-website"
+              label="Website"
+              value={form.website}
+              onChange={set("website")}
+              placeholder="https://example.com"
+            />
+            <ProfileField
+              id="profile-email"
+              label="Email"
+              value={form.email}
+              onChange={set("email")}
+              placeholder="accounts@example.com"
+            />
+            <ProfileField id="profile-phone" label="Phone" value={form.phone} onChange={set("phone")} />
+            <div className="space-y-1.5 md:row-span-2">
+              <Label htmlFor="profile-address">Address</Label>
+              <Textarea
+                id="profile-address"
+                rows={4}
+                value={form.addressText}
+                onChange={(event) => set("addressText")(event.target.value)}
+                placeholder={"One line per row, e.g.\n1 Example Street\nSandton, Johannesburg\nGauteng 2196"}
+              />
+            </div>
+            <ProfileField id="profile-vat" label="VAT number" value={form.vatNumber} onChange={set("vatNumber")} />
+            <ProfileField
+              id="profile-registration"
+              label="Registration number"
+              value={form.registrationNumber}
+              onChange={set("registrationNumber")}
+            />
+          </div>
+        </section>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="workspace-website">Website</Label>
-          <Input
-            id="workspace-website"
-            value={form.website}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, website: event.target.value }))
-            }
-            placeholder="https://example.com"
-          />
-        </div>
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Banking</h3>
+          <p className="text-xs text-muted-foreground">
+            Printed on quotes and invoices, including PDF downloads and email attachments. Blank details are left off.
+          </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ProfileField id="profile-bank-account-name" label="Account name" value={form.bankAccountName} onChange={set("bankAccountName")} />
+            <ProfileField id="profile-bank-name" label="Bank" value={form.bankName} onChange={set("bankName")} />
+            <ProfileField id="profile-bank-branch" label="Branch" value={form.bankBranch} onChange={set("bankBranch")} />
+            <ProfileField id="profile-bank-account-number" label="Account number" value={form.bankAccountNumber} onChange={set("bankAccountNumber")} />
+            <ProfileField
+              id="profile-payment-terms"
+              label="Payment terms"
+              value={form.paymentTerms}
+              onChange={set("paymentTerms")}
+              placeholder="30 Days from Invoice"
+            />
+          </div>
+        </section>
 
-        <div className="space-y-1.5">
-          <Label>Currency</Label>
-          <Select
-            value={form.currency}
-            onValueChange={(value) => setForm((current) => ({ ...current, currency: value }))}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencyOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Email identity</h3>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ProfileField
+              id="profile-sender-domain"
+              label="Sender domain"
+              value={form.emailSenderDomain}
+              onChange={set("emailSenderDomain")}
+              placeholder={settings?.defaults.emailSenderDomain}
+              hint="Users' personal sender addresses are name@this domain. It must be verified in Resend."
+            />
+            <ProfileField
+              id="profile-system-sender"
+              label="System sender name"
+              value={form.systemSenderName}
+              onChange={set("systemSenderName")}
+              placeholder={settings?.defaults.systemSenderName}
+              hint="Name on automated reminders, alerts and notices."
+            />
+            <ProfileField
+              id="profile-sign-off"
+              label="Email sign-off"
+              value={form.emailSignOff}
+              onChange={set("emailSignOff")}
+              placeholder={settings?.defaults.emailSignOff}
+              hint="Closing line of demo confirmation and reschedule emails."
+            />
+          </div>
+        </section>
 
-        <div className="space-y-1.5">
-          <Label>Time zone</Label>
-          <Select
-            value={form.timeZone}
-            onValueChange={(value) => setForm((current) => ({ ...current, timeZone: value }))}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {timeZoneOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Workspace</h3>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Currency</Label>
+              <Select value={form.currency} onValueChange={set("currency")}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {currencyOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Time zone</Label>
+              <Select value={form.timeZone} onValueChange={set("timeZone")}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeZoneOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2">
-        <SettingsUpdatedAt updatedAt={workspaceSettings?.updatedAt} />
+        <SettingsUpdatedAt updatedAt={settings?.updatedAt} />
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleReset} disabled={isSaving}>
             Cancel
           </Button>
-          <Button size="sm" onClick={() => void handleSave()} disabled={isSaving}>
+          <Button size="sm" onClick={() => void handleSave()} disabled={isSaving || !settings}>
             {isSaving ? "Saving..." : "Save changes"}
           </Button>
         </div>
@@ -639,16 +781,104 @@ function WorkspaceSettingsPanel() {
   );
 }
 
-function QuotePaymentSettingsPanel() {
+const LOGO_TYPES = ["image/png", "image/jpeg"];
+const LOGO_MAX_BYTES = 1024 * 1024;
+
+// Logo printed on documents (top right of invoices, quotes, delivery notes and statements).
+function CompanyLogoPanel() {
+  const settings = useQuery(api.companyProfile.getCompanyProfileSettings, {});
+  const generateLogoUploadUrl = useMutation(api.companyProfile.generateLogoUploadUrl);
+  const setCompanyLogo = useMutation(api.companyProfile.setCompanyLogo);
+  const removeCompanyLogo = useMutation(api.companyProfile.removeCompanyLogo);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
+
+  async function upload(file: File) {
+    setError(null);
+    setSuccess(null);
+    if (!LOGO_TYPES.includes(file.type)) {
+      setError("The logo must be a PNG or JPEG image.");
+      return;
+    }
+    if (file.size > LOGO_MAX_BYTES) {
+      setError("The logo must be 1 MB or smaller.");
+      return;
+    }
+    setBusy("upload");
+    try {
+      const uploadUrl = await generateLogoUploadUrl({});
+      const response = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!response.ok) throw new Error("The logo could not be uploaded. Try again.");
+      const { storageId } = (await response.json()) as { storageId: string };
+      await setCompanyLogo({ storageId: storageId as never });
+      setSuccess("Logo saved. It now appears on documents.");
+    } catch (uploadError) {
+      setError(mutationErrorMessage(uploadError, "The logo could not be uploaded."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    setError(null);
+    setSuccess(null);
+    setBusy("remove");
+    try {
+      await removeCompanyLogo({});
+      setSuccess("Logo removed. Documents print without a logo.");
+    } catch (removeError) {
+      setError(mutationErrorMessage(removeError, "The logo could not be removed."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <Card className="p-6">
-      <h2 className="text-base font-semibold">Quote and invoice payment details</h2>
+      <h2 className="text-base font-semibold">Logo</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        These fixed banking details appear on every quote and invoice, including PDF downloads and email attachments.
+        Shown at the top of quotes, invoices, delivery notes and statements. PNG or JPEG, up to 1 MB.
       </p>
-      <div className="space-y-1 text-sm">
-        <div className="font-semibold">Banking Details</div>
-        {QUOTE_DOCUMENT_BANKING_LINES.map((line) => <div key={line}>{line}</div>)}
+
+      <SettingsFeedback error={error} success={success} />
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex h-24 w-56 items-center justify-center rounded-md border border-dashed border-border bg-muted/30 p-2">
+          {settings?.logoUrl ? (
+            <img src={settings.logoUrl} alt="Company logo" className="max-h-full max-w-full object-contain" />
+          ) : (
+            <span className="text-xs text-muted-foreground">No logo</span>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm" disabled={busy !== null}>
+            <label htmlFor="company-logo-file" className="cursor-pointer">
+              {busy === "upload" ? "Uploading..." : settings?.logoUrl ? "Replace logo" : "Upload logo"}
+            </label>
+          </Button>
+          <input
+            id="company-logo-file"
+            type="file"
+            accept="image/png,image/jpeg"
+            className="sr-only"
+            disabled={busy !== null}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+          {settings?.logoUrl ? (
+            <Button variant="outline" size="sm" onClick={() => void remove()} disabled={busy !== null}>
+              {busy === "remove" ? "Removing..." : "Remove"}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </Card>
   );

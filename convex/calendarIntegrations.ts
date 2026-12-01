@@ -33,7 +33,7 @@ import { calendarInstant } from "./calendarBusy.lib";
 import { emailErrorDetails, toResendSendError } from "./emailLog.lib";
 import { externalDisplayName } from "./ownerMatching.lib";
 import { googleAttendeeEmails } from "./meetingAttendees.lib";
-import { PRODUCT_NAME } from "./brand.lib";
+import { loadSystemSenderName } from "./companyProfileActions";
 
 const providerValidator = v.union(v.literal("google_meet"), v.literal("zoom"));
 const meetingInputValidator = {
@@ -586,7 +586,7 @@ async function sendMeetingEmails(
   const from =
     creatorSender?.from ||
     process.env.RESEND_FROM_EMAIL?.trim() ||
-    `${PRODUCT_NAME} <onboarding@resend.dev>`;
+    `${await loadSystemSenderName(ctx)} <onboarding@resend.dev>`;
   const replyTo = creatorSender?.email ?? input.replyTo;
   const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
   const resend = new Resend(apiKey);

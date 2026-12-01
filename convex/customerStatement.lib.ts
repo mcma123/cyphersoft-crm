@@ -1,4 +1,4 @@
-import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
+import type { CompanyProfile } from "./brand.lib.ts";
 
 // Customer statement maths (pure; no database). A statement shows what one customer (organization) was
 // charged and paid over a date range: a Balance Forward for everything before `from`, then each
@@ -176,20 +176,40 @@ export function normalizeCustomerName(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+/** Company block printed at the top of every statement (same details as the invoice). */
+export type StatementCompany = {
+  name: string;
+  legalName: string;
+  addressLines: string[];
+  phone: string;
+  email: string;
+  vatNumber: string;
+  registrationNumber: string;
+  /** Uploaded company logo, or null to print none. */
+  logoUrl: string | null;
+};
+
 /** Everything a statement preview or PDF needs. `statementNumber` is null until it is issued. */
 export type CustomerStatementDocument = CustomerStatement & {
   statementNumber: string | null;
   statementDate: string;
+  company: StatementCompany;
   customer: { name: string; contactName: string | null; addressLines: string[] };
 };
 
-/** Company block printed at the top of every statement (same details as the invoice). */
-export const STATEMENT_COMPANY = {
-  name: DEFAULT_COMPANY_PROFILE.companyName,
-  addressLines: DEFAULT_COMPANY_PROFILE.addressLines,
-  phone: DEFAULT_COMPANY_PROFILE.phone,
-  email: DEFAULT_COMPANY_PROFILE.email,
-};
+/** The statement's company block from the live Company Profile. */
+export function statementCompany(profile: CompanyProfile, logoUrl: string | null = null): StatementCompany {
+  return {
+    name: profile.companyName,
+    legalName: profile.legalName,
+    addressLines: [...profile.addressLines],
+    phone: profile.phone,
+    email: profile.email,
+    vatNumber: profile.vatNumber,
+    registrationNumber: profile.registrationNumber,
+    logoUrl,
+  };
+}
 
 /** "30/11/2026" from "2026-11-30". */
 export function formatStatementDate(value: string) {

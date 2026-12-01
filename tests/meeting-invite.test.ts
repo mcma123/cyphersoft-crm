@@ -4,22 +4,29 @@ import test from "node:test";
 import { meetingInviteAttachment, meetingInviteUid } from "../convex/bookingSlots.lib.ts";
 import { INVITE_ATTACHED_TEXT, calendarLinks, withCalendarLinks } from "../convex/addToCalendar.lib.ts";
 
+const domain = "cyphersoft.co.za";
+
 test("a Google Meet meeting's invite uses Google's own UID, so it merges with Google's invitation", () => {
   assert.equal(
-    meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "google_meet", providerEventId: "g20d4c" }),
+    meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "google_meet", providerEventId: "g20d4c" }, domain),
     "g20d4c@google.com",
   );
 });
 
 test("other meetings share one CRM UID per meeting", () => {
-  assert.equal(meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "zoom" }), "crm-n17c@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "zoom" }, domain), "crm-n17c@cyphersoft.co.za");
   assert.equal(
-    meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "google_meet" }),
+    meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "google_meet" }, domain),
     "crm-n17c@cyphersoft.co.za",
   );
-  assert.equal(meetingInviteUid({ demoId: "n979" }), "crm-demo-n979@cyphersoft.co.za");
-  assert.equal(meetingInviteUid({ bookingLinkId: "tn73" }), "booking-tn73@cyphersoft.co.za");
-  assert.equal(meetingInviteUid({ calendarEventId: "demo:n979" }), "crm-demo-n979@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ demoId: "n979" }, domain), "crm-demo-n979@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ bookingLinkId: "tn73" }, domain), "booking-tn73@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ calendarEventId: "demo:n979" }, domain), "crm-demo-n979@cyphersoft.co.za");
+});
+
+test("the CRM UID uses the company's own sender domain", () => {
+  assert.equal(meetingInviteUid({ calendarEventId: "n17c" }, "acme.example"), "crm-n17c@acme.example");
+  assert.equal(meetingInviteUid({ bookingLinkId: "tn73" }, "acme.example"), "booking-tn73@acme.example");
 });
 
 test("the invite.ics attachment carries the join link and defaults to a 60-minute meeting", () => {
