@@ -24,7 +24,7 @@ This slice owns the Emails module (`/emails`): the page shell with Send, Templat
 - `application/emails-navigation.ts`: `parseEmailsSearch` accepts `section: "send" | "templates" | "reports" | "settings"`, an optional `templateId`, and the report filter params (only with `section=reports`); `resolveEmailsSection` falls back to `send` for editors and `settings` for view-only profiles (also when a view-only user requests send/templates); `sendWithTemplateSearch(templateId)` builds the "use template" link.
 - `ui/emails-page.tsx` (`EmailsPage`): AppShell header "Emails" and URL-driven Tabs (tab change navigates). The Send tab stays mounted (`forceMount`, hidden when inactive) so a draft survives tab switches. Templates `onUseTemplate` navigates to `section=send&templateId=...`.
 - Settings section renders `EmailSettingsPanel` (personal sender + "Name in emails"), `SignatureSettingsSection`, and `PriceListPanel` (everyone downloads; admins/sales managers upload/replace/remove, enforced in `convex/emailAttachments.ts`). User-facing copy refers to this place as "Emails > Settings".
-- Sender rules: personal sender addresses use the fixed `supportyourschool.co.za` domain; the browser submits only the local part; Convex validates, enforces uniqueness, and builds the address. Sender settings are separate from login email fields.
+- Sender rules: personal sender addresses use the fixed company email (`DEFAULT_COMPANY_PROFILE.emailSenderDomain`) domain; the browser submits only the local part; Convex validates, enforces uniqueness, and builds the address. Sender settings are separate from login email fields.
 
 ### Send page
 
@@ -39,7 +39,7 @@ This slice owns the Emails module (`/emails`): the page shell with Send, Templat
 - All message editors and formatted previews use shared `EmailBodyEditor`/`EmailBodyPreview`. Templates carry optional serialized `bodyDocument` through create/edit/duplicate, selection, and Save as template; bulk sends pass `messageDocument` and preserve it for retries. Regular template limits count visible text. Saved signatures display at half their prior size through shared `signatureDisplayWidth`; stored PNGs are unchanged.
 
 - `ui/use-email-templates.ts` exposes `useEmailTemplates()`, `useEmailTemplate(id)`, and `emailTemplateRefs` (= `api.emailTemplates`); the hook accepts plain string ids and casts them to Convex ids.
-- `ui/templates-panel.tsx` exports `TemplatesPanel({ onUseTemplate? })`: search, Mine/Shared/All filter, stored sort (`core-crm:emails:templates:sort:v1`), and card actions (use, edit, duplicate, share/unshare, archive).
+- `ui/templates-panel.tsx` exports `TemplatesPanel({ onUseTemplate? })`: search, Mine/Shared/All filter, stored sort (`cyphersoft:emails:templates:sort:v1`), and card actions (use, edit, duplicate, share/unshare, archive).
 - `ui/template-editor-sheet.tsx` exports `TemplateEditorSheet({ open, onOpenChange, initial?, templateId?, onSaved? })`; without `templateId` it creates (also used for "Save as template").
 - Templates are private to their owner unless shared. Only `sales_manager`/`admin` share/unshare and may edit or archive shared templates owned by others. Archive is a soft delete. Duplicates belong to the caller and start unshared.
 - Users without `can("emails", "edit")` (e.g. Product / Stock Manager) see a no-permission message instead of the library.

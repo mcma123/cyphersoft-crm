@@ -12,14 +12,14 @@ test("a Google Meet meeting's invite uses Google's own UID, so it merges with Go
 });
 
 test("other meetings share one CRM UID per meeting", () => {
-  assert.equal(meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "zoom" }), "crm-n17c@supportyourschool.co.za");
+  assert.equal(meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "zoom" }), "crm-n17c@cyphersoft.co.za");
   assert.equal(
     meetingInviteUid({ calendarEventId: "n17c", conferenceProvider: "google_meet" }),
-    "crm-n17c@supportyourschool.co.za",
+    "crm-n17c@cyphersoft.co.za",
   );
-  assert.equal(meetingInviteUid({ demoId: "n979" }), "crm-demo-n979@supportyourschool.co.za");
-  assert.equal(meetingInviteUid({ bookingLinkId: "tn73" }), "booking-tn73@supportyourschool.co.za");
-  assert.equal(meetingInviteUid({ calendarEventId: "demo:n979" }), "crm-demo-n979@supportyourschool.co.za");
+  assert.equal(meetingInviteUid({ demoId: "n979" }), "crm-demo-n979@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ bookingLinkId: "tn73" }), "booking-tn73@cyphersoft.co.za");
+  assert.equal(meetingInviteUid({ calendarEventId: "demo:n979" }), "crm-demo-n979@cyphersoft.co.za");
 });
 
 test("the invite.ics attachment carries the join link and defaults to a 60-minute meeting", () => {
@@ -29,7 +29,7 @@ test("the invite.ics attachment carries the join link and defaults to a 60-minut
     title: "Eastern Hills Academy demo",
     joinUrl: "https://meet.google.com/fii-bcxt-hdc",
     organizerName: "Tubs",
-    organizerEmail: "nthabiseng@supportyourschool.co.za",
+    organizerEmail: "nthabiseng@cyphersoft.co.za",
     attendeeEmail: "lead@example.com",
     now: "2026-11-11T08:00:00.000Z",
   });

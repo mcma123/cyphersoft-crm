@@ -82,14 +82,14 @@ test("settings are validated, and old single-window settings use the new default
 
 test("the calendar invite and the 30-minute reminder", () => {
   const ics = bookingInviteIcs({
-    uid: "booking-1@supportyourschool.co.za",
+    uid: "booking-1@cyphersoft.co.za",
     startAt: "2026-10-20T06:30:00.000Z",
     endAt: "2026-10-20T07:00:00.000Z",
     title: "Meeting: Thandi, Greenfield",
     description: "Good day\nThank you; see you",
     joinUrl: "https://meet.google.com/abc",
     organizerName: "Mike",
-    organizerEmail: "mike@supportyourschool.co.za",
+    organizerEmail: "mike@cyphersoft.co.za",
     attendeeName: "Thandi",
     attendeeEmail: "thandi@example.com",
     now: "2026-10-19T06:00:00.000Z",
@@ -151,7 +151,7 @@ test("Google appointment-page links are sent as the CRM booking link", async () 
   assert.equal(lib.usesGoogleAppointmentLink(`Book here: ${google}`), true);
   assert.equal(lib.usesGoogleAppointmentLink(`Book: ${short}.`), true);
   assert.equal(lib.usesGoogleAppointmentLink("https://calendar.google.com/calendar/u/0/r"), false);
-  assert.equal(lib.usesGoogleAppointmentLink("https://supportyourschool.co.za/apps/"), false);
+  assert.equal(lib.usesGoogleAppointmentLink("https://cyphersoft.co.za/apps/"), false);
   assert.equal(lib.isGoogleAppointmentLink(google), true);
   assert.deepEqual(lib.personalVariablesIn(`Book: ${google}`), ["{{booking_link}}"]);
 
@@ -168,7 +168,7 @@ test("Google appointment-page links are sent as the CRM booking link", async () 
       type: "paragraph",
       content: [
         { type: "text", text: "Tubs Booking", marks: [{ type: "link", attrs: { href: google, target: "_blank" } }] },
-        { type: "text", text: " or our site", marks: [{ type: "link", attrs: { href: "https://supportyourschool.co.za/" } }] },
+        { type: "text", text: " or our site", marks: [{ type: "link", attrs: { href: "https://cyphersoft.co.za/" } }] },
       ],
     }],
   });
@@ -177,7 +177,7 @@ test("Google appointment-page links are sent as the CRM booking link", async () 
   assert.equal(first.text, "Tubs Booking");
   assert.equal(first.marks[0].attrs.href, crm);
   assert.equal(first.marks[0].attrs.target, "_blank");
-  assert.equal(second.marks[0].attrs.href, "https://supportyourschool.co.za/");
+  assert.equal(second.marks[0].attrs.href, "https://cyphersoft.co.za/");
   const unchanged = JSON.parse(personalizeEmailDocument(serialized, (text) => lib.renderBulkEmailTemplate(text, values)));
   assert.equal(unchanged.content[0].content[0].marks[0].attrs.href, google);
 });
@@ -248,12 +248,12 @@ test("the salesperson's calendar event lists who booked", () => {
   });
   assert.ok(
     description.startsWith(
-      "Booked by: Robynne Thornton\nSchool / organisation: Kloof Junior Primary\nEmail: robynne@example.com\nPhone: 082 123 4567\n\nThanks for booking.",
+      "Booked by: Robynne Thornton\nOrganization: Kloof Junior Primary\nEmail: robynne@example.com\nPhone: 082 123 4567\n\nThanks for booking.",
     ),
   );
-  assert.match(description, /Booked through Support Your School's booking page\.$/);
+  assert.match(description, /Booked through Cyphersoft's booking page\.$/);
   const noPhone = bookingEventDescription({ name: "A", email: "a@b.co", phone: "", company: null, confirmationMessage: "" });
-  assert.equal(noPhone, "Booked by: A\nEmail: a@b.co\n\nBooked through Support Your School's booking page.");
+  assert.equal(noPhone, "Booked by: A\nEmail: a@b.co\n\nBooked through Cyphersoft's booking page.");
 });
 
 test("booking phone is required and must look like a phone number", () => {

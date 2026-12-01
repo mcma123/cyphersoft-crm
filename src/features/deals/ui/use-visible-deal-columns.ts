@@ -4,7 +4,7 @@ import {
   type DealFilterColumn,
 } from "@/features/deals/application/filter-deals";
 
-const STORAGE_KEY = "core-crm:deals:visible-columns:v1";
+const STORAGE_KEY = "cyphersoft:deals:visible-columns:v1";
 const allColumns = dealFilterColumns.map((column) => column.key);
 const validColumns = new Set<DealFilterColumn>(allColumns);
 

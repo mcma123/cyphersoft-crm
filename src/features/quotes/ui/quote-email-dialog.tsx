@@ -261,7 +261,7 @@ export function QuoteEmailDialog({
                 Send {target ? documentLabel(target).toLowerCase() : "quote"}
               </DialogTitle>
               <DialogDescription>
-                Compose the email and send the PDF directly from Core CRM.
+                Compose the email and send the PDF directly from the CRM.
               </DialogDescription>
             </DialogHeader>
           </div>

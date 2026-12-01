@@ -45,6 +45,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useSession } from "@/lib/use-session";
 import type { ModuleKey } from "@/lib/use-session";
 import { api } from "../../convex/_generated/api";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 type NavItem = { title: string; url: string; icon: LucideIcon; mod: ModuleKey };
 
@@ -160,15 +161,15 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r-0">
       <SidebarHeader className="border-b border-sidebar-border/60">
         <Link to="/" className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#ff0a4b] text-white font-bold">
-            SYS
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
+            CS
           </div>
           {!collapsed && (
             <div className="flex flex-col leading-tight">
               <span className="text-sm font-semibold text-sidebar-foreground">
-                Support Your Schools
+                {PRODUCT_NAME}
               </span>
-              <span className="text-[11px] text-sidebar-foreground/70">Internal Workspace</span>
+              <span className="text-[11px] text-sidebar-foreground/70">Sales Workspace</span>
             </div>
           )}
         </Link>

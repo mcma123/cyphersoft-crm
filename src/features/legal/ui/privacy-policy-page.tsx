@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { LegalPageLayout } from "./legal-page-layout";
-
-const CONTACT_EMAIL = "info@supportyourschool.co.za";
+import { CONTACT_EMAIL, PRODUCT_NAME } from "@/lib/brand";
 
 function Section({ children, title }: { children: ReactNode; title: string }) {
   return (
@@ -16,13 +15,13 @@ export function PrivacyPolicyPage() {
   return (
     <LegalPageLayout
       title="Privacy Policy"
-      description="This policy explains how Support Your Schools CRM collects, uses, stores, and protects information when you use our customer relationship management and meeting tools."
+      description={`This policy explains how ${PRODUCT_NAME} collects, uses, stores, and protects information when you use our customer relationship management and meeting tools.`}
     >
       <Section title="1. Who we are">
         <p>
-          Support Your Schools CRM provides customer relationship management, reporting,
+          Cyphersoft CRM provides customer relationship management, reporting,
           communication, and meeting-scheduling tools. References to “we”, “us”, and “our” mean the
-          operator of Support Your Schools CRM.
+          operator of Cyphersoft CRM.
         </p>
       </Section>
 
@@ -152,7 +151,7 @@ export function PrivacyPolicyPage() {
         <p>
           For privacy questions or requests, email{" "}
           <a
-            href="mailto:info@supportyourschool.co.za"
+            href={`mailto:${CONTACT_EMAIL}`}
             className="font-medium text-[#d9003a] underline"
           >
             {CONTACT_EMAIL}

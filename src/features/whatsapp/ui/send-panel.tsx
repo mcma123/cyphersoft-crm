@@ -132,7 +132,7 @@ export function WhatsAppSendPanel() {
           name: sample?.name ?? "Thandi Nkosi",
           company: sample?.company ?? "Sunrise Primary",
           senderName: preview?.senderName ?? "You",
-          bookingLink: "https://crm.supportyourschool.co.za/book/…",
+          bookingLink: "https://crm.example.com/book/…",
         }),
       )
     : "";

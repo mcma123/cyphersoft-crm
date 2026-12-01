@@ -3,11 +3,12 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v, ConvexError } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
 const defaultWorkspaceSettings = {
   id: "workspace_defaults",
-  companyName: "Relay Solutions (Pty) Ltd",
-  website: "https://relay.co.za",
+  companyName: DEFAULT_COMPANY_PROFILE.companyName,
+  website: DEFAULT_COMPANY_PROFILE.website,
   currency: "ZAR",
   timeZone: "Africa/Johannesburg",
   updatedAt: "",

@@ -127,7 +127,7 @@ export function ProductsPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [productSort, setProductSort] = useStoredListSort(
-    "core-crm:products:sort:v1",
+    "cyphersoft:products:sort:v1",
     PRODUCT_SORT_OPTIONS,
     DEFAULT_PRODUCT_SORT,
   );

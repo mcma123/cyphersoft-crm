@@ -41,9 +41,9 @@ import { api } from "../../convex/_generated/api";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard - Relay CRM" },
+      { title: "Dashboard - Cyphersoft CRM" },
       { name: "description", content: "Sales pipeline, leads, deals, and tasks at a glance." },
-      { property: "og:title", content: "Relay CRM" },
+      { property: "og:title", content: "Cyphersoft CRM" },
       { property: "og:description", content: "Simple, fast CRM for modern sales teams." },
     ],
   }),

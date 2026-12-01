@@ -287,7 +287,7 @@ async function main() {
       scheduledDate: "2026-07-25",
       scheduledTime: "10:00",
       type: "Online",
-      productLabel: "Core CRM",
+      productLabel: "Cyphersoft CRM",
       attendeeLabels: ["Principal", "IT Coordinator"],
       notes: "Scheduled from smoke test",
     });

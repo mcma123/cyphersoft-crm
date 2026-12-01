@@ -1,6 +1,5 @@
 import { applyQuoteDocumentPolicy, QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_BANKING_LINES } from "../../../../convex/quoteDocumentPolicy.lib";
 import { formatCurrency } from "@/core/utils/money";
-import { SYS_LOGO_DATA_URI } from "./invoice-logo";
 import { singleDiscountPercentLabel } from "../../../../convex/quoteReview.lib";
 
 export type QuoteDocumentData = {
@@ -269,11 +268,6 @@ function DeliveryNoteDocumentPreview({ document }: { document: QuoteDocumentData
             <div>{details.companyEmail}</div>
             <div>VAT Registration No. {details.vatNumber}</div>
           </div>
-          <img
-            src={SYS_LOGO_DATA_URI}
-            alt="Support Your School"
-            className="h-[108px] w-[83px] object-contain"
-          />
         </div>
 
         <div className="mt-9 text-[20px] text-[#00465a]">Delivery Note</div>
@@ -353,11 +347,6 @@ function InvoiceDocumentPreview({ document }: { document: QuoteDocumentData }) {
             <div>{details.companyEmail}</div>
             <div>VAT Registration No. {details.vatNumber}</div>
           </div>
-          <img
-            src={SYS_LOGO_DATA_URI}
-            alt="Support Your School"
-            className="h-[108px] w-[83px] object-contain"
-          />
         </div>
 
         <div className="mt-9 text-[20px] text-[#00465a]">{heading}</div>
@@ -734,7 +723,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
       <div class="hero">
         <div class="hero-row">
           <div class="brand">
-            <div class="logo">S</div>
+            <div class="logo">C</div>
             <div>
               <div class="title">${escapeHtml(document.title)}</div>
               <div class="status">${escapeHtml(document.status)}</div>

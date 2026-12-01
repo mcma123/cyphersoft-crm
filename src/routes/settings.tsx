@@ -69,7 +69,7 @@ import { adminProfiles, type AdminProfileKey } from "@/features/admin/domain/adm
 import { api } from "../../convex/_generated/api";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Settings - Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Settings - Cyphersoft CRM" }] }),
   component: SettingsPage,
 });
 
@@ -132,8 +132,8 @@ const timeZoneOptions = [
 ];
 const autoSignOutOptions = [15, 30, 60, 120, 480];
 const defaultWorkspaceSettings: WorkspaceSettingsForm = {
-  companyName: "Relay Solutions (Pty) Ltd",
-  website: "https://relay.co.za",
+  companyName: "Cyphersoft",
+  website: "https://cyphersoft.co.za",
   currency: "ZAR",
   timeZone: "Africa/Johannesburg",
 };
@@ -556,7 +556,7 @@ function WorkspaceSettingsPanel() {
     <Card className="p-6">
       <h2 className="text-base font-semibold">Workspace details</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        Your organization&apos;s profile within Relay CRM.
+        Your company&apos;s profile within Cyphersoft CRM.
       </p>
 
       <SettingsFeedback error={error} success={success} />

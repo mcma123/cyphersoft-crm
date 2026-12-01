@@ -1,7 +1,7 @@
 import { applyQuoteDocumentPolicy, QUOTE_DOCUMENT_BANKING, QUOTE_DOCUMENT_BANKING_LINES } from "./quoteDocumentPolicy.lib";
 import { jsPDF } from "jspdf";
-import { SYS_LOGO_DATA_URI } from "./quoteDocumentLogo";
 import { singleDiscountPercentLabel } from "./quoteReview.lib";
+import { PRODUCT_NAME } from "./brand.lib";
 
 export type EmailDocumentData = {
   kind: "quote" | "invoice" | "deliveryNote";
@@ -157,7 +157,6 @@ function drawDeliveryNoteDocument(pdf: jsPDF, document: EmailDocumentData) {
     `VAT Registration No. ${details.vatNumber}`,
   ];
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
-  pdf.addImage(SYS_LOGO_DATA_URI, "PNG", 511.5, 36, 82.5, 108);
 
   pdf.setTextColor(INVOICE_TEAL);
   pdf.setFontSize(18);
@@ -281,7 +280,6 @@ function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData) {
     `VAT Registration No. ${details.vatNumber}`,
   ];
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
-  pdf.addImage(SYS_LOGO_DATA_URI, "PNG", 511.5, 36, 82.5, 108);
 
   pdf.setTextColor(INVOICE_TEAL);
   pdf.setFontSize(18);
@@ -492,7 +490,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData) {
     title: `${document.title} ${document.number}`,
     subject: `${document.title} for ${document.billTo.name}`,
     author: document.from.companyName,
-    creator: "Core CRM",
+    creator: PRODUCT_NAME,
   });
   if (document.kind === "deliveryNote" && document.deliveryDetails) {
     drawDeliveryNoteDocument(pdf, document);

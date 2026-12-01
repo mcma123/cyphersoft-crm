@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 interface LegalPageLayoutProps {
   children: ReactNode;
@@ -13,7 +14,7 @@ export function LegalPageLayout({ children, description, title }: LegalPageLayou
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-5">
           <Link to="/landing" className="font-semibold text-slate-950 hover:text-[#d9003a]">
-            Support Your Schools CRM
+            {PRODUCT_NAME}
           </Link>
           <Link to="/login" className="text-sm font-medium text-[#d9003a] hover:underline">
             Sign in
@@ -36,7 +37,7 @@ export function LegalPageLayout({ children, description, title }: LegalPageLayou
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl flex-col gap-3 px-6 py-8 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} Support Your Schools CRM</span>
+          <span>© {new Date().getFullYear()} {PRODUCT_NAME}</span>
           <nav className="flex gap-5" aria-label="Legal">
             <Link to="/privacy-policy" className="hover:text-slate-950 hover:underline">
               Privacy Policy

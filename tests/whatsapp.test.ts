@@ -43,7 +43,7 @@ test("South African numbers normalise to WhatsApp digits", () => {
 const template = {
   components: [
     { type: "HEADER", format: "TEXT", text: "Hi {{1}}" },
-    { type: "BODY", text: "Hello {{1}}, {{2}} here from Support Your School. Book a demo for {{3}}." },
+    { type: "BODY", text: "Hello {{1}}, {{2}} here from Cyphersoft. Book a demo for {{3}}." },
     { type: "FOOTER", text: "Reply STOP to opt out" },
     { type: "BUTTONS", buttons: [{ type: "URL", text: "Book", url: "https://x.test/{{1}}" }, { type: "QUICK_REPLY", text: "Later" }] },
   ],
@@ -67,10 +67,10 @@ test("params render from the recipient and the preview fills the text", () => {
   ];
   assert.equal(validateParamMapping(template, mapping), null);
   const params = renderTemplateParams(mapping, { name: "Thandi Nkosi", company: "", senderName: "Barry" });
-  assert.deepEqual(params, ["Thandi", "Thandi", "Barry", "your school", "demo"]);
+  assert.deepEqual(params, ["Thandi", "Thandi", "Barry", "your organization", "demo"]);
   assert.equal(
     previewTemplateText(template, params),
-    "Hi Thandi\n\nHello Thandi, Barry here from Support Your School. Book a demo for your school.\n\nReply STOP to opt out",
+    "Hi Thandi\n\nHello Thandi, Barry here from Cyphersoft. Book a demo for your organization.\n\nReply STOP to opt out",
   );
   assert.match(validateParamMapping(template, mapping.slice(0, 2)) ?? "", /needs 5 values/);
   assert.match(

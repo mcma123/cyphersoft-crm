@@ -9,7 +9,7 @@ test("detects a lead header row below workbook title rows", () => {
   XLSX.utils.book_append_sheet(
     workbook,
     XLSX.utils.aoa_to_sheet([
-      ["Support Your School — School CRM"],
+      ["Cyphersoft — Organization CRM"],
       ["Pipeline tracker | Updated weekly"],
       ["School Name", "Contact ", "Role", "Phone", "Email", "Status", "Deal Value (R)"],
       [

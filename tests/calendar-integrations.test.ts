@@ -240,24 +240,24 @@ test("builds provider-specific fallback meeting emails", () => {
 });
 
 test("meeting emails are sent from the creator's own address on the sending domain", () => {
-  const domain = "supportyourschool.co.za";
+  const domain = "cyphersoft.co.za";
   assert.equal(
     meetingSenderEmail(
-      { settingsEmail: "Mcmarsh@SupportYourSchool.co.za", providerEmail: "other@supportyourschool.co.za" },
+      { settingsEmail: "Jane@Cyphersoft.co.za", providerEmail: "other@cyphersoft.co.za" },
       domain,
     ),
-    "mcmarsh@supportyourschool.co.za",
+    "jane@cyphersoft.co.za",
   );
   assert.equal(
-    meetingSenderEmail({ settingsEmail: null, providerEmail: "mcmarsh@supportyourschool.co.za" }, domain),
-    "mcmarsh@supportyourschool.co.za",
+    meetingSenderEmail({ settingsEmail: null, providerEmail: "jane@cyphersoft.co.za" }, domain),
+    "jane@cyphersoft.co.za",
   );
   assert.equal(
-    meetingSenderEmail({ providerEmail: "someone@gmail.com", loginEmail: "tino@supportyourschool.co.za" }, domain),
-    "tino@supportyourschool.co.za",
+    meetingSenderEmail({ providerEmail: "someone@gmail.com", loginEmail: "tino@cyphersoft.co.za" }, domain),
+    "tino@cyphersoft.co.za",
   );
   assert.equal(meetingSenderEmail({ providerEmail: "someone@gmail.com", loginEmail: "x@cyphersoftai.com" }, domain), null);
-  assert.equal(meetingSenderEmail({ loginEmail: "evil@notsupportyourschool.co.za" }, domain), null);
+  assert.equal(meetingSenderEmail({ loginEmail: "evil@notcyphersoft.co.za" }, domain), null);
 });
 
 test("calendar shows UTC meeting times in the workspace time zone and leaves local times alone", () => {

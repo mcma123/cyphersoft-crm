@@ -33,10 +33,8 @@ new Function("require", "module", "exports", bundle.outputFiles[0].text)(
 const { createQuoteDocumentPdf, createEmailDocumentPdf, QuoteDocumentPreview,
   applyQuoteDocumentPolicy, getQuoteShipTo, createElement, renderToStaticMarkup } = loaded.exports;
 
-const bankingLines = [
-  "Name: Support Your School", "Bank: FNB", "Branch: Melrose Arch / 250655",
-  "Account Number: 62377013760", "Terms: 30 Days from Invoice",
-];
+// The default company profile has no bank account yet, so only the populated lines print.
+const bankingLines = ["Name: Cyphersoft", "Terms: 30 Days from Invoice"];
 
 function fixture(kind, count = 1) {
   return {
@@ -45,7 +43,7 @@ function fixture(kind, count = 1) {
     status: kind === "quote" ? "Draft" : "Paid", date: "2026-10-06",
     schoolName: "Test School", ownerName: "Test User", website: "https://example.com",
     billTo: { name: "Test School", contactName: null, website: null, city: null },
-    from: { companyName: "support your schools", representative: "Test User", website: "https://example.com" },
+    from: { companyName: "stale sender company", representative: "Test User", website: "https://example.com" },
     payment: { bankName: "Name Bank", branchName: "Main Branch", accountNumber: "123-456-7890", reference: "Reference" },
     items: Array.from({ length: count }, (_, i) => ({ id: String(i), productName: `Product ${i + 1}`, quantity: 1, unitPriceZar: 100, lineTotalZar: 100 })),
     adjustments: [], totalZar: count * 115,
@@ -54,9 +52,9 @@ function fixture(kind, count = 1) {
       lineSubtotalZar: count * 100, discountTotalZar: 0, subtotalZar: count * 100,
       taxZar: count * 15, shippingZar: 0, grandTotalZar: count * 115,
       paymentZar: 0, balanceDueZar: count * 115,
-      companyAddressLines: ["WeWork Rosebank", "173 Oxford Rd, Rosebank, Johannesburg", "Gauteng 2196"],
-      companyPhone: "082 898 4815", companyEmail: "info@supportyourschool.co.za",
-      vatNumber: "4810264376", bankingTerms: "Old terms",
+      companyAddressLines: ["1 Example Street", "Sandton, Johannesburg", "Gauteng 2196"],
+      companyPhone: "011 000 0000", companyEmail: "info@cyphersoft.co.za",
+      vatNumber: "4000000000", bankingTerms: "Old terms",
     },
   };
 }
@@ -64,10 +62,10 @@ function fixture(kind, count = 1) {
 for (const kind of ["quote", "invoice"]) {
   test(`${kind} preview overrides stale settings and retains its final banking section`, () => {
     const html = renderToStaticMarkup(createElement(QuoteDocumentPreview, { document: fixture(kind, 60) }));
-    assert.ok(html.includes("SUPPORT YOUR SCHOOL"));
+    assert.ok(html.includes("CYPHERSOFT"));
     assert.ok(html.includes("Banking Details"));
     for (const line of bankingLines) assert.ok(html.includes(line), line);
-    for (const old of ["support your schools", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!html.includes(old), old);
+    for (const old of ["stale sender company", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!html.includes(old), old);
     assert.ok(html.includes("Product 60"));
     assert.ok(html.includes("min-h-[1056px]"));
   });
@@ -89,7 +87,7 @@ for (const kind of ["quote", "invoice"]) {
           const content = await page.getTextContent();
           const strings = content.items.filter(item => "str" in item);
           const text = strings.map(item => item.str).join("\n");
-          assert.ok(text.includes("SUPPORT YOUR SCHOOL"), `heading on page ${i}`);
+          assert.ok(text.includes("CYPHERSOFT"), `heading on page ${i}`);
           pages.push(text);
           if (i === pdf.numPages) {
             for (const line of ["Banking Details", ...bankingLines]) {
@@ -100,7 +98,7 @@ for (const kind of ["quote", "invoice"]) {
           }
         }
         const text = pages.join("\n");
-        for (const old of ["support your schools", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!text.includes(old), old);
+        for (const old of ["stale sender company", "Name Bank", "123-456-7890", "Old terms"]) assert.ok(!text.includes(old), old);
         extracted.push(text);
         await pdf.destroy();
       }
@@ -114,9 +112,9 @@ test("fixed identity survives absent sender/payment values without mutating sour
   document.from.companyName = "";
   document.payment = { bankName: "", branchName: "", accountNumber: "", reference: "QT0001" };
   const normalized = applyQuoteDocumentPolicy(document);
-  assert.equal(normalized.from.companyName, "SUPPORT YOUR SCHOOL");
-  assert.equal(normalized.payment.accountName, "Support Your School");
-  assert.equal(normalized.payment.accountNumber, "62377013760");
+  assert.equal(normalized.from.companyName, "CYPHERSOFT");
+  assert.equal(normalized.payment.accountName, "Cyphersoft");
+  assert.equal(normalized.payment.accountNumber, "");
   assert.equal(document.from.companyName, "");
   assert.equal(normalized.from.representative, document.from.representative);
   assert.equal(normalized.invoiceDetails.terms, "Before delivery");

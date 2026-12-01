@@ -15,12 +15,12 @@ import {
 
 test("typed emails of team members become those team members; others stay outside guests", () => {
   const users = new Map([
-    ["barry@supportyourschool.co.za", "user-barry"],
-    ["mcmarsh@supportyourschool.co.za", "user-mcmarsh"],
+    ["barry@cyphersoft.co.za", "user-barry"],
+    ["mcmarsh@cyphersoft.co.za", "user-mcmarsh"],
   ]);
   assert.deepEqual(
     splitTeamEmails(
-      ["Barry@SupportYourSchool.co.za", "mcmarsh.fif@gmail.com", "mcmarsh@supportyourschool.co.za", "MCMARSH.fif@gmail.com", "bad"],
+      ["Barry@Cyphersoft.co.za", "mcmarsh.fif@gmail.com", "mcmarsh@cyphersoft.co.za", "MCMARSH.fif@gmail.com", "bad"],
       users,
       ["user-julie", "user-barry"],
     ),
@@ -64,30 +64,30 @@ test("keeps the existing attendee label and only adds or removes names", () => {
 
 test("Google attendee list leaves out the organizer and duplicates", () => {
   assert.deepEqual(
-    googleAttendeeEmails(["Barry@SYS.co.za", "barry@sys.co.za", "me@sys.co.za", "bad"], "ME@sys.co.za"),
-    ["barry@sys.co.za"],
+    googleAttendeeEmails(["Barry@ACME.co.za", "barry@acme.co.za", "me@acme.co.za", "bad"], "ME@acme.co.za"),
+    ["barry@acme.co.za"],
   );
 });
 
 test("maps Google guests to team members and outside emails", () => {
   const users = new Map([
-    ["barry@sys.co.za", "user-barry"],
-    ["julie.sales@sys.co.za", "user-julie"],
+    ["barry@acme.co.za", "user-barry"],
+    ["julie.sales@acme.co.za", "user-julie"],
   ]);
   const mapped = mapGoogleAttendees(
     [
-      { email: "organizer@sys.co.za", organizer: true, self: true },
-      { email: "Barry@sys.co.za" },
-      { email: "julie.sales@sys.co.za" },
+      { email: "organizer@acme.co.za", organizer: true, self: true },
+      { email: "Barry@acme.co.za" },
+      { email: "julie.sales@acme.co.za" },
       { email: "principal@school.co.za" },
       { email: "room@resource.calendar.google.com", resource: true },
     ],
     users,
-    "organizer@sys.co.za",
+    "organizer@acme.co.za",
   );
   assert.deepEqual(mapped.userIds, ["user-barry", "user-julie"]);
-  assert.deepEqual(mapped.emails, ["barry@sys.co.za", "julie.sales@sys.co.za", "principal@school.co.za"]);
-  assert.equal(sameSet(mapped.emails, ["PRINCIPAL@school.co.za", "barry@sys.co.za", "julie.sales@sys.co.za"]), true);
+  assert.deepEqual(mapped.emails, ["barry@acme.co.za", "julie.sales@acme.co.za", "principal@school.co.za"]);
+  assert.equal(sameSet(mapped.emails, ["PRINCIPAL@school.co.za", "barry@acme.co.za", "julie.sales@acme.co.za"]), true);
   assert.equal(sameSet(["a"], ["a", "b"]), false);
 });
 

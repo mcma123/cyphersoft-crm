@@ -5,7 +5,7 @@ import {
 
 // Browser-persisted column visibility for the temporary "All Accounts" workspace.
 // Named saved views persist their own visible columns in Convex.
-const STORAGE_KEY = "core-crm:accounts:visible-columns:v1";
+const STORAGE_KEY = "cyphersoft:accounts:visible-columns:v1";
 const allColumns = accountFilterColumns.map((column) => column.key);
 const validColumns = new Set<AccountFilterColumn>(allColumns);
 

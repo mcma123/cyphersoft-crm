@@ -10,19 +10,19 @@ test("the lead, the team on the demo and outside guests are each told once; the 
   const recipients = rescheduleRecipients({
     customer: { name: "Thandi Mokoena", email: " Thandi@EasternHills.co.za " },
     team: [
-      { userId: "nthabiseng", name: "Nthabiseng", email: "nthabiseng@supportyourschool.co.za" },
-      { userId: "barry", name: "Barry", email: "barry@supportyourschool.co.za" },
-      { userId: "barry", name: "Barry", email: "barry@supportyourschool.co.za" },
+      { userId: "nthabiseng", name: "Nthabiseng", email: "nthabiseng@cyphersoft.co.za" },
+      { userId: "barry", name: "Barry", email: "barry@cyphersoft.co.za" },
+      { userId: "barry", name: "Barry", email: "barry@cyphersoft.co.za" },
       { userId: "julie", name: "Julie", email: null },
     ],
-    guests: ["thandi@easternhills.co.za", "BARRY@supportyourschool.co.za", "principal@easternhills.co.za", "nope"],
+    guests: ["thandi@easternhills.co.za", "BARRY@cyphersoft.co.za", "principal@easternhills.co.za", "nope"],
     changedByUserId: "nthabiseng",
   });
   assert.deepEqual(
     recipients.map((r) => [r.role, r.userId, r.email]),
     [
       ["customer", null, "thandi@easternhills.co.za"],
-      ["team", "barry", "barry@supportyourschool.co.za"],
+      ["team", "barry", "barry@cyphersoft.co.za"],
       ["team", "julie", null],
       ["guest", null, "principal@easternhills.co.za"],
     ],
@@ -32,7 +32,7 @@ test("the lead, the team on the demo and outside guests are each told once; the 
 test("no lead email: only the team and guests are told", () => {
   const recipients = rescheduleRecipients({
     customer: { name: "No email", email: "" },
-    team: [{ userId: "barry", name: "Barry", email: "barry@supportyourschool.co.za" }],
+    team: [{ userId: "barry", name: "Barry", email: "barry@cyphersoft.co.za" }],
     guests: [],
     changedByUserId: "someone-else",
   });

@@ -27,7 +27,7 @@ type SalesModuleProps = {
 export function SalesModule({ canEdit }: SalesModuleProps) {
   const page = useSalesPage(true);
   const [sort, setSort] = useStoredListSort(
-    "core-crm:quotes:sales:sort:v1",
+    "cyphersoft:quotes:sales:sort:v1",
     SALE_SORT_OPTIONS,
     DEFAULT_SALE_SORT,
   );

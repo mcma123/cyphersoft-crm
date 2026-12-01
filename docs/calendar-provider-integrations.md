@@ -42,7 +42,7 @@ The Zoom webhook secret token must match `ZOOM_WEBHOOK_SECRET_TOKEN`.
 - Google creates an event on the connected user's primary calendar, requests a Meet conference, and asks Google to notify attendees.
 - Meeting creation defaults to Google Meet when it is connected. Organizers can disable email invitations before creation or resend them later from meeting details.
 - Attendees may be active CRM users, CRM contacts or leads, or manually entered email addresses. Internal users without email receive in-app access only.
-- Zoom creates the meeting under the connected user. Core CRM sends and tracks attendee invitations through Resend.
+- Zoom creates the meeting under the connected user. Cyphersoft CRM sends and tracks attendee invitations through Resend.
 - Join links are returned only to the organizer, selected internal attendees, legacy attendees matched by account email, and administrators. Other calendar viewers can see the event without receiving its join link.
 - Provider meetings are owned by their creator. The creator or an administrator can cancel them; the provider is cancelled before the CRM record is soft-cancelled.
 - Only attendee join links are stored and displayed. Zoom host `start_url` values are never persisted.

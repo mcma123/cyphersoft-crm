@@ -19,7 +19,7 @@ This slice owns product catalog behavior and UI.
 
 - Products have no archive. Product deleters can enter selection mode on the Products table, select individual or all products, and bulk delete after confirmation (`products.deleteProducts`, at most 100 per call; the client batches larger selections). Single and bulk deletion share one helper that audits `product.deleted` with aggregate type `product`.
 
-- The Products table sort is client-side via `application/product-sort.ts` (Recently updated default, Date added, Name, Price, Stock quantity, SKU) with a browser-stored `SortMenu` choice (`core-crm:products:sort:v1`). Stock quantity sorting treats non-Tracked products as empty so they sort last. `getCatalog` rows include `createdAt` for "Date added".
+- The Products table sort is client-side via `application/product-sort.ts` (Recently updated default, Date added, Name, Price, Stock quantity, SKU) with a browser-stored `SortMenu` choice (`cyphersoft:products:sort:v1`). Stock quantity sorting treats non-Tracked products as empty so they sort last. `getCatalog` rows include `createdAt` for "Date added".
 
 ## Work Guidance
 

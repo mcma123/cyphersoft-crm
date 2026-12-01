@@ -1,3 +1,5 @@
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
+
 // Customer statement maths (pure; no database). A statement shows what one customer (school) was
 // charged and paid over a date range: a Balance Forward for everything before `from`, then each
 // invoice (+) and payment (−) inside the range with a running balance, and an ageing summary of
@@ -183,11 +185,11 @@ export type CustomerStatementDocument = CustomerStatement & {
 
 /** Company block printed at the top of every statement (same details as the invoice). */
 export const STATEMENT_COMPANY = {
-  name: "Support Your School",
-  addressLines: ["WeWork Rosebank", "173 Oxford Rd, Rosebank, Johannesburg", "Gauteng 2196"],
-  phone: "082 898 4815",
-  email: "info@supportyourschool.co.za",
-} as const;
+  name: DEFAULT_COMPANY_PROFILE.companyName,
+  addressLines: DEFAULT_COMPANY_PROFILE.addressLines,
+  phone: DEFAULT_COMPANY_PROFILE.phone,
+  email: DEFAULT_COMPANY_PROFILE.email,
+};
 
 /** "30/11/2026" from "2026-11-30". */
 export function formatStatementDate(value: string) {

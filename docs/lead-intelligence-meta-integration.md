@@ -15,10 +15,10 @@ Meta credentials and storage are isolated from Google Intelligence and Calendar.
 
 Create a Business-type app in Meta for Developers under the Business Portfolio that owns the ad account and add the Marketing API and business login capability. Configure:
 
-- App domain: `syscrm.mmfshub.co.za`
-- Homepage: `https://syscrm.mmfshub.co.za/landing`
-- Privacy policy: `https://syscrm.mmfshub.co.za/privacy-policy`
-- Terms: `https://syscrm.mmfshub.co.za/terms-of-service`
+- App domain: `<your CRM domain>`
+- Homepage: `https://<your CRM domain>`
+- Privacy policy: `https://<your CRM domain>`
+- Terms: `https://<your CRM domain>`
 - Valid OAuth redirect URI: `<META_ADS_OAUTH_CALLBACK_ORIGIN>/meta-oauth/callback`
 
 The Meta user who connects the CRM must be able to read the target ad account in Business Suite. The CRM discovers accessible accounts after OAuth, so no ad account ID is stored in deployment configuration.
@@ -28,7 +28,7 @@ The Meta user who connects the CRM must be able to read the target ad account in
 - `META_ADS_APP_ID`
 - `META_ADS_APP_SECRET`
 - `META_ADS_TOKEN_ENCRYPTION_KEY`: base64-encoded 32-byte key
-- `META_ADS_APP_URL`: public CRM origin, normally `https://syscrm.mmfshub.co.za`
+- `META_ADS_APP_URL`: public CRM origin, normally `https://<your CRM domain>`
 - `META_ADS_OAUTH_CALLBACK_ORIGIN`: public HTTPS Convex HTTP-action origin
 - `META_GRAPH_API_VERSION`: optional pinned version; defaults to `v26.0`
 

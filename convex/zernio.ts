@@ -14,6 +14,7 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateComponent,
 } from "./whatsapp.lib";
+import { SYSTEM_SENDER_NAME } from "./brand.lib";
 
 export class ZernioError extends Error {
   constructor(
@@ -239,7 +240,7 @@ async function registerWebhookFor(ctx: ActionCtx, userId: Id<"users">): Promise<
   const body = record(
     await zernioFetch("/webhooks/settings", {
       method: "POST",
-      body: { name: "Support Your School CRM", url, secret, events: WEBHOOK_EVENTS, accountIds: [settings.accountId] },
+      body: { name: SYSTEM_SENDER_NAME, url, secret, events: WEBHOOK_EVENTS, accountIds: [settings.accountId] },
     }).catch(toConvexError),
   );
   const webhook = record(body.webhook ?? body.data ?? body);

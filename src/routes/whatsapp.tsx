@@ -4,6 +4,6 @@ import { WhatsAppPage } from "@/features/whatsapp/ui/whatsapp-page";
 
 export const Route = createFileRoute("/whatsapp")({
   validateSearch: parseWhatsAppSearch,
-  head: () => ({ meta: [{ title: "WhatsApp | Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "WhatsApp | Cyphersoft CRM" }] }),
   component: WhatsAppPage,
 });

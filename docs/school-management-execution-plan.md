@@ -1,6 +1,6 @@
 # School Management Execution Plan
 
-This document is the execution plan for building the backend and database for the school management section of `core-crm`.
+This document is the execution plan for building the backend and database for the school management section of `cyphersoft-crm`.
 
 Rules for using this file:
 

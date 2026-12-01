@@ -4,7 +4,7 @@ import {
   type LeadFilterColumn,
 } from "@/features/leads/application/filter-leads";
 
-const STORAGE_KEY = "core-crm:leads:visible-columns:v2";
+const STORAGE_KEY = "cyphersoft:leads:visible-columns:v2";
 const allColumns = leadFilterColumns.map((column) => column.key);
 const validColumns = new Set<LeadFilterColumn>(allColumns);
 
@@ -26,7 +26,7 @@ export function readStoredLeadColumns(): LeadFilterColumn[] {
 
 // Columns added after people saved their own column choices: shown once, then their choice sticks.
 const NEW_COLUMNS: ReadonlyArray<{ key: LeadFilterColumn; flag: string }> = [
-  { key: "receivedAt", flag: "core-crm:leads:visible-columns:received-added" },
+  { key: "receivedAt", flag: "cyphersoft:leads:visible-columns:received-added" },
 ];
 
 function withNewColumnsOnce(columns: LeadFilterColumn[]) {

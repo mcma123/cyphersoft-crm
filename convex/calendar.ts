@@ -917,7 +917,7 @@ export const getMeetingInviteUid = internalQuery({
   },
 });
 
-// Sender for a meeting's emails: the meeting creator's own supportyourschool.co.za address.
+// Sender for a meeting's emails: the meeting creator's own address on the company email domain.
 export const getMeetingEmailSender = internalQuery({
   args: { calendarEventId: v.id("crm_calendar_events") },
   handler: async (ctx, args) => {

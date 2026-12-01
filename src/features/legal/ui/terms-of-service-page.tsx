@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { LegalPageLayout } from "./legal-page-layout";
-
-const CONTACT_EMAIL = "info@supportyourschool.co.za";
+import { CONTACT_EMAIL, PRODUCT_NAME } from "@/lib/brand";
 
 function Section({ children, title }: { children: ReactNode; title: string }) {
   return (
@@ -17,11 +16,11 @@ export function TermsOfServicePage() {
   return (
     <LegalPageLayout
       title="Terms of Service"
-      description="These terms govern access to and use of Support Your Schools CRM and its connected meeting and communication services."
+      description={`These terms govern access to and use of ${PRODUCT_NAME} and its connected meeting and communication services.`}
     >
       <Section title="1. Acceptance and authorised use">
         <p>
-          By accessing Support Your Schools CRM, you agree to these terms and confirm that you are
+          By accessing Cyphersoft CRM, you agree to these terms and confirm that you are
           authorised to act for the organisation whose workspace you use. The service is intended
           for lawful business use by authorised users.
         </p>
@@ -109,7 +108,7 @@ export function TermsOfServicePage() {
         <p>
           Questions about these terms may be sent to{" "}
           <a
-            href="mailto:info@supportyourschool.co.za"
+            href={`mailto:${CONTACT_EMAIL}`}
             className="font-medium text-[#d9003a] underline"
           >
             {CONTACT_EMAIL}

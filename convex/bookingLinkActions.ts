@@ -32,6 +32,7 @@ import { createProviderMeetingForUser, googleBusyIntervals } from "./calendarInt
 import { personalizeEmailDocument } from "./emailDocument.lib";
 import { bookingLinkFor } from "./emailTemplates.lib";
 import { deliverLeadEmail } from "./leadEmails";
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
 const MAX_TOKEN_LENGTH = 100;
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
@@ -200,8 +201,8 @@ async function bookWithLink(ctx: ActionCtx, hash: string, startAt: string): Prom
       title: `Meeting: ${
         context.recipientName && context.company && context.company !== context.recipientName
           ? `${context.recipientName} (${context.company})`
-          : context.recipientName || context.company || "School"
-      } – Support Your School`,
+          : context.recipientName || context.company || "Organization"
+      } – ${DEFAULT_COMPANY_PROFILE.companyName}`,
       date: local.date,
       time: local.time,
       durationMinutes: context.rules.meetingMinutes,
@@ -524,7 +525,7 @@ async function sendBookingConfirmations(ctx: ActionCtx, hash: string) {
   if (!sender) return;
   const when = formatWhen(info.slotStartAt, info.timeZone);
   const zone = info.timeZone.replace(/_/g, " ");
-  const title = info.groupTitle ?? `Meeting: ${info.recipientName || info.company || "School"} – Support Your School`;
+  const title = info.groupTitle ?? `Meeting: ${info.recipientName || info.company || "Organization"} – ${DEFAULT_COMPANY_PROFILE.companyName}`;
   const ics = bookingInviteIcs({
     uid: info.inviteUid,
     startAt: info.slotStartAt,

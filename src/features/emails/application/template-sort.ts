@@ -18,7 +18,7 @@ export const TEMPLATE_SORT_OPTIONS: readonly SortOption[] = [
 ];
 
 export const DEFAULT_TEMPLATE_SORT: ListSort = { key: "updatedAt", dir: "desc" };
-export const TEMPLATE_SORT_STORAGE_KEY = "core-crm:emails:templates:sort:v1";
+export const TEMPLATE_SORT_STORAGE_KEY = "cyphersoft:emails:templates:sort:v1";
 
 export const templateSortAccessors: SortAccessors<EmailTemplateSummary> = {
   updatedAt: (template) => template.updatedAt,

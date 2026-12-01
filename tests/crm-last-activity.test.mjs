@@ -65,7 +65,7 @@ test("deal-only activity stays on its own opportunity and stale events never rep
 test("repeat accepted Lead email updates an already 50% opportunity and replay preserves the original instant", async () => {
   const { ctx, deal, lead } = fixture();
   deal.lastContactedAt = earlier;
-  const args = { actorUserId: "actor", leadId: "lead", recipientEmail: lead.email, subject: "Hello", providerEmailId: "send-1", senderEmail: "actor@supportyourschool.co.za" };
+  const args = { actorUserId: "actor", leadId: "lead", recipientEmail: lead.email, subject: "Hello", providerEmailId: "send-1", senderEmail: "actor@cyphersoft.co.za" };
   await h.recordLeadEmailSent._handler(ctx, args);
   assert.ok(deal.lastContactedAt > earlier);
   assert.equal(deal.lastActivityAt, lead.lastActivityAt);
@@ -212,10 +212,10 @@ test("Campaigns age filtering uses the latest activity while preserving the actu
 });
 test("quote and invoice accepted sends refresh their explicitly linked deal and reject unapproved quotes", async () => {
   const { ctx, tables, deal, lead } = fixture();
-  tables.user_email_settings = [{ _id: "sender", userId: "actor", emailAddress: "actor@supportyourschool.co.za" }];
+  tables.user_email_settings = [{ _id: "sender", userId: "actor", emailAddress: "actor@cyphersoft.co.za" }];
   const quote = { _id: "quote", quoteNumber: "QT0001", createdByUserId: "actor", sourceDealId: "deal", createdAt: earlier, status: "Draft", reviewStatus: "draft", revision: 1, totalZar: 100, shippingZar: 0 };
   tables.crm_quotes.push(quote);
-  const args = { actorUserId: "actor", kind: "quote", documentId: "quote", recipient: lead.email, subject: "Document", emailId: "send-quote", senderEmail: "actor@supportyourschool.co.za" };
+  const args = { actorUserId: "actor", kind: "quote", documentId: "quote", recipient: lead.email, subject: "Document", emailId: "send-quote", senderEmail: "actor@cyphersoft.co.za" };
   await assert.rejects(() => h.markDocumentEmailSent._handler(ctx, args), /approved/);
   assert.equal(deal.lastActivityAt, undefined);
   quote.reviewStatus = "approved";

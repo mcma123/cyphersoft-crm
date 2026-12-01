@@ -22,7 +22,7 @@ test("normalizes saved lead view fields and keeps one exact filter per column", 
     filters: [
       { column: "leadOwner", value: "  Bucket  " },
       { column: "leadOwner", value: "Michael" },
-      { column: "company", value: "Support Your Schools" },
+      { column: "company", value: "Cyphersoft" },
       { column: "rating", value: "" },
     ],
     searchText: "Johannesburg",
@@ -33,7 +33,7 @@ test("normalizes saved lead view fields and keeps one exact filter per column", 
 
   assert.deepEqual(configuration.filters, [
     { column: "leadOwner", value: "Bucket" },
-    { column: "company", value: "Support Your Schools" },
+    { column: "company", value: "Cyphersoft" },
   ]);
   assert.deepEqual(configuration.visibleColumns, ["leadOwner", "company"]);
   assert.equal(configuration.searchText, "Johannesburg");

@@ -1,4 +1,4 @@
-# Core CRM Agent Guide
+# Cyphersoft CRM Agent Guide
 
 ## Purpose
 
@@ -230,7 +230,7 @@ If `build` or `convex dev` fail with filesystem access errors, document that cle
 
 ## Current High-Value Next Steps
 
-- Add the first real Convex schema for core CRM entities.
+- Add the first real Convex schema for CRM entities.
 - Replace one in-memory repository with a Convex-backed repository end-to-end.
 - Introduce a shared Convex provider/client bootstrap in the root app shell.
 - Move auth/session persistence to a clearer backend-aware boundary if the project grows beyond demo-mode local storage.

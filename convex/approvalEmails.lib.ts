@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "./brand.lib.ts";
+
 // Internal approval emails that go out with the Quotes bell notifications (quote review and
 // invoice-conversion requests/outcomes). Import-free so the browser and Node tests can load it.
 
@@ -148,7 +150,7 @@ export function buildApprovalEmail(event: ApprovalEvent, input: ApprovalEmailInp
     (link
       ? `<p style="margin:0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0f6b57;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">${escapeHtml(action)}</a></p>`
       : "") +
-    `</div><p style="margin:16px 0 0;text-align:center;color:#94a3b8;font-size:12px">Sent automatically by Support Your School CRM</p></div></body></html>`;
+    `</div><p style="margin:16px 0 0;text-align:center;color:#94a3b8;font-size:12px">Sent automatically by ${PRODUCT_NAME}</p></div></body></html>`;
 
   return { subject: subject.replace(/[\r\n]+/g, " "), text, html };
 }

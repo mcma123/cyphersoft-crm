@@ -1,4 +1,4 @@
-# Core CRM Clean Architecture Review
+# Cyphersoft CRM Clean Architecture Review
 
 ## 1. Architecture Goal
 

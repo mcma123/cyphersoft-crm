@@ -33,9 +33,9 @@ Google Ads production accounts require the OAuth client's Cloud project to have 
 
 ## Google production verification
 
-Use `Support Your Schools CRM` as the Google Auth Platform app name and `https://syscrm.mmfshub.co.za/landing` as the public homepage. The homepage, privacy policy, and terms pages must remain public and use the same product identity.
+Use `Cyphersoft CRM` as the Google Auth Platform app name and `https://<your CRM domain>` as the public homepage. The homepage, privacy policy, and terms pages must remain public and use the same product identity.
 
-The Google Cloud project owner or editor must verify the `mmfshub.co.za` Domain property in Google Search Console using a DNS TXT record, then keep `mmfshub.co.za` in the OAuth consent screen's authorized domains. Verification performed by a Google account that is not an owner or editor of the OAuth project will not satisfy Google's production review.
+The Google Cloud project owner or editor must verify the `<your domain>` Domain property in Google Search Console using a DNS TXT record, then keep `<your domain>` in the OAuth consent screen's authorized domains. Verification performed by a Google account that is not an owner or editor of the OAuth project will not satisfy Google's production review.
 
 ## Reports and caching
 

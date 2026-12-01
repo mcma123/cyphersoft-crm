@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/landing")({
   head: () => ({
     meta: [
-      { title: "Support Your Schools CRM" },
+      { title: "Cyphersoft CRM" },
       {
         name: "description",
         content:
-          "Support Your Schools CRM helps teams manage relationships, sales, reporting, and online meetings.",
+          "Cyphersoft CRM helps teams manage relationships, sales, reporting, and online meetings.",
       },
     ],
   }),
@@ -32,7 +32,7 @@ function Logo() {
       </div>
       <div className="flex flex-col justify-center text-center sm:text-left">
         <span className="text-3xl font-extrabold leading-tight tracking-tight text-black dark:text-white sm:text-5xl">
-          Support Your Schools CRM
+          Cyphersoft CRM
         </span>
         <span className="mt-1 text-sm font-semibold uppercase tracking-[0.18em] text-[#d9003a]">
           Secure Google-connected workspace
@@ -52,7 +52,7 @@ function LandingPage() {
           <Logo />
         </div>
 
-        <h1 className="sr-only">Support Your Schools CRM</h1>
+        <h1 className="sr-only">Cyphersoft CRM</h1>
         <p className="mb-8 max-w-2xl text-lg leading-8 text-muted-foreground">
           Manage school relationships, sales activity, reporting, and online meetings in one secure
           workspace.
@@ -105,7 +105,7 @@ function LandingPage() {
       </div>
 
       <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-        <span>© {new Date().getFullYear()} Support Your Schools CRM</span>
+        <span>© {new Date().getFullYear()} Cyphersoft CRM</span>
         <Link to="/privacy-policy" className="hover:text-foreground hover:underline">
           Privacy Policy
         </Link>

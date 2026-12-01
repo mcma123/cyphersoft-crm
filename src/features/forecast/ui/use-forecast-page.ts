@@ -22,7 +22,7 @@ export function useForecastPage(enabled = true) {
   const [contactAge, setContactAge] = useState("all");
   const [emailFilter, setEmailFilter] = useState("all");
   const [sort, setSort] = useStoredListSort(
-    "core-crm:forecast:sort:v1",
+    "cyphersoft:forecast:sort:v1",
     FORECAST_SORT_OPTIONS,
     DEFAULT_FORECAST_SORT,
   );

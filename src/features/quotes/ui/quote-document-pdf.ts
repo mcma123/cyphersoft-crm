@@ -4,8 +4,8 @@ import { jsPDF } from "jspdf";
 import { formatCurrency } from "@/core/utils/money";
 
 import type { QuoteDocumentData } from "./quote-document-preview";
-import { SYS_LOGO_DATA_URI } from "./invoice-logo";
 import { singleDiscountPercentLabel } from "../../../../convex/quoteReview.lib";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
@@ -84,7 +84,6 @@ function drawDeliveryNoteDocument(pdf: jsPDF, document: QuoteDocumentData) {
     `VAT Registration No. ${details.vatNumber}`,
   ];
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
-  pdf.addImage(SYS_LOGO_DATA_URI, "PNG", 511.5, 36, 82.5, 108);
 
   pdf.setTextColor(INVOICE_TEAL);
   pdf.setFontSize(18);
@@ -208,7 +207,6 @@ function drawInvoiceDocument(pdf: jsPDF, document: QuoteDocumentData) {
     `VAT Registration No. ${details.vatNumber}`,
   ];
   companyLines.forEach((line, index) => pdf.text(line, 18, 57 + index * 12));
-  pdf.addImage(SYS_LOGO_DATA_URI, "PNG", 511.5, 36, 82.5, 108);
 
   pdf.setTextColor(INVOICE_TEAL);
   pdf.setFontSize(18);
@@ -369,7 +367,7 @@ function drawHeader(pdf: jsPDF, document: QuoteDocumentData) {
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(22);
-  pdf.text("S", 25, 31, { align: "center" });
+  pdf.text("C", 25, 31, { align: "center" });
 
   pdf.setFontSize(25);
   pdf.text(document.title.toUpperCase(), 42, 25);
@@ -537,7 +535,7 @@ export function createQuoteDocumentPdf(document: QuoteDocumentData) {
     title: `${document.title} ${document.number}`,
     subject: `${document.title} for ${document.billTo.name}`,
     author: document.from.companyName,
-    creator: "Core CRM",
+    creator: PRODUCT_NAME,
   });
   if (document.kind === "deliveryNote" && document.deliveryDetails)
     drawDeliveryNoteDocument(pdf, document);

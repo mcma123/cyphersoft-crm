@@ -114,11 +114,11 @@ async function pdfPages(bytes) {
   return pages;
 }
 
-test("statement PDF follows the Support Your School statement layout", async () => {
+test("statement PDF follows the company statement layout", async () => {
   const [page] = await pdfPages(createCustomerStatementPdfBytes(document(november())));
   const text = page.map((item) => item.str);
   for (const expected of [
-    "Support Your School", "Statement", "TO", "Miss L Pieterse", "Cliffview Primary School",
+    "Cyphersoft", "Statement", "TO", "Miss L Pieterse", "Cliffview Primary School",
     "STATEMENT NO.", "ST0001", "DATE", "30/11/2026", "TOTAL DUE", "ZAR 1,100.00", "ENCLOSED",
     "DESCRIPTION", "AMOUNT", "BALANCE", "31/10/2026", "Balance Forward", "600.00",
     "Invoice No.IN0002", "2,500.00", "3,100.00", "-2,000.00", "1,100.00",

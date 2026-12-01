@@ -43,7 +43,7 @@ This slice owns the Forecast module and its Forecast and Campaigns subpages, inc
 
 - Campaigns exclude archived opportunities and opportunities whose source Lead is archived: pages, KPIs, the Raw Pipeline report, audience metrics, and campaign previews/sends (excluded with reason "Opportunity or its lead is archived."). Forecast dashboard analytics remain historical and are unaffected.
 - The Campaigns opportunity table has a **Lead source** column. `listOpportunitiesPage` resolves it per page row from the source Lead (`preferredLeadSource`: Lead Source, else Source), falling back to the deal's own `leadSource` for standalone deals, else "Unknown".
-- Campaigns opportunity sort is server-side: `forecast.listOpportunitiesPage` takes an optional `sort` (normalized against `convex/forecastSort.lib.ts`: Recently updated, Date added, School name, Value, Probability, Last contact, Close date) and sorts the full filtered set before 30-record pagination. The choice is a browser-local preference (`useStoredListSort`, key `core-crm:forecast:sort:v1`); changing it resets to page 1.
+- Campaigns opportunity sort is server-side: `forecast.listOpportunitiesPage` takes an optional `sort` (normalized against `convex/forecastSort.lib.ts`: Recently updated, Date added, School name, Value, Probability, Last contact, Close date) and sorts the full filtered set before 30-record pagination. The choice is a browser-local preference (`useStoredListSort`, key `cyphersoft:forecast:sort:v1`); changing it resets to page 1.
 
 ## Verification
 

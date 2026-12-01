@@ -45,7 +45,7 @@ function fixture() {
   const tables = {
     users: [{ _id: "actor", fullName: "Sender", profileKey: "admin", status: "active" }],
     user_email_settings: [
-      { _id: "settings", userId: "actor", emailAddress: "sender@supportyourschool.co.za" },
+      { _id: "settings", userId: "actor", emailAddress: "sender@cyphersoft.co.za" },
     ],
     crm_email_templates: [],
     crm_bulk_emails: [],

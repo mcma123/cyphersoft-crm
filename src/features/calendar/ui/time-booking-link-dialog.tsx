@@ -34,7 +34,7 @@ import { localDateKey } from "../application";
 
 type Kind = "one" | "several" | "group";
 const KIND_KEY = "crm.timeBookingLink.kind";
-const DEFAULT_GROUP_TITLE = "Support Your School information session";
+const DEFAULT_GROUP_TITLE = "Information session";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const timeLabel = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;

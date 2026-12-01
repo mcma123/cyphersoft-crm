@@ -7,7 +7,7 @@
 
 ## Purpose
 
-This repository is `core-crm`, a TanStack Start + React CRM UI that is being migrated from mock data to a clean-architecture, feature-sliced structure with a self-hosted Convex backend.
+This repository is `cyphersoft-crm`, a TanStack Start + React CRM UI that is being migrated from mock data to a clean-architecture, feature-sliced structure with a self-hosted Convex backend.
 
 ## Ownership
 

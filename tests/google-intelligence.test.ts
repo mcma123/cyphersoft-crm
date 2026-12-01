@@ -146,17 +146,17 @@ test("normalizes structured production access errors for the UI", () => {
 });
 
 test("normalizes and de-duplicates brand terms", () => {
-  assert.deepEqual(normalizeBrandTerms([" Relay CRM ", "relay crm", "SYS, Schools"]), [
-    "relay crm",
-    "sys",
-    "schools",
+  assert.deepEqual(normalizeBrandTerms([" Cyphersoft CRM ", "cyphersoft crm", "CS, Cyphersoft"]), [
+    "cyphersoft crm",
+    "cs",
+    "cyphersoft",
   ]);
 });
 
 test("classifies whole brand words and phrases without partial matches", () => {
-  assert.equal(isBrandSearchTerm("Relay CRM pricing", ["relay crm"]), true);
-  assert.equal(isBrandSearchTerm("best RELAY CRM alternative", ["relay crm"]), true);
-  assert.equal(isBrandSearchTerm("relaycrm pricing", ["relay"]), false);
+  assert.equal(isBrandSearchTerm("Cyphersoft CRM pricing", ["cyphersoft crm"]), true);
+  assert.equal(isBrandSearchTerm("best CYPHERSOFT CRM alternative", ["cyphersoft crm"]), true);
+  assert.equal(isBrandSearchTerm("cyphersoftcrm pricing", ["cyphersoft"]), false);
 });
 
 test("calculates the immediately preceding equal-length period", () => {
@@ -205,14 +205,14 @@ test("summarizes discoverable GA4 properties and reports empty account access", 
     summarizeAnalyticsSources([
       {
         propertySummaries: [
-          { property: "properties/123", displayName: "Support Your School" },
+          { property: "properties/123", displayName: "Cyphersoft" },
           { property: "", displayName: "Invalid" },
         ],
       },
     ]),
     {
       accountCount: 1,
-      properties: [{ id: "123", name: "Support Your School" }],
+      properties: [{ id: "123", name: "Cyphersoft" }],
     },
   );
 });

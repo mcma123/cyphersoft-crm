@@ -20,7 +20,7 @@ import { useSession } from "@/lib/use-session";
 import { api } from "../../convex/_generated/api";
 
 export const Route = createFileRoute("/audit-logs")({
-  head: () => ({ meta: [{ title: "Audit Logs · Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Audit Logs · Cyphersoft CRM" }] }),
   component: AuditLogsPage,
 });
 

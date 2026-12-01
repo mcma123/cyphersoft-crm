@@ -154,9 +154,9 @@ export type StoredUser = {
   createdAt: string;
 };
 
-const USERS_KEY = "relay.users.v2";
-const SESSION_KEY = "relay.session.v2";
-const AUDIT_KEY = "relay.audit.v2";
+const USERS_KEY = "cyphersoft.users.v2";
+const SESSION_KEY = "cyphersoft.session.v2";
+const AUDIT_KEY = "cyphersoft.audit.v2";
 
 function seed(): StoredUser[] {
   const profileFor = (role: string, idx: number): Profile => {
@@ -203,7 +203,7 @@ export function getUsers(): StoredUser[] {
 
 export function saveUsers(list: StoredUser[]) {
   localStorage.setItem(USERS_KEY, JSON.stringify(list));
-  window.dispatchEvent(new Event("relay.users.changed"));
+  window.dispatchEvent(new Event("cyphersoft.users.changed"));
 }
 
 export function addUser(input: Omit<StoredUser, "id" | "initials" | "createdAt">) {
@@ -265,7 +265,7 @@ export function signIn(
     initials: user.initials, profile: user.profile,
   };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  window.dispatchEvent(new Event("relay.session.changed"));
+  window.dispatchEvent(new Event("cyphersoft.session.changed"));
   logEvent("auth.signin", user.name);
   return { ok: true, session };
 }
@@ -273,7 +273,7 @@ export function signIn(
 export function signOut() {
   const s = getSession();
   localStorage.removeItem(SESSION_KEY);
-  window.dispatchEvent(new Event("relay.session.changed"));
+  window.dispatchEvent(new Event("cyphersoft.session.changed"));
   if (s) logEvent("auth.signout", s.name);
 }
 
@@ -298,7 +298,7 @@ export function logEvent(type: string, detail: string) {
   };
   const next = [ev, ...list].slice(0, 500);
   localStorage.setItem(AUDIT_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event("relay.audit.changed"));
+  window.dispatchEvent(new Event("cyphersoft.audit.changed"));
 }
 
 export function getEvents(): AuditEvent[] {

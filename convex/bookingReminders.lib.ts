@@ -1,3 +1,5 @@
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
+
 // Reminder emails to people who booked a meeting through a booking link (/book or /meet): one 24 hours
 // before and one 30 minutes before, to the booker only. Import-free so Node tests can load it.
 
@@ -54,15 +56,16 @@ export function reminderEmail(input: {
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
+  const company = DEFAULT_COMPANY_PROFILE.companyName;
   const withWhom = input.salespersonName.trim()
-    ? `Support Your School and ${input.salespersonName.trim()}`
-    : "Support Your School";
+    ? `${company} and ${input.salespersonName.trim()}`
+    : company;
   const time = `${input.when} (${input.zone} time)`;
   // The date is always spelled out, so a reschedule never makes the wording wrong.
   const subject =
     input.stage === "24h"
-      ? "Reminder: your meeting with Support Your School"
-      : "Reminder: your meeting with Support Your School starts soon";
+      ? `Reminder: your meeting with ${company}`
+      : `Reminder: your meeting with ${company} starts soon`;
   const line = `please remember your meeting with ${withWhom} on ${time}.`;
   const text = `${greeting}\n\n${line}${input.joinUrl ? `\n\nJoin with Google Meet: ${input.joinUrl}` : ""}`;
   const html =

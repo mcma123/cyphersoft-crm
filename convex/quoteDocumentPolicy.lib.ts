@@ -1,21 +1,22 @@
-/** Fixed customer-facing identity shared by previews and both PDF generators. */
-export const QUOTE_DOCUMENT_COMPANY_NAME = "SUPPORT YOUR SCHOOL";
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
 
-export const QUOTE_DOCUMENT_BANKING = {
-  accountName: "Support Your School",
-  bankName: "FNB",
-  branchName: "Melrose Arch / 250655",
-  accountNumber: "62377013760",
-  terms: "30 Days from Invoice",
-} as const;
+/** Customer-facing identity shared by previews and both PDF generators. */
+export const QUOTE_DOCUMENT_COMPANY_NAME = DEFAULT_COMPANY_PROFILE.companyName.toUpperCase();
 
-export const QUOTE_DOCUMENT_BANKING_LINES = [
-  `Name: ${QUOTE_DOCUMENT_BANKING.accountName}`,
-  `Bank: ${QUOTE_DOCUMENT_BANKING.bankName}`,
-  `Branch: ${QUOTE_DOCUMENT_BANKING.branchName}`,
-  `Account Number: ${QUOTE_DOCUMENT_BANKING.accountNumber}`,
-  `Terms: ${QUOTE_DOCUMENT_BANKING.terms}`,
-];
+export const QUOTE_DOCUMENT_BANKING = DEFAULT_COMPANY_PROFILE.banking;
+
+/** Banking lines printed on quotes and invoices; a detail with no value is left out, never printed blank. */
+export const QUOTE_DOCUMENT_BANKING_LINES = (
+  [
+    ["Name", QUOTE_DOCUMENT_BANKING.accountName],
+    ["Bank", QUOTE_DOCUMENT_BANKING.bankName],
+    ["Branch", QUOTE_DOCUMENT_BANKING.branchName],
+    ["Account Number", QUOTE_DOCUMENT_BANKING.accountNumber],
+    ["Terms", QUOTE_DOCUMENT_BANKING.terms],
+  ] as const
+)
+  .filter(([, value]) => value.trim() !== "")
+  .map(([label, value]) => `${label}: ${value}`);
 
 /** Also corrects stale client data without changing delivery-note presentation. */
 export function applyQuoteDocumentPolicy<

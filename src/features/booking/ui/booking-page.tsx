@@ -6,6 +6,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { COMPANY_NAME } from "@/lib/brand";
 
 type Slot = { startAt: string; endAt: string; date: string; time: string };
 type Availability =
@@ -35,7 +36,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
       <div className="mx-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Support Your School</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">{COMPANY_NAME}</p>
         {children}
       </div>
       <p className="mx-auto mt-6 max-w-xl text-center text-xs text-slate-500">

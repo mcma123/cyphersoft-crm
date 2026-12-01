@@ -68,7 +68,7 @@ This subtree contains route adapters and app-level route composition.
 - Lead Intelligence routes remain thin bindings; Google and Meta source selection, report orchestration, and rendering belong to `src/features/lead-intelligence`.
 - `privacy-policy.tsx` and `terms-of-service.tsx` must remain public, thin bindings to the legal feature pages so OAuth-provider review links work without authentication.
 - `book.$token.tsx` is public (no `AppShell`): a thin binding to `src/features/booking/ui/booking-page.tsx`, where `{{booking_link}}` recipients pick a time. It must stay unauthenticated and `noindex`.
-- `landing.tsx` is the public OAuth-review homepage. It must visibly identify the product as "Support Your Schools CRM", describe the Google-connected features without requiring sign-in, and link the same privacy policy submitted in Google Auth Platform.
+- `landing.tsx` is the public OAuth-review homepage. It must visibly identify the product as "Cyphersoft CRM", describe the Google-connected features without requiring sign-in, and link the same privacy policy submitted in Google Auth Platform.
 - `index.tsx` shows "Today's New Leads" and "New Leads (90 days)" from `dashboard.getOverview` `newLeadsToday`/`newLeads90d` (company-wide, active Leads by `createdAt` in the workspace time zone), linking to `/leads?added=today|90d`; `leads.tsx` validates `added` with `isAddedPeriod`.
 
 ## Verification

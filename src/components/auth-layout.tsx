@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ReactNode } from "react";
+import { COMPANY_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 export function AuthLayout({
   children,
@@ -37,7 +38,7 @@ export function AuthLayout({
             </svg>
           </div>
           <div>
-            <div className="text-sm font-semibold tracking-tight">SYS CRM</div>
+            <div className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</div>
             <div className="text-[11px] uppercase tracking-widest text-primary-foreground/80">
               {isAdmin ? "Administrator portal" : "Sales workspace"}
             </div>
@@ -56,7 +57,7 @@ export function AuthLayout({
               : "Pick up where you left off — your pipeline, tasks and follow-ups, all in one place."}
           </p>
         </div>
-        <div className="relative text-xs text-primary-foreground/70">© {new Date().getFullYear()} Support Your Schools</div>
+        <div className="relative text-xs text-primary-foreground/70">© {new Date().getFullYear()} {COMPANY_NAME}</div>
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-10">
@@ -74,7 +75,7 @@ export function AuthLayout({
                 <rect x="58" y="42" width="11" height="18" rx="5.5" fill="currentColor" />
               </svg>
             </div>
-            <span className="font-semibold">SYS CRM</span>
+            <span className="font-semibold">{PRODUCT_NAME}</span>
           </div>
           <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-primary">
             {badge}

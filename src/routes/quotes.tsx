@@ -4,6 +4,6 @@ import { parseQuoteWorkspaceSearch } from "@/features/quotes/application/quote-w
 
 export const Route = createFileRoute("/quotes")({
   validateSearch: parseQuoteWorkspaceSearch,
-  head: () => ({ meta: [{ title: "Quotes | Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Quotes | Cyphersoft CRM" }] }),
   component: QuotesPage,
 });

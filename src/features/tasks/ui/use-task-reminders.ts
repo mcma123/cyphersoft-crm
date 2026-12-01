@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { taskReminderDue, taskReminderHeadline } from "../../../../convex/taskSchedule.lib";
 
-const SHOWN_KEY = "core-crm:task-reminders-shown:v1";
+const SHOWN_KEY = "cyphersoft:task-reminders-shown:v1";
 // The query window moves in 5-minute steps (Convex caches results until data changes).
 const WINDOW_STEP_MS = 5 * 60 * 1000;
 

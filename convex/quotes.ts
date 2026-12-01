@@ -76,6 +76,7 @@ import {
   legacySchoolNameScore,
   normalizeLegacyImportKey,
 } from "./quoteImport.lib";
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib";
 
 const quoteStatuses = ["Draft", "Sent", "Accepted", "Declined"] as const;
 type QuoteStatus = (typeof quoteStatuses)[number];
@@ -176,8 +177,8 @@ async function reclassifyQuoteOpportunities(
 }
 
 const defaultWorkspaceSettings = {
-  companyName: "Relay Solutions (Pty) Ltd",
-  website: "https://relay.co.za",
+  companyName: DEFAULT_COMPANY_PROFILE.companyName,
+  website: DEFAULT_COMPANY_PROFILE.website,
   currency: "ZAR",
 };
 
@@ -803,14 +804,10 @@ async function buildQuoteDocumentPreview(ctx: QueryCtx, quoteId: Id<"crm_quotes"
       grandTotalZar: pricing.grandTotalZar,
       paymentZar: 0,
       balanceDueZar: pricing.grandTotalZar,
-      companyAddressLines: [
-        "WeWork Rosebank",
-        "173 Oxford Rd, Rosebank, Johannesburg",
-        "Gauteng 2196",
-      ],
-      companyPhone: "082 898 4815",
-      companyEmail: "info@supportyourschool.co.za",
-      vatNumber: "4810264376",
+      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
+      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
+      companyEmail: DEFAULT_COMPANY_PROFILE.email,
+      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
       bankingTerms: QUOTE_DOCUMENT_BANKING.terms,
     },
     payment: {
@@ -898,14 +895,10 @@ async function buildInvoiceDocumentPreview(ctx: QueryCtx, invoiceId: Id<"crm_inv
       grandTotalZar: pricing.grandTotalZar,
       paymentZar: payment.paidZar,
       balanceDueZar: invoice.status === "Cancelled" ? 0 : payment.balanceZar,
-      companyAddressLines: [
-        "WeWork Rosebank",
-        "173 Oxford Rd, Rosebank, Johannesburg",
-        "Gauteng 2196",
-      ],
-      companyPhone: "082 898 4815",
-      companyEmail: "info@supportyourschool.co.za",
-      vatNumber: "4810264376",
+      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
+      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
+      companyEmail: DEFAULT_COMPANY_PROFILE.email,
+      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
       bankingTerms: QUOTE_DOCUMENT_BANKING.terms,
     },
     payment: {
@@ -953,7 +946,7 @@ async function buildDeliveryNoteDocumentPreview(
     date: deliveryNote.deliveryDate,
     schoolName: deliveryNote.schoolName,
     ownerName: deliveryNote.ownerName,
-    website: "https://supportyourschool.co.za",
+    website: DEFAULT_COMPANY_PROFILE.website,
     billTo: {
       name: deliveryNote.schoolName,
       contactName: account?.contactName ?? null,
@@ -969,8 +962,8 @@ async function buildDeliveryNoteDocumentPreview(
     },
     from: {
       ...fromSettings,
-      companyName: "Support Your School",
-      website: "https://supportyourschool.co.za",
+      companyName: DEFAULT_COMPANY_PROFILE.companyName,
+      website: DEFAULT_COMPANY_PROFILE.website,
     },
     items: items.map((item) => ({
       id: String(item._id),
@@ -985,14 +978,10 @@ async function buildDeliveryNoteDocumentPreview(
     deliveryDetails: {
       invoiceNumber: deliveryNote.invoiceNumber,
       deliveryDate: deliveryNote.deliveryDate,
-      companyAddressLines: [
-        "WeWork Rosebank",
-        "173 Oxford Rd, Rosebank, Johannesburg",
-        "Gauteng 2196",
-      ],
-      companyPhone: "082 898 4815",
-      companyEmail: "info@supportyourschool.co.za",
-      vatNumber: "4810264376",
+      companyAddressLines: [...DEFAULT_COMPANY_PROFILE.addressLines],
+      companyPhone: DEFAULT_COMPANY_PROFILE.phone,
+      companyEmail: DEFAULT_COMPANY_PROFILE.email,
+      vatNumber: DEFAULT_COMPANY_PROFILE.vatNumber,
     },
     payment: {
       bankName: settings.payment.bankName,

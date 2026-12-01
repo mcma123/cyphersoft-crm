@@ -1,3 +1,5 @@
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
+
 // Pure rules for the WhatsApp module (bulk WhatsApp follow-ups sent through Zernio).
 // Import-free so the browser, Convex functions and node tests can all use it.
 
@@ -216,9 +218,9 @@ export function renderTemplateParams(
       case "name":
         return values.name.trim() || "there";
       case "company":
-        return values.company.trim() || "your school";
+        return values.company.trim() || "your organization";
       case "sender_name":
-        return values.senderName.trim() || "Support Your School";
+        return values.senderName.trim() || DEFAULT_COMPANY_PROFILE.companyName;
       case "booking_link":
         return values.bookingLink?.trim() || "";
       case "custom":

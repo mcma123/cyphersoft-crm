@@ -126,7 +126,7 @@ export const Route = createFileRoute("/leads")({
     ...(typeof search.lead === "string" ? { lead: search.lead } : {}),
     ...(isAddedPeriod(search.added) && search.added !== "any" ? { added: search.added } : {}),
   }),
-  head: () => ({ meta: [{ title: "Leads | Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Leads | Cyphersoft CRM" }] }),
   component: LeadsPage,
 });
 

@@ -33,7 +33,7 @@ test("maps a raw Zoho task while ignoring Zoho identifiers", () => {
   const mapped = mapTaskImportRow({
     "Record Id": "zcrm_task_1",
     "Task Owner.id": "zcrm_user_1",
-    "Task Owner": "SYS Mokoena",
+    "Task Owner": "Thabo Mokoena",
     Subject: "Follow up on email sent, send WA to Stephan",
     "Due Date": "2026-09-24",
     "Contact Name.id": "zcrm_contact_1",
@@ -80,7 +80,7 @@ test("task import deduplication does not depend on a Zoho record ID", () => {
   const task = {
     title: "Call again",
     dueDate: "2026-09-24",
-    ownerName: "SYS Mokoena",
+    ownerName: "Thabo Mokoena",
     linkedEntityLabel: "St Peter's College",
     contactName: "Ritesh Hariram",
   };

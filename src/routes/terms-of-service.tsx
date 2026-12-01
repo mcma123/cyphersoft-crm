@@ -4,10 +4,10 @@ import { TermsOfServicePage } from "@/features/legal/ui/terms-of-service-page";
 export const Route = createFileRoute("/terms-of-service")({
   head: () => ({
     meta: [
-      { title: "Terms of Service | Support Your Schools CRM" },
+      { title: "Terms of Service | Cyphersoft CRM" },
       {
         name: "description",
-        content: "Terms governing access to and use of Support Your Schools CRM.",
+        content: "Terms governing access to and use of Cyphersoft CRM.",
       },
     ],
   }),

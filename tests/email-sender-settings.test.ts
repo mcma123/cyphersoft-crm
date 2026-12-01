@@ -8,12 +8,12 @@ import {
 } from "../convex/emailSenderSettings.lib.ts";
 
 test("normalizes a personal sender against the fixed company domain", () => {
-  assert.equal(EMAIL_SENDER_DOMAIN, "supportyourschool.co.za");
+  assert.equal(EMAIL_SENDER_DOMAIN, "cyphersoft.co.za");
   assert.equal(normalizeEmailSenderLocalPart("  Jane.Doe  "), "jane.doe");
-  assert.equal(buildEmailSenderAddress("Jane.Doe"), "jane.doe@supportyourschool.co.za");
+  assert.equal(buildEmailSenderAddress("Jane.Doe"), "jane.doe@cyphersoft.co.za");
   assert.equal(
-    buildEmailFrom("Jane Doe", "jane.doe@supportyourschool.co.za"),
-    "Jane Doe <jane.doe@supportyourschool.co.za>",
+    buildEmailFrom("Jane Doe", "jane.doe@cyphersoft.co.za"),
+    "Jane Doe <jane.doe@cyphersoft.co.za>",
   );
 });
 
@@ -25,7 +25,7 @@ test("rejects full addresses and unsafe local parts", () => {
 
 test("sanitizes profile names before creating a From header", () => {
   assert.equal(
-    buildEmailFrom("Jane\r\nBcc: attacker", "jane@supportyourschool.co.za"),
-    "Jane Bcc: attacker <jane@supportyourschool.co.za>",
+    buildEmailFrom("Jane\r\nBcc: attacker", "jane@cyphersoft.co.za"),
+    "Jane Bcc: attacker <jane@cyphersoft.co.za>",
   );
 });

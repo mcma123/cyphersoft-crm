@@ -1,5 +1,6 @@
-// Pure availability rules for public booking links (bookingLinks.ts). Import-free so node tests
-// and the browser can load it directly.
+// Pure availability rules for public booking links (bookingLinks.ts). Its only import is the
+// constant-only brand.lib.ts (explicit extension), so node tests and the browser can load it directly.
+import { DEFAULT_COMPANY_PROFILE, PRODUCT_NAME } from "./brand.lib.ts";
 
 export type DayHours = {
   // 0 = Sunday … 6 = Saturday, in the workspace time zone.
@@ -320,7 +321,7 @@ export function bookingInviteIcs(input: {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Support Your School//CRM Booking//EN",
+    `PRODID:-//${PRODUCT_NAME}//CRM Booking//EN`,
     "METHOD:REQUEST",
     "BEGIN:VEVENT",
     `UID:${input.uid}`,
@@ -355,10 +356,11 @@ export function meetingInviteUid(input: {
     return `${input.providerEventId}@google.com`;
   }
   const safe = (value: string) => value.replace(/[^a-zA-Z0-9-]/g, "-");
-  if (input.calendarEventId) return `crm-${safe(input.calendarEventId)}@supportyourschool.co.za`;
-  if (input.demoId) return `crm-demo-${safe(input.demoId)}@supportyourschool.co.za`;
-  if (input.bookingLinkId) return `booking-${safe(input.bookingLinkId)}@supportyourschool.co.za`;
-  return `crm-${Date.now()}@supportyourschool.co.za`;
+  const domain = DEFAULT_COMPANY_PROFILE.emailSenderDomain;
+  if (input.calendarEventId) return `crm-${safe(input.calendarEventId)}@${domain}`;
+  if (input.demoId) return `crm-demo-${safe(input.demoId)}@${domain}`;
+  if (input.bookingLinkId) return `booking-${safe(input.bookingLinkId)}@${domain}`;
+  return `crm-${Date.now()}@${domain}`;
 }
 
 /**
@@ -439,14 +441,14 @@ export function bookingEventDescription(input: {
   const line = (label: string, value?: string | null) => (value?.trim() ? `${label}: ${value.trim()}` : null);
   const details = [
     line("Booked by", input.name),
-    line("School / organisation", input.company),
+    line("Organization", input.company),
     line("Email", input.email),
     line("Phone", input.phone),
   ].filter(Boolean);
   const parts = [
     details.join("\n"),
     input.confirmationMessage?.trim() ?? "",
-    "Booked through Support Your School's booking page.",
+    `Booked through ${DEFAULT_COMPANY_PROFILE.companyName}'s booking page.`,
   ].filter(Boolean);
   return parts.join("\n\n").slice(0, 5000);
 }

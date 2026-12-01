@@ -1,6 +1,6 @@
 # Admin Rollout And Recovery
 
-This document covers the current operational path for bootstrapping, validating, backing up, and recovering the admin backend in `core-crm`.
+This document covers the current operational path for bootstrapping, validating, backing up, and recovering the admin backend in `cyphersoft-crm`.
 
 ## Environment Requirements
 

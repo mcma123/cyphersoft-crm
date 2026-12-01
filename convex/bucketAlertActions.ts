@@ -10,13 +10,14 @@ import { crmAppOrigin } from "./appUrl";
 import { bucketAlertSourceRef, buildBucketAlertEmail, buildDailyDigestEmail } from "./bucketAlerts.lib";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
+import { SYSTEM_SENDER_NAME } from "./brand.lib";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit when emailing the whole team.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = "Support Your School CRM";
+const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 type AlertPayload = NonNullable<FunctionReturnType<typeof internal.bucketAlerts.getAlertPayload>>;
 

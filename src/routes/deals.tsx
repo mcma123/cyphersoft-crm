@@ -4,6 +4,6 @@ import { parseDealsWorkspaceSearch } from "@/features/deals/application/deal-wor
 
 export const Route = createFileRoute("/deals")({
   validateSearch: parseDealsWorkspaceSearch,
-  head: () => ({ meta: [{ title: "Deals | Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Deals | Cyphersoft CRM" }] }),
   component: DealsPage,
 });

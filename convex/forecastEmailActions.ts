@@ -148,8 +148,8 @@ export const sendCampaign = action({
         const optOutUrl = unsubscribeUrl(siteUrl, unsubscribeToken);
         const textBody = appendOptOutFooter(recipient.body, optOutUrl);
         const headers = [
-          { name: "X-Core-CRM-Campaign", value: String(prepared.campaignId) },
-          { name: "X-Core-CRM-Opportunity", value: String(recipient.dealId) },
+          { name: "X-Cyphersoft-CRM-Campaign", value: String(prepared.campaignId) },
+          { name: "X-Cyphersoft-CRM-Opportunity", value: String(recipient.dealId) },
           { name: "List-Unsubscribe", value: `<${optOutUrl}>` },
           { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
         ];

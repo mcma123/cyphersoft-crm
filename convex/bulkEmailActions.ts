@@ -362,7 +362,7 @@ async function deliverChunk(
                 text: body,
                 html: emailHtml(body, senderName, signature.html, document),
                 ...(attachments.length ? { attachments } : {}),
-                headers: { "X-Core-CRM-Bulk-Email": String(prepared.bulkEmailId) },
+                headers: { "X-Cyphersoft-CRM-Bulk-Email": String(prepared.bulkEmailId) },
               },
               // Keyed by the stored message so a retried batch cannot deliver the same email twice.
               { idempotencyKey: `crm-bulk-${String(recipient.messageId)}` },

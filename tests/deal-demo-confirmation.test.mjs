@@ -160,7 +160,7 @@ function bookingFixture() {
   f.lead.phone = "";
   f.tables.crm_schools = [{ _id: "school", name: "School", website: "", ownerUserId: "actor" }];
   f.tables.user_email_settings = [
-    { _id: "sender", userId: "actor", emailAddress: "actor@supportyourschool.co.za" },
+    { _id: "sender", userId: "actor", emailAddress: "actor@cyphersoft.co.za" },
   ];
   for (const name of [
     "crm_forecast_email_suppressions",
@@ -209,7 +209,7 @@ test("booking is projected once in Calendar, counted once and queues confirmatio
   assert.equal(demo.confirmationEmail.recipientEmail, "person@example.com");
   assert.match(demo.confirmationEmail.message, /11:40 \(Africa\/Johannesburg\)/);
   assert.match(demo.confirmationEmail.message, /Workbook/);
-  assert.equal(demo.confirmationEmail.senderEmail, "actor@supportyourschool.co.za");
+  assert.equal(demo.confirmationEmail.senderEmail, "actor@cyphersoft.co.za");
   assert.equal(jobs.filter((j) => j.name === "demoConfirmationEmails:sendConfirmation").length, 1);
   const replay = await h.logDealActivity._handler(ctx, args);
   assert.equal(replay.scheduledDemoId, saved.scheduledDemoId);
@@ -350,7 +350,7 @@ test("email action sends the stored details and uses the same provider key on re
     assert.equal(calls[0].key, calls[1].key);
     assert.ok(calls[0].key);
     assert.equal(calls[1].body.to, "person@example.com");
-    assert.equal(calls[1].body.reply_to, "actor@supportyourschool.co.za");
+    assert.equal(calls[1].body.reply_to, "actor@cyphersoft.co.za");
     await h.sendConfirmation._handler(ctx, { demoId: demo._id });
     assert.equal(calls.length, 2);
   } finally {

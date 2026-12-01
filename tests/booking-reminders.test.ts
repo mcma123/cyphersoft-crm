@@ -39,7 +39,7 @@ test("a rescheduled meeting gets its reminders again for the new time", () => {
   assert.equal(dueReminderStage({ startAt: moved, bookedAt: BOOKED_EARLY, now, sent24For: START, sent30For: START }), "24h");
 });
 
-test("the reminder names Support Your School, the salesperson, the time, and the Meet link", () => {
+test("the reminder names the company, the salesperson, the time, and the Meet link", () => {
   const email = reminderEmail({
     stage: "24h",
     recipientName: "Thandi Mokoena",
@@ -48,15 +48,15 @@ test("the reminder names Support Your School, the salesperson, the time, and the
     zone: "Africa/Johannesburg",
     joinUrl: "https://meet.google.com/abc-defg-hij",
   });
-  assert.equal(email.subject, "Reminder: your meeting with Support Your School");
+  assert.equal(email.subject, "Reminder: your meeting with Cyphersoft");
   assert.match(email.text, /^Hi Thandi,/);
-  assert.match(email.text, /please remember your meeting with Support Your School and Michael <Sales> on Friday, 30 October 2026 at 10:00 \(Africa\/Johannesburg time\)/);
+  assert.match(email.text, /please remember your meeting with Cyphersoft and Michael <Sales> on Friday, 30 October 2026 at 10:00 \(Africa\/Johannesburg time\)/);
   assert.match(email.text, /https:\/\/meet\.google\.com\/abc-defg-hij/);
   assert.match(email.html, /Michael &lt;Sales&gt;/);
   assert.doesNotMatch(email.html, /<Sales>/);
 
   const soon = reminderEmail({ stage: "30m", recipientName: "", salespersonName: "Julie", when: "10:00", zone: "UTC" });
   assert.match(soon.subject, /starts soon/);
-  assert.match(soon.text, /^Hi,\n\nplease remember your meeting with Support Your School and Julie on 10:00 \(UTC time\)\./);
+  assert.match(soon.text, /^Hi,\n\nplease remember your meeting with Cyphersoft and Julie on 10:00 \(UTC time\)\./);
   assert.doesNotMatch(soon.html, /Google Meet/);
 });

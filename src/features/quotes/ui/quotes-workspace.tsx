@@ -104,7 +104,7 @@ import {
   salespersonSummary,
 } from "@/features/quotes/application/quote-salesperson-filter";
 
-const SALESPERSON_STORAGE_KEY = "core-crm:quotes:salesperson:v1";
+const SALESPERSON_STORAGE_KEY = "cyphersoft:quotes:salesperson:v1";
 import {
   DeliveryNoteItemsDialog,
   InvoiceManagerDialogs,
@@ -335,22 +335,22 @@ export function QuotesWorkspace({
   );
   const isArchive = section === "archive";
   const [quoteSort, setQuoteSort] = useStoredListSort(
-    "core-crm:quotes:quotes:sort:v1",
+    "cyphersoft:quotes:quotes:sort:v1",
     QUOTE_SORT_OPTIONS,
     DEFAULT_QUOTE_SORT,
   );
   const [archiveSort, setArchiveSort] = useStoredListSort(
-    "core-crm:quotes:archive:sort:v1",
+    "cyphersoft:quotes:archive:sort:v1",
     ARCHIVED_QUOTE_SORT_OPTIONS,
     DEFAULT_ARCHIVED_QUOTE_SORT,
   );
   const [invoiceSort, setInvoiceSort] = useStoredListSort(
-    "core-crm:quotes:invoices:sort:v1",
+    "cyphersoft:quotes:invoices:sort:v1",
     INVOICE_SORT_OPTIONS,
     DEFAULT_INVOICE_SORT,
   );
   const [deliveryNoteSort, setDeliveryNoteSort] = useStoredListSort(
-    "core-crm:quotes:delivery-notes:sort:v1",
+    "cyphersoft:quotes:delivery-notes:sort:v1",
     DELIVERY_NOTE_SORT_OPTIONS,
     DEFAULT_DELIVERY_NOTE_SORT,
   );
@@ -2123,7 +2123,7 @@ function QuoteFromSettingsSheet({
               id="quote-from-company-name"
               value={companyName}
               onChange={(event) => setCompanyName(event.target.value)}
-              placeholder="Relay Solutions (Pty) Ltd"
+              placeholder="Your Company (Pty) Ltd"
             />
           </div>
 

@@ -1,6 +1,6 @@
 # Admin Backend And Database Execution Plan
 
-This document is the execution plan for building the admin-side backend and database for `core-crm`.
+This document is the execution plan for building the admin-side backend and database for `cyphersoft-crm`.
 
 Rules for using this file:
 

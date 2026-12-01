@@ -7,6 +7,8 @@ import {
   suppressionReasonLabel,
 } from "./forecastEmailSuppression";
 import { externalDisplayName } from "./ownerMatching.lib";
+import { DEFAULT_COMPANY_PROFILE } from "./brand.lib.ts";
+
 
 // Deal-detail bookings never fail because a confirmation can't be sent (missing or opted-out
 // contact email, or no configured personal sender): the demo is booked, and the reason is returned.
@@ -54,7 +56,7 @@ export async function prepareDemoConfirmation(
   const sender = await requireUserEmailSender(ctx, user);
   const school = lead?.company || deal.account || deal.name;
   const name = lead?.contactName || lead?.name || deal.contactName;
-  const message = `Hello${name ? ` ${name}` : ""},\n\nYour demo for ${school} is booked.\n\nProduct: ${booking.productLabel}\nDemo type: ${booking.type}\nDate: ${booking.scheduledDate}\nTime: ${booking.scheduledTime} (${timeZone})\nSalesperson: ${externalDisplayName(user)}\n\nPlease reply to this email if you need to change the booking.\n\nKind regards\n${externalDisplayName(user)}\nSUPPORT YOUR SCHOOL`;
+  const message = `Hello${name ? ` ${name}` : ""},\n\nYour demo for ${school} is booked.\n\nProduct: ${booking.productLabel}\nDemo type: ${booking.type}\nDate: ${booking.scheduledDate}\nTime: ${booking.scheduledTime} (${timeZone})\nSalesperson: ${externalDisplayName(user)}\n\nPlease reply to this email if you need to change the booking.\n\nKind regards\n${externalDisplayName(user)}\n${DEFAULT_COMPANY_PROFILE.emailSignOff}`;
   return {
     actorUserId: user._id,
     recipientEmail,

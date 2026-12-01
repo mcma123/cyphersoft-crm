@@ -5,7 +5,7 @@ export const Route = createFileRoute("/tracker")({
   validateSearch: (search: Record<string, unknown>): TrackerSearch => ({
     ...(typeof search.userId === "string" ? { userId: search.userId } : {}),
   }),
-  head: () => ({ meta: [{ title: "Tracker | Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Tracker | Cyphersoft CRM" }] }),
   component: TrackerRoute,
 });
 

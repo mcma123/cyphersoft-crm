@@ -15,6 +15,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { bookingInviteIcs } from "./bookingSlots.lib";
 import { addedToMeetingEmail, addedToMeetingSourceRef } from "./meetingAttendees.lib";
+import { SYSTEM_SENDER_NAME } from "./brand.lib";
 
 /** "Name <email>" or "email" -> the address. */
 function senderAddress(from: string) {
@@ -25,7 +26,7 @@ const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = "Support Your School CRM";
+const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 function formatWhen(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-ZA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(

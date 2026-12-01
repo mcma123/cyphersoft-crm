@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Sign in · Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Sign in · Cyphersoft CRM" }] }),
   component: LoginPage,
 });
 

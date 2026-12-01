@@ -1,6 +1,6 @@
 # School Management Rollout And Recovery
 
-This document covers the current operational path for validating, backing up, rolling out, and recovering the school management backend in `core-crm`.
+This document covers the current operational path for validating, backing up, rolling out, and recovering the school management backend in `cyphersoft-crm`.
 
 ## Environment Requirements
 

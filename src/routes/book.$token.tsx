@@ -5,7 +5,7 @@ import { BookingPage } from "@/features/booking/ui/booking-page";
 export const Route = createFileRoute("/book/$token")({
   head: () => ({
     meta: [
-      { title: "Book a meeting | Support Your School" },
+      { title: "Book a meeting" },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
     ],

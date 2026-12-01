@@ -6,6 +6,6 @@ export const Route = createFileRoute("/contacts")({
     ...(typeof search.q === "string" ? { q: search.q.slice(0, 100) } : {}),
     ...(typeof search.contact === "string" ? { contact: search.contact } : {}),
   }),
-  head: () => ({ meta: [{ title: "Contacts - SYS CRM" }] }),
+  head: () => ({ meta: [{ title: "Contacts - Cyphersoft CRM" }] }),
   component: ContactsPage,
 });

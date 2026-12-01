@@ -7,7 +7,7 @@ import { api } from "../../../../convex/_generated/api";
 import { meetingReminderDue, meetingReminderStage } from "../../../../convex/bookingSlots.lib";
 import { meetingReminderShownKey, type UpcomingMeeting } from "../../../../convex/meetingReminders.lib";
 
-const SHOWN_KEY = "core-crm:meeting-reminders-shown:v3";
+const SHOWN_KEY = "cyphersoft:meeting-reminders-shown:v3";
 // The query window moves in 5-minute steps (Convex caches results until data changes).
 const WINDOW_STEP_MS = 5 * 60 * 1000;
 

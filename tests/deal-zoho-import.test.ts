@@ -57,7 +57,7 @@ test("maps the retained Zoho columns without carrying migration metadata", () =>
     "Last Activity Time": "2026-08-20 09:15:00",
     "Lead Source": "Web Research",
     "Reason For Loss": "",
-    "Deal Owner": "SYS Mokoena",
+    "Deal Owner": "Thabo Mokoena",
     "Record Id": "zcrm_123",
   });
 

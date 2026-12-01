@@ -10,6 +10,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { meetingReminderSourceRef, salespersonReminderEmail } from "./meetingReminderEmails.lib";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { meetingInviteAttachment, meetingInviteUid } from "./bookingSlots.lib";
+import { SYSTEM_SENDER_NAME } from "./brand.lib";
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -20,7 +21,7 @@ const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = "Support Your School CRM";
+const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 function formatWhen(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-ZA", { timeZone, dateStyle: "full", timeStyle: "short" }).format(new Date(iso));

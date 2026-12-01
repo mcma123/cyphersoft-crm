@@ -1,6 +1,6 @@
 # Admin Backend Phase 0 Discovery And Target Design
 
-This document completes Phase 0 for the admin backend and database work in `core-crm`.
+This document completes Phase 0 for the admin backend and database work in `cyphersoft-crm`.
 
 It defines:
 

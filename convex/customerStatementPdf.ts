@@ -1,5 +1,5 @@
 // Customer statement PDF (letter, points). One renderer for the browser download and the emailed
-// attachment, laid out like the Support Your School statement: company block and logo, "Statement",
+// attachment, laid out as: company block, "Statement",
 // TO / STATEMENT NO. / DATE / TOTAL DUE, the DATE | DESCRIPTION | AMOUNT | BALANCE table, and the
 // ageing footer (Current Due ... 90+ Days Past Due, Amount Due) on the last page.
 import { jsPDF } from "jspdf";
@@ -10,7 +10,7 @@ import {
   formatStatementMoney,
   type CustomerStatementDocument,
 } from "./customerStatement.lib";
-import { SYS_LOGO_DATA_URI } from "./quoteDocumentLogo";
+import { PRODUCT_NAME } from "./brand.lib";
 
 const TEAL = "#00465a";
 const GREY = "#8b8f94";
@@ -78,20 +78,19 @@ export function createCustomerStatementPdf(document: CustomerStatementDocument) 
     title: `Statement ${document.statementNumber ?? ""}`.trim(),
     subject: `Statement for ${document.customer.name}`,
     author: STATEMENT_COMPANY.name,
-    creator: "Core CRM",
+    creator: PRODUCT_NAME,
   });
 
-  // Company block and logo.
+  // Company block.
   pdf.setTextColor(0, 0, 0);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10.5);
   pdf.text(STATEMENT_COMPANY.name, LEFT, 48);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9.5);
-  [...STATEMENT_COMPANY.addressLines, STATEMENT_COMPANY.phone, STATEMENT_COMPANY.email].forEach((line, index) =>
+  [...STATEMENT_COMPANY.addressLines, STATEMENT_COMPANY.phone, STATEMENT_COMPANY.email].filter(Boolean).forEach((line, index) =>
     pdf.text(line, LEFT, 63 + index * 14),
   );
-  pdf.addImage(SYS_LOGO_DATA_URI, "PNG", 495, 36, 82.5, 108);
 
   pdf.setTextColor(TEAL);
   pdf.setFontSize(20);

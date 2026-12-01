@@ -173,7 +173,7 @@ test("document byte, node and nesting limits are bounded", () => {
 });
 
 test("pasted links are cleaned before they are linked", () => {
-  assert.equal(normalizeLinkInput("  https://supportyourschool.co.za/price  "), "https://supportyourschool.co.za/price");
+  assert.equal(normalizeLinkInput("  https://cyphersoft.co.za/price  "), "https://cyphersoft.co.za/price");
   assert.equal(normalizeLinkInput("https://https://example.com/page"), "https://example.com/page");
   assert.equal(normalizeLinkInput("www.example.com"), "https://www.example.com");
   assert.equal(normalizeLinkInput("example.com/form?id=1"), "https://example.com/form?id=1");

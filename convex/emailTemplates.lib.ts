@@ -76,7 +76,7 @@ export const SAMPLE_TEMPLATE_RECIPIENT: Omit<BulkEmailRecipientValues, "senderNa
   company: "Greenfield Primary School",
 };
 
-export const SAMPLE_BOOKING_LINK = "https://crm.supportyourschool.co.za/book/sample";
+export const SAMPLE_BOOKING_LINK = "https://crm.example.com/book/sample";
 
 /** Merge-field link rendering shared by previews and sends: {{booking_link}} becomes a labelled link. */
 export function bookingLinkFor(bookingLink: string | undefined) {

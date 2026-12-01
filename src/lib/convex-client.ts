@@ -2,7 +2,7 @@ import { ConvexReactClient } from "convex/react";
 
 declare global {
   interface Window {
-    __SYS_PUBLIC_ENV__?: {
+    __APP_PUBLIC_ENV__?: {
       VITE_CONVEX_URL?: string;
       CONVEX_CLOUD_ORIGIN?: string;
       NEXT_PUBLIC_DEPLOYMENT_URL?: string;
@@ -13,9 +13,9 @@ declare global {
 function readRuntimeConvexUrl() {
   if (typeof window !== "undefined") {
     return (
-      window.__SYS_PUBLIC_ENV__?.VITE_CONVEX_URL ??
-      window.__SYS_PUBLIC_ENV__?.CONVEX_CLOUD_ORIGIN ??
-      window.__SYS_PUBLIC_ENV__?.NEXT_PUBLIC_DEPLOYMENT_URL
+      window.__APP_PUBLIC_ENV__?.VITE_CONVEX_URL ??
+      window.__APP_PUBLIC_ENV__?.CONVEX_CLOUD_ORIGIN ??
+      window.__APP_PUBLIC_ENV__?.NEXT_PUBLIC_DEPLOYMENT_URL
     );
   }
 

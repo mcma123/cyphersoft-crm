@@ -8,13 +8,14 @@ import { crmAppOrigin } from "./appUrl";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { formatTaskDue, taskReminderEmail, taskReminderSourceRef } from "./taskSchedule.lib";
+import { SYSTEM_SENDER_NAME } from "./brand.lib";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
 // Stay under Resend's default per-second API rate limit.
 const SEND_INTERVAL_MS = 550;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const SENDER_NAME = "Support Your School CRM";
+const SENDER_NAME = SYSTEM_SENDER_NAME;
 
 /**
  * Emails each task owner when their task reminder fires (run every minute by crons.ts). Sent from

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { convex } from "@/lib/convex-client";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 function normalizeConvexUrl(rawUrl: string | undefined) {
   if (!rawUrl) {
@@ -44,7 +45,7 @@ function getPublicRuntimeEnvScript() {
       : undefined),
   );
 
-  return `window.__SYS_PUBLIC_ENV__=${JSON.stringify({
+  return `window.__APP_PUBLIC_ENV__=${JSON.stringify({
     VITE_CONVEX_URL: convexUrl,
     CONVEX_CLOUD_ORIGIN: convexUrl,
     NEXT_PUBLIC_DEPLOYMENT_URL: convexUrl,
@@ -115,14 +116,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SYS CRM" },
-      { name: "description", content: "Support Your Schools Internal" },
-      { name: "author", content: "SYS" },
-      { property: "og:title", content: "SYS CRM" },
-      { property: "og:description", content: "Support Your Schools Internal" },
+      { title: PRODUCT_NAME },
+      { name: "description", content: "Sales CRM for organizations: pipeline, quotes, meetings and outreach." },
+      { name: "author", content: "Cyphersoft" },
+      { property: "og:title", content: PRODUCT_NAME },
+      { property: "og:description", content: "Sales CRM for organizations: pipeline, quotes, meetings and outreach." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@syscrm" },
     ],
     links: [
       {

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/activity")({
       ? { dateTo: search.dateTo }
       : {}),
   }),
-  head: () => ({ meta: [{ title: "Activity - Relay CRM" }] }),
+  head: () => ({ meta: [{ title: "Activity - Cyphersoft CRM" }] }),
   component: ActivityRoute,
 });
 
