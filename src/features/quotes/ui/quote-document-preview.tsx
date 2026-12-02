@@ -175,8 +175,8 @@ export function QuoteDocumentPreview({ document }: { document: QuoteDocumentData
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-[960px] overflow-hidden rounded-[32px] border border-red-100 bg-white shadow-lg">
-      <div className="relative overflow-hidden bg-[linear-gradient(135deg,#d10912_0%,#c40610_45%,#e3121d_100%)] px-10 pb-24 pt-10 text-white">
+    <div className="mx-auto w-full max-w-[960px] overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-lg">
+      <div className="relative overflow-hidden bg-[linear-gradient(135deg,#0F2A4D_0%,#0D2546_45%,#0A1F3C_100%)] px-10 pb-24 pt-10 text-white">
         <div className="absolute inset-x-0 -top-8 h-20 rotate-[-3deg] bg-white/18" />
         <div className="relative flex items-start justify-between gap-6">
           <div className="flex items-center gap-5">
@@ -231,7 +231,7 @@ export function QuoteDocumentPreview({ document }: { document: QuoteDocumentData
           <span className="font-bold text-primary">Date:</span> {document.date}
         </div>
 
-        <div className="overflow-hidden rounded-[24px] border border-red-200">
+        <div className="overflow-hidden rounded-[24px] border border-slate-200">
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-primary text-white">
@@ -243,7 +243,7 @@ export function QuoteDocumentPreview({ document }: { document: QuoteDocumentData
             </thead>
             <tbody>
               {document.items.map((item) => (
-                <tr key={item.id} className="border-t border-red-200 text-slate-700">
+                <tr key={item.id} className="border-t border-slate-200 text-slate-700">
                   <td className="px-5 py-4 text-base">{item.productName}</td>
                   <td className="px-4 py-4 text-center text-base">{item.quantity}</td>
                   <td className="px-4 py-4 text-right text-base">
@@ -573,7 +573,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         min-height: 277mm;
         margin: 0 auto;
         overflow: hidden;
-        border: 1px solid #fecaca;
+        border: 1px solid #C9D3E0;
         border-radius: 18px;
         background: #fff;
       }
@@ -582,7 +582,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         overflow: hidden;
         padding: 26mm 14mm 26mm;
         color: white;
-        background: linear-gradient(135deg, #d10912 0%, #c40610 45%, #e3121d 100%);
+        background: linear-gradient(135deg, #0F2A4D 0%, #0D2546 45%, #0A1F3C 100%);
       }
       .hero::before {
         content: "";
@@ -667,7 +667,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
       .heading {
         font-size: 9mm;
         font-weight: 800;
-        color: #d10912;
+        color: #0F2A4D;
         margin-bottom: 4mm;
       }
       .party-lines {
@@ -679,18 +679,18 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         font-size: 6.6mm;
       }
       .date strong {
-        color: #d10912;
+        color: #0F2A4D;
       }
       table {
         width: 100%;
         border-collapse: collapse;
         margin-top: 10mm;
         overflow: hidden;
-        border: 1px solid #fca5a5;
+        border: 1px solid #C9D3E0;
         border-radius: 8px;
       }
       th {
-        background: #d10912;
+        background: #0F2A4D;
         color: white;
         text-align: left;
         padding: 4mm;
@@ -700,7 +700,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
       th.money, td.money { text-align: right; width: 24%; }
       td {
         padding: 4mm;
-        border-top: 1px solid #fca5a5;
+        border-top: 1px solid #C9D3E0;
         font-size: 5.3mm;
       }
       .subtotal {
@@ -709,7 +709,7 @@ export function buildQuoteDocumentHtml(document: QuoteDocumentData) {
         width: 80mm;
         display: grid;
         grid-template-columns: 1fr auto;
-        background: #d10912;
+        background: #0F2A4D;
         color: white;
         border-radius: 8px;
         overflow: hidden;

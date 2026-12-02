@@ -92,9 +92,9 @@ const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
 const MARGIN = 14;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
-const RED = "#df0a16";
+const BRAND = "#0F2A4D";
 const DARK = "#334155";
-const LIGHT_RED = "#fecaca";
+const BRAND_TINT = "#C9D3E0";
 const INVOICE_TEAL = "#00465a";
 const INVOICE_GREY = "#8b8f94";
 const INVOICE_RULE = "#aeb8be";
@@ -454,7 +454,7 @@ function drawInvoiceDocument(pdf: jsPDF, document: EmailDocumentData, logoDataUr
 }
 
 function drawHeader(pdf: jsPDF, document: EmailDocumentData) {
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.rect(0, 0, PAGE_WIDTH, 64, "F");
   pdf.setDrawColor(255, 255, 255);
   pdf.setLineWidth(2.5);
@@ -485,7 +485,7 @@ function drawHeader(pdf: jsPDF, document: EmailDocumentData) {
 }
 
 function drawTableHeader(pdf: jsPDF, y: number) {
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.roundedRect(MARGIN, y, CONTENT_WIDTH, 11, 2, 2, "F");
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
@@ -499,7 +499,7 @@ function drawTableHeader(pdf: jsPDF, y: number) {
 
 function addContinuationPage(pdf: jsPDF, document: EmailDocumentData) {
   pdf.addPage();
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
   pdf.text(`${document.title} ${document.number}`, MARGIN, 16);
@@ -544,7 +544,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData, options: { l
     document.from.website,
   ]);
 
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
   pdf.text("Bill To:", MARGIN, 79);
@@ -559,7 +559,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData, options: { l
 
   let y = 94 + Math.max(billTo.length, from.length, 1) * 6;
   pdf.setFont("helvetica", "bold");
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.text("Date:", MARGIN, y);
   pdf.setFont("helvetica", "normal");
   pdf.setTextColor(DARK);
@@ -572,7 +572,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData, options: { l
     if (y + rowHeight > PAGE_HEIGHT - 28) {
       y = addContinuationPage(pdf, document);
     }
-    pdf.setDrawColor(LIGHT_RED);
+    pdf.setDrawColor(BRAND_TINT);
     pdf.rect(MARGIN, y, CONTENT_WIDTH, rowHeight, "S");
     pdf.setTextColor(DARK);
     pdf.setFont("helvetica", "normal");
@@ -592,7 +592,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData, options: { l
   } else {
     y += 8;
   }
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.roundedRect(104, y, 92, 14, 2, 2, "F");
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
@@ -601,7 +601,7 @@ export function createEmailDocumentPdf(document: EmailDocumentData, options: { l
   pdf.text(formatCurrency(document.totalZar), 190, y + 9, { align: "right" });
 
   y += 25;
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.text("Banking Details", MARGIN, y);
   pdf.setTextColor(DARK);
   pdf.setFontSize(9.5);

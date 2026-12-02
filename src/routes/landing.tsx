@@ -22,19 +22,19 @@ function Logo() {
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
           <path
             d="M50,15 C30.67,15 15,30.67 15,50 C15,60 19.5,69.5 27,76 L25,95 L38,84 C41.5,85.5 45.5,86.5 50,86.5 C69.33,86.5 85,70.83 85,51.5 C85,32.17 69.33,15 50,15 Z"
-            stroke="#ff0a4b"
+            stroke="#0F2A4D"
             strokeWidth="16"
             strokeLinejoin="round"
           />
-          <rect x="31" y="42" width="11" height="18" rx="5.5" fill="#ff0a4b" />
-          <rect x="58" y="42" width="11" height="18" rx="5.5" fill="#ff0a4b" />
+          <rect x="31" y="42" width="11" height="18" rx="5.5" fill="#2DD4BF" />
+          <rect x="58" y="42" width="11" height="18" rx="5.5" fill="#2DD4BF" />
         </svg>
       </div>
       <div className="flex flex-col justify-center text-center sm:text-left">
         <span className="text-3xl font-extrabold leading-tight tracking-tight text-black dark:text-white sm:text-5xl">
           Cyphersoft CRM
         </span>
-        <span className="mt-1 text-sm font-semibold uppercase tracking-[0.18em] text-[#d9003a]">
+        <span className="mt-1 text-sm font-semibold uppercase tracking-[0.18em] text-primary">
           Secure Google-connected workspace
         </span>
       </div>
@@ -84,7 +84,7 @@ function LandingPage() {
         <p className="mb-8 max-w-3xl text-sm leading-6 text-muted-foreground">
           Google data is used only to provide the connected features requested by authorised users.
           It is not sold or used for advertising. See our{" "}
-          <Link to="/privacy-policy" className="font-medium text-[#d9003a] underline">
+          <Link to="/privacy-policy" className="font-medium text-primary underline">
             Privacy Policy
           </Link>{" "}
           for details.
@@ -94,7 +94,7 @@ function LandingPage() {
           <Button
             asChild
             size="lg"
-            className="h-12 w-full bg-[#ff0a4b] text-lg text-white hover:bg-[#d9003a]"
+            className="h-12 w-full bg-primary text-lg text-primary-foreground hover:bg-[var(--primary-hover)]"
           >
             <Link to="/login">Sign In</Link>
           </Button>

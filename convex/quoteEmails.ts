@@ -62,7 +62,7 @@ export function buildEmailHtml(message: string, companyName: string, signatureHt
 <html lang="en">
   <body style="margin:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#334155">
     <div style="max-width:640px;margin:0 auto;padding:32px 20px">
-      <div style="border-top:6px solid #df0a16;border-radius:12px;background:#ffffff;padding:28px;box-shadow:0 8px 24px rgba(15,23,42,.08)">
+      <div style="border-top:6px solid #0F2A4D;border-radius:12px;background:#ffffff;padding:28px;box-shadow:0 8px 24px rgba(15,23,42,.08)">
         ${paragraphs}${signatureHtml}
         <p style="margin:24px 0 0;color:#64748b;font-size:13px">The PDF document is attached to this email.</p>
       </div>

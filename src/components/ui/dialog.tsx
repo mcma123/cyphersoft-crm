@@ -37,7 +37,7 @@ const DialogContent = React.forwardRef<
      * lost. Pass `dismissible` only for menus/pickers where that is wanted.
      */
     dismissible?: boolean;
-    /** "prominent": a larger red button with a white X, for dialogs without their own background (document previews). */
+    /** "prominent": a larger navy button with a white X, for dialogs without their own background (document previews). */
     closeVariant?: "default" | "prominent";
   }
 >(({ className, children, dismissible = false, closeVariant = "default", onPointerDownOutside, onInteractOutside, onEscapeKeyDown, ...props }, ref) => (
@@ -67,7 +67,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Close
         className={
           closeVariant === "prominent"
-            ? "absolute right-2 top-0 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-red-600 text-white shadow-lg transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-red-600"
+            ? "absolute right-2 top-0 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#0F2A4D] text-white shadow-lg transition-colors hover:bg-[#0A1F3C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F2A4D]"
             : "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
         }
       >

@@ -473,7 +473,7 @@ export function QuoteEmailDialog({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/60 p-3">
+            <div className="flex items-center gap-3 rounded-xl border border-primary/15 bg-accent p-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-sm">
                 <Paperclip className="h-4 w-4" />
               </div>

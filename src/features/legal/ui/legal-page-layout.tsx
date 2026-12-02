@@ -13,10 +13,10 @@ export function LegalPageLayout({ children, description, title }: LegalPageLayou
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-5">
-          <Link to="/landing" className="font-semibold text-slate-950 hover:text-[#d9003a]">
+          <Link to="/landing" className="font-semibold text-slate-950 hover:text-primary">
             {PRODUCT_NAME}
           </Link>
-          <Link to="/login" className="text-sm font-medium text-[#d9003a] hover:underline">
+          <Link to="/login" className="text-sm font-medium text-primary hover:underline">
             Sign in
           </Link>
         </div>
@@ -24,7 +24,7 @@ export function LegalPageLayout({ children, description, title }: LegalPageLayou
 
       <main className="mx-auto max-w-4xl px-6 py-12 sm:py-16">
         <div className="mb-10 border-b border-slate-200 pb-8">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-[#d9003a]">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-primary">
             Legal
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{title}</h1>

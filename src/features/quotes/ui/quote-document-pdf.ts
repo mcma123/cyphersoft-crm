@@ -14,9 +14,9 @@ const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
 const MARGIN = 14;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
-const RED = "#df0a16";
+const BRAND = "#0F2A4D";
 const DARK = "#334155";
-const LIGHT_RED = "#fecaca";
+const BRAND_TINT = "#C9D3E0";
 const INVOICE_TEAL = "#00465a";
 const INVOICE_GREY = "#8b8f94";
 const INVOICE_RULE = "#aeb8be";
@@ -379,7 +379,7 @@ function drawInvoiceDocument(pdf: jsPDF, document: QuoteDocumentData, logoDataUr
 }
 
 function drawHeader(pdf: jsPDF, document: QuoteDocumentData) {
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.rect(0, 0, PAGE_WIDTH, 64, "F");
 
   pdf.setDrawColor(255, 255, 255);
@@ -410,7 +410,7 @@ function drawHeader(pdf: jsPDF, document: QuoteDocumentData) {
 }
 
 function drawTableHeader(pdf: jsPDF, y: number) {
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.roundedRect(MARGIN, y, CONTENT_WIDTH, 11, 2, 2, "F");
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
@@ -424,7 +424,7 @@ function drawTableHeader(pdf: jsPDF, y: number) {
 
 function addContinuationPage(pdf: jsPDF, document: QuoteDocumentData) {
   pdf.addPage();
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
   pdf.text(`${document.title} ${document.number}`, MARGIN, 16);
@@ -446,7 +446,7 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
     document.from.website,
   ]);
 
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
   pdf.text("Bill To:", MARGIN, 79);
@@ -463,14 +463,14 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
   const partyLineCount = Math.max(billTo.length, from.length, 1);
   let y = 94 + partyLineCount * 6;
   pdf.setFont("helvetica", "bold");
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.text("Date:", MARGIN, y);
   pdf.setFont("helvetica", "normal");
   pdf.setTextColor(DARK);
   pdf.text(document.date, MARGIN + 14, y);
   if (document.legacyReference) {
     pdf.setFont("helvetica", "bold");
-    pdf.setTextColor(RED);
+    pdf.setTextColor(BRAND);
     pdf.text("Legacy ref:", MARGIN + 48, y);
     pdf.setFont("helvetica", "normal");
     pdf.setTextColor(DARK);
@@ -490,7 +490,7 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
       pdf.setFontSize(9);
     }
 
-    pdf.setDrawColor(LIGHT_RED);
+    pdf.setDrawColor(BRAND_TINT);
     pdf.rect(MARGIN, y, CONTENT_WIDTH, rowHeight, "S");
     pdf.setTextColor(DARK);
     pdf.text(descriptionLines, MARGIN + 4, y + 7, { lineHeightFactor: 1.15 });
@@ -507,7 +507,7 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
     y += 8;
   }
 
-  pdf.setFillColor(RED);
+  pdf.setFillColor(BRAND);
   pdf.roundedRect(104, y, 92, 14, 2, 2, "F");
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
@@ -516,7 +516,7 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
   pdf.text(formatCurrency(document.totalZar), 190, y + 9, { align: "right" });
 
   y += 25;
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.setFontSize(11);
   pdf.text("Note:", MARGIN, y);
   pdf.setDrawColor(203, 213, 225);
@@ -525,7 +525,7 @@ function drawDocument(pdf: jsPDF, document: QuoteDocumentData) {
   }
 
   y += 31;
-  pdf.setTextColor(RED);
+  pdf.setTextColor(BRAND);
   pdf.text("Banking Details", MARGIN, y);
   pdf.setTextColor(DARK);
   pdf.setFontSize(9.5);

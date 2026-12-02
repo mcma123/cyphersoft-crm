@@ -51,11 +51,11 @@ export const Route = createFileRoute("/")({
 });
 
 const PIE_COLORS = [
-  "oklch(0.585 0.222 27.5)",
-  "oklch(0.70 0.18 30)",
-  "oklch(0.45 0.18 25)",
-  "oklch(0.80 0.12 50)",
-  "oklch(0.65 0.05 20)",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
 ];
 
 function formatCurrency(value: number) {
@@ -355,7 +355,7 @@ function Dashboard() {
                       fontSize: 12,
                     }}
                   />
-                  <Bar dataKey="count" fill="oklch(0.585 0.222 27.5)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="count" fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -451,9 +451,9 @@ function Dashboard() {
                   <Line
                     type="monotone"
                     dataKey="revenue"
-                    stroke="oklch(0.585 0.222 27.5)"
+                    stroke="var(--chart-1)"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: "oklch(0.585 0.222 27.5)" }}
+                    dot={{ r: 4, fill: "var(--chart-1)" }}
                     activeDot={{ r: 6 }}
                   />
                 </LineChart>

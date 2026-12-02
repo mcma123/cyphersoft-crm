@@ -75,7 +75,7 @@ export function PrivacyPolicyPage() {
             href="https://developers.google.com/terms/api-services-user-data-policy"
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-[#d9003a] underline"
+            className="font-medium text-primary underline"
           >
             Google API Services User Data Policy
           </a>
@@ -152,7 +152,7 @@ export function PrivacyPolicyPage() {
           For privacy questions or requests, email{" "}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="font-medium text-[#d9003a] underline"
+            className="font-medium text-primary underline"
           >
             {CONTACT_EMAIL}
           </a>

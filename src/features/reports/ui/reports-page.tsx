@@ -83,9 +83,9 @@ import {
 import { useSession } from "@/lib/use-session";
 
 const CHART_COLORS = [
-  "#e11d2e",
-  "#2563eb",
-  "#0f9f6e",
+  "#0F2A4D",
+  "#2DD4BF",
+  "#0F9488",
   "#f59e0b",
   "#8b5cf6",
   "#0891b2",

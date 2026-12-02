@@ -72,9 +72,9 @@ import {
 import { useForecastDashboard, type ForecastDashboardController } from "./use-forecast-dashboard";
 
 const CHART_COLORS = [
-  "#e11d2e",
-  "#2563eb",
-  "#0f9f6e",
+  "#0F2A4D",
+  "#2DD4BF",
+  "#0F9488",
   "#f59e0b",
   "#8b5cf6",
   "#0891b2",
@@ -420,12 +420,12 @@ function TrendVisualization({
           <Area
             type="monotone"
             dataKey="value"
-            fill="#e11d2e"
+            fill="#0F2A4D"
             fillOpacity={0.18}
-            stroke="#e11d2e"
+            stroke="#0F2A4D"
           />
         ) : (
-          <Line type="monotone" dataKey="value" stroke="#e11d2e" strokeWidth={2} dot />
+          <Line type="monotone" dataKey="value" stroke="#0F2A4D" strokeWidth={2} dot />
         )}
       </Chart>
     </ResponsiveContainer>
@@ -535,7 +535,7 @@ function BarVisualization({
           <Bar
             dataKey="value"
             name={currency ? "Value" : "Records"}
-            fill="#e11d2e"
+            fill="#0F2A4D"
             radius={[4, 4, 0, 0]}
           />
         )}

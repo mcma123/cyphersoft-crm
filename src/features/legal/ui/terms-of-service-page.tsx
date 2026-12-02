@@ -83,7 +83,7 @@ export function TermsOfServicePage() {
           You may stop using the service at any time. We may suspend or terminate access for
           material breach, security risk, unlawful use, or non-payment under an applicable service
           agreement. Data handling after termination follows the applicable agreement and our{" "}
-          <Link to="/privacy-policy" className="font-medium text-[#d9003a] underline">
+          <Link to="/privacy-policy" className="font-medium text-primary underline">
             Privacy Policy
           </Link>
           .
@@ -109,7 +109,7 @@ export function TermsOfServicePage() {
           Questions about these terms may be sent to{" "}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="font-medium text-[#d9003a] underline"
+            className="font-medium text-primary underline"
           >
             {CONTACT_EMAIL}
           </a>

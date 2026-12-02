@@ -20,12 +20,12 @@ export function AuthLayout({
     <div className="min-h-screen grid lg:grid-cols-2 bg-background">
       <div
         className={`relative hidden lg:flex flex-col justify-between p-10 text-primary-foreground overflow-hidden ${
-          isAdmin ? "bg-[oklch(0.32_0.18_27.5)]" : "bg-primary"
+          isAdmin ? "bg-[#0A1F3C] text-white" : "bg-primary"
         }`}
       >
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_10%,white,transparent_40%),radial-gradient(circle_at_80%_90%,white,transparent_45%)]" />
         <Link to="/landing" className="relative flex items-center gap-2.5">
-          <div className="relative w-10 h-10 text-white">
+          <div className="relative w-10 h-10 text-[#2DD4BF]">
             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
               <path 
                 d="M50,15 C30.67,15 15,30.67 15,50 C15,60 19.5,69.5 27,76 L25,95 L38,84 C41.5,85.5 45.5,86.5 50,86.5 C69.33,86.5 85,70.83 85,51.5 C85,32.17 69.33,15 50,15 Z" 
