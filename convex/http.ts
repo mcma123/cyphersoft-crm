@@ -304,17 +304,6 @@ function requireEnv(name: string) {
   return value;
 }
 
-const publicJwks = {
-  keys: [
-    {
-      use: "sig",
-      kty: "RSA",
-      n: "taKv6bMM2G5RABo6Zig6_T55y-W0hp24hUpVwx63-NJtGcUAwxvAW637_05QDdd4W4n-UMpzH_d_g5O3aqDsQpahUIb-wvuxtqOSePU9s5AqQmI8Q-BJK4bE6SjQxlaTfs9VEXSAA7hiqoVdzacsg5RNcoACg8izqK6m-8ZabLyqzQb7yFe8wsz3AGtDHuyW8x7JObxrG-uUiFQEG9parPX05WxdRb5g0Yq4T2olHHH6RSjxbQZEkyBoT5KagNehFSP7Bhz8ijTJGwfjBE8YNAA2ACe90kCxmftFw4BnrSgIeXTBOK1G-e88vn37nORKA-CgTePTTXRpPI0JasoyWQ",
-      e: "AQAB",
-    },
-  ],
-};
-
 http.route({
   path: "/.well-known/openid-configuration",
   method: "GET",
@@ -341,8 +330,10 @@ http.route({
 http.route({
   path: "/.well-known/jwks.json",
   method: "GET",
+  // The public half of this deployment's JWT_PRIVATE_KEY (deployment variable JWKS). It must come from
+  // the deployment, never the source: each deployment signs session tokens with its own key.
   handler: httpAction(async () => {
-    return new Response(JSON.stringify(publicJwks), {
+    return new Response(requireEnv("JWKS"), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
