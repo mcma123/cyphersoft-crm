@@ -15,6 +15,7 @@ import {
 import { internal } from "./_generated/api";
 import { v, ConvexError } from "convex/values";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
+import { isDemoSeedEnabled } from "./demoData.lib";
 
 const adminProfileLabels = {
   sales_only: "Sales Only",
@@ -186,9 +187,17 @@ export const recentAuditEvents = query({
   },
 });
 
+/**
+ * Creates the first user(s) on an empty deployment. With `admin` credentials it creates only that
+ * administrator (the production path). Without them it creates the demo users with the shared demo
+ * password, which is allowed only on a demo deployment (SEED_DEMO_DATA=true).
+ */
 export const bootstrapDemoAuth = action({
   args: {
     bootstrapSecret: v.string(),
+    admin: v.optional(
+      v.object({ username: v.string(), fullName: v.string(), password: v.string() }),
+    ),
   },
   handler: async (ctx, args) => {
     const configuredSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
@@ -204,8 +213,35 @@ export const bootstrapDemoAuth = action({
       return { created: 0, skipped: true, reason: "users-exist" as const };
     }
 
+    let users: ReadonlyArray<{
+      fullName: string;
+      username: string;
+      password: string;
+      profileKey: (typeof bootstrapUsers)[number]["profileKey"];
+      status: "active";
+      isBootstrapAdmin: boolean;
+    }>;
+    if (args.admin) {
+      const username = args.admin.username.trim().toLowerCase();
+      const fullName = args.admin.fullName.trim();
+      if (!/^[a-z0-9._-]{3,40}$/.test(username)) {
+        throw new Error("Admin username must be 3-40 letters, numbers, dots, dashes or underscores.");
+      }
+      if (fullName.length < 2) throw new Error("Admin full name is required.");
+      if (args.admin.password.length < 12) {
+        throw new Error("Admin password must be at least 12 characters.");
+      }
+      users = [{ fullName, username, password: args.admin.password, profileKey: "admin", status: "active", isBootstrapAdmin: true }];
+    } else if (isDemoSeedEnabled()) {
+      users = bootstrapUsers;
+    } else {
+      throw new Error(
+        "Provide admin credentials (ADMIN_BOOTSTRAP_USERNAME/FULL_NAME/PASSWORD); demo users with the shared demo password are only created when SEED_DEMO_DATA=true.",
+      );
+    }
+
     let created = 0;
-    for (const user of bootstrapUsers) {
+    for (const user of users) {
       await createAccount(ctx, {
         provider: "credentials",
         account: {
