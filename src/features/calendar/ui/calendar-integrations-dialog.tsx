@@ -40,7 +40,7 @@ export function CalendarIntegrationsDialog({ integrations, onConnect, onDisconne
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button variant="outline" size="sm" className="gap-1.5" data-assistant-target="calendar-integrations">
           <Link2 className="h-3.5 w-3.5" /> Integrations
         </Button>
       </DialogTrigger>

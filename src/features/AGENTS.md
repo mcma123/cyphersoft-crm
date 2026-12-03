@@ -38,6 +38,8 @@ This subtree contains the CRM feature slices.
 
 ## Child DOX Index
 
+- `src/features/assistant/AGENTS.md`
+  - Scope: AI assistant UI (Ask AI drawer, maximized page, floating quick chat, voice input, tool-result cards) over `convex/ai`
 - `src/features/admin/AGENTS.md`
   - Scope: admin feature
 - `src/features/activity/AGENTS.md`

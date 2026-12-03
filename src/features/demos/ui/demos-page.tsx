@@ -400,7 +400,7 @@ export function DemosPage() {
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Log completed demo
                 </Button>
-                <Button size="sm" className="gap-1.5" onClick={() => setIsScheduleOpen(true)}>
+                <Button size="sm" className="gap-1.5" onClick={() => setIsScheduleOpen(true)} data-assistant-target="demos-schedule">
                   <Plus className="h-3.5 w-3.5" /> Schedule demo
                 </Button>
               </>

@@ -45,7 +45,7 @@ async function requireViewer(ctx: QueryCtx) {
   return user;
 }
 
-function canSeeAllRecords(viewer: Viewer) {
+export function canSeeAllRecords(viewer: Viewer) {
   return viewer.profileKey === "admin" || viewer.profileKey === "sales_manager";
 }
 
@@ -67,7 +67,8 @@ function matchesViewer(viewer: Viewer, ownerName?: string, ownerUserId?: string)
   return ownerName ? viewerKeys.has(normalizeIdentity(ownerName)) : false;
 }
 
-function scopeRecords<T extends { ownerName?: string; ownerUserId?: string }>(
+/** Dashboard visibility: admins and sales managers see every record, others only records they own. */
+export function scopeRecords<T extends { ownerName?: string; ownerUserId?: string }>(
   viewer: Viewer,
   records: T[],
 ) {
@@ -82,7 +83,7 @@ function isQualifiedLead(input: { score: number; status: string; convertedDealId
   return input.score >= 75 && input.status !== "Disqualified" && !input.convertedDealId;
 }
 
-function isOpenDeal(deal: Doc<"crm_deals">) {
+export function isOpenDeal(deal: Doc<"crm_deals">) {
   return deal.status !== "Closed Won" && deal.status !== "Closed Lost";
 }
 

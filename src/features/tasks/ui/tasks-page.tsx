@@ -644,6 +644,7 @@ export function TasksPage() {
                   expectedColumns={[...taskImportColumns]}
                   onImport={page.importTasks}
                 />
+                <span data-assistant-target="tasks-new" className="inline-flex">
                 <EntityFormDialog
                   title="New task"
                   description="Create a durable task linked to an organization or internal work item."
@@ -710,6 +711,7 @@ export function TasksPage() {
                     { name: "description", label: "Description", type: "textarea" },
                   ]}
                 />
+                </span>
               </>
             ) : null}
           </div>

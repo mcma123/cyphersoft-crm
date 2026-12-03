@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { useSession } from "@/lib/use-session";
+import { AskAiButton } from "@/features/assistant/ui/ask-ai-button";
+import { useRegisterAppShell } from "@/features/assistant/ui/assistant-provider";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { session, profile, isLoading, can } = useSession();
+  useRegisterAppShell();
 
   useEffect(() => {
     // Allow SSR to render; on client, redirect unauthenticated users to /login.
@@ -43,6 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {profile}
                 </Badge>
               ) : null}
+              {session ? <AskAiButton /> : null}
               <Button variant="ghost" size="icon" className="text-muted-foreground">
                 <HelpCircle className="h-4 w-4" />
               </Button>

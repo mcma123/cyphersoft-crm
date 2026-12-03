@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ReactNode } from "react";
 import { COMPANY_NAME, PRODUCT_NAME } from "@/lib/brand";
+import { BrandMark } from "@/components/brand-mark";
 
 export function AuthLayout({
   children,
@@ -25,18 +26,7 @@ export function AuthLayout({
       >
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_10%,white,transparent_40%),radial-gradient(circle_at_80%_90%,white,transparent_45%)]" />
         <Link to="/landing" className="relative flex items-center gap-2.5">
-          <div className="relative w-10 h-10 text-[#2DD4BF]">
-            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
-              <path 
-                d="M50,15 C30.67,15 15,30.67 15,50 C15,60 19.5,69.5 27,76 L25,95 L38,84 C41.5,85.5 45.5,86.5 50,86.5 C69.33,86.5 85,70.83 85,51.5 C85,32.17 69.33,15 50,15 Z" 
-                stroke="currentColor" 
-                strokeWidth="16" 
-                strokeLinejoin="round"
-              />
-              <rect x="31" y="42" width="11" height="18" rx="5.5" fill="currentColor" />
-              <rect x="58" y="42" width="11" height="18" rx="5.5" fill="currentColor" />
-            </svg>
-          </div>
+          <BrandMark className="w-10 h-10" />
           <div>
             <div className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</div>
             <div className="text-[11px] uppercase tracking-widest text-primary-foreground/80">
@@ -63,18 +53,7 @@ export function AuthLayout({
       <div className="flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-6 flex items-center gap-2">
-            <div className="relative w-9 h-9 text-primary">
-              <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
-                <path 
-                  d="M50,15 C30.67,15 15,30.67 15,50 C15,60 19.5,69.5 27,76 L25,95 L38,84 C41.5,85.5 45.5,86.5 50,86.5 C69.33,86.5 85,70.83 85,51.5 C85,32.17 69.33,15 50,15 Z" 
-                  stroke="currentColor" 
-                  strokeWidth="16" 
-                  strokeLinejoin="round"
-                />
-                <rect x="31" y="42" width="11" height="18" rx="5.5" fill="currentColor" />
-                <rect x="58" y="42" width="11" height="18" rx="5.5" fill="currentColor" />
-              </svg>
-            </div>
+            <BrandMark className="w-9 h-9" />
             <span className="font-semibold">{PRODUCT_NAME}</span>
           </div>
           <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-primary">

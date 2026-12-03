@@ -1,75 +1,15 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 
-type OrganizationManagementModuleKey =
-  | "organizations"
-  | "organization-contacts"
-  | "organogram"
-  | "contacts"
-  | "qualified-leads"
-  | "tasks"
-  | "demos"
-  | "calendar";
+import {
+  canAccessOrganizationManagementModule,
+  type OrganizationManagementActionKey,
+  type OrganizationManagementModuleKey,
+} from "./organizationManagementPolicy.lib.ts";
 
-type OrganizationManagementActionKey = "view" | "create" | "edit" | "delete" | "export" | "assign";
-
-type PermissionMap = Partial<
-  Record<OrganizationManagementModuleKey, Partial<Record<OrganizationManagementActionKey, boolean>>>
->;
-
-const READ = {
-  view: true,
-  export: true,
-} as const;
-
-const RW = {
-  view: true,
-  create: true,
-  edit: true,
-  export: true,
-} as const;
-
-const salesCore: PermissionMap = {
-  organizations: { ...RW, assign: true },
-  "organization-contacts": RW,
-  organogram: { view: true },
-  contacts: RW,
-  "qualified-leads": RW,
-  tasks: { ...RW, delete: true },
-  demos: RW,
-  calendar: { view: true, create: true, edit: true },
-};
-
-const organizationManagementPolicies: Record<string, PermissionMap> = {
-  sales_only: salesCore,
-  sales_plus_development: salesCore,
-  product_stock_manager: {
-    organizations: READ,
-  },
-  sales_manager: {
-    ...salesCore,
-    tasks: { ...RW, delete: true, assign: true },
-  },
-  admin: {
-    organizations: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    "organization-contacts": { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    organogram: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    contacts: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    "qualified-leads": { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    tasks: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    demos: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-    calendar: { view: true, create: true, edit: true, delete: true, export: true, assign: true },
-  },
-};
-
-export function canAccessOrganizationManagementModule(
-  profileKey: string,
-  moduleKey: OrganizationManagementModuleKey,
-  actionKey: OrganizationManagementActionKey = "view",
-) {
-  return organizationManagementPolicies[profileKey]?.[moduleKey]?.[actionKey] === true;
-}
+export { canAccessOrganizationManagementModule };
 
 async function requireOrganizationManagementActor(ctx: QueryCtx | MutationCtx) {
   const userId = await getAuthUserId(ctx);
@@ -163,6 +103,33 @@ export function requireTaskEditor(ctx: MutationCtx) {
 
 export function requireTaskDeleter(ctx: MutationCtx) {
   return requireOrganizationManagementAccess(ctx, "tasks", "delete");
+}
+
+/**
+ * The same check as requireOrganizationManagementAccess for a server-derived user id, for background
+ * work (scheduled actions, AI assistant tools) where the signed-in session is not available.
+ */
+export async function requireOrganizationManagementAccessByUserId(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+  moduleKey: OrganizationManagementModuleKey,
+  actionKey: OrganizationManagementActionKey = "view",
+) {
+  const user = await ctx.db.get(userId);
+  if (!user) {
+    throw new ConvexError("Authenticated user not found.");
+  }
+  if (user.status !== "active") {
+    throw new ConvexError("This account is not active.");
+  }
+  if (!canAccessOrganizationManagementModule(user.profileKey, moduleKey, actionKey)) {
+    throw new ConvexError(`You do not have permission to ${actionKey} ${moduleKey}.`);
+  }
+  return user;
+}
+
+export function requireTaskCreatorByUserId(ctx: MutationCtx, userId: Id<"users">) {
+  return requireOrganizationManagementAccessByUserId(ctx, userId, "tasks", "create");
 }
 
 export function requireDemoViewer(ctx: QueryCtx | MutationCtx) {

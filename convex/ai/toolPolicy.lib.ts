@@ -1,0 +1,87 @@
+// Which AI assistant tools a role receives. Import-free apart from other import-free .lib rules, so
+// Node tests can load it. Built from the same permission rules the CRM screens use, so the assistant
+// can never be handed a tool for something the user could not do themselves.
+//
+// This is the first of two guards: every tool's server function also re-checks the user's permission
+// (by user id) before reading or writing anything.
+
+import { canViewLeads } from "../leadAccess.lib.ts";
+import { canAssignLeads } from "../leadOwnership.lib.ts";
+import { canAccessOrganizationManagementModule } from "../organizationManagementPolicy.lib.ts";
+
+export const ASSISTANT_TOOL_NAMES = [
+  "search_leads",
+  "get_lead",
+  "create_lead",
+  "update_lead",
+  "search_tasks",
+  "create_task",
+  "update_task",
+  "schedule_meeting",
+  "get_help_article",
+  "show_me",
+  "show_chart",
+] as const;
+
+export type AssistantToolName = (typeof ASSISTANT_TOOL_NAMES)[number];
+
+/** Tools that change CRM data. Each one asks the user to approve before it runs. */
+export const WRITE_TOOLS: ReadonlySet<AssistantToolName> = new Set([
+  "create_lead",
+  "update_lead",
+  "create_task",
+  "update_task",
+  "schedule_meeting",
+]);
+
+export type AssistantCapabilities = {
+  viewLeads: boolean;
+  /** Create and edit leads (leads.ts requireLeadEditor). */
+  createLeads: boolean;
+  viewTasks: boolean;
+  createTasks: boolean;
+  editTasks: boolean;
+  scheduleMeetings: boolean;
+};
+
+export function assistantCapabilities(profileKey: string): AssistantCapabilities {
+  const viewLeads = canViewLeads(profileKey);
+  return {
+    viewLeads,
+    // Same rule as leads.ts requireLeadEditor: view + write (write = may assign leads).
+    createLeads: viewLeads && canAssignLeads(profileKey),
+    viewTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "view"),
+    createTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "create"),
+    editTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "edit"),
+    // Booking a meeting for a lead needs calendar edit (calendar.ts requireCalendarActorById "edit")
+    // and permission to read the lead.
+    scheduleMeetings:
+      viewLeads && canAccessOrganizationManagementModule(profileKey, "calendar", "edit"),
+  };
+}
+
+const TOOL_RULES: Record<AssistantToolName, (c: AssistantCapabilities) => boolean> = {
+  search_leads: (c) => c.viewLeads,
+  get_lead: (c) => c.viewLeads,
+  create_lead: (c) => c.createLeads,
+  update_lead: (c) => c.createLeads,
+  search_tasks: (c) => c.viewTasks,
+  create_task: (c) => c.createTasks,
+  update_task: (c) => c.editTasks,
+  schedule_meeting: (c) => c.scheduleMeetings,
+  // Guidance is role-filtered inside the tool (articles for modules the user can open).
+  get_help_article: () => true,
+  show_me: () => true,
+  // Each chart re-checks its own data permission; offer the tool when any chart is possible.
+  show_chart: (c) => c.viewLeads || c.viewTasks,
+};
+
+/** The tool names this role may be given, in a stable order. Unknown roles get guidance only. */
+export function allowedAssistantTools(profileKey: string): AssistantToolName[] {
+  const capabilities = assistantCapabilities(profileKey);
+  return ASSISTANT_TOOL_NAMES.filter((name) => TOOL_RULES[name](capabilities));
+}
+
+export function isToolAllowed(profileKey: string, toolName: string) {
+  return (allowedAssistantTools(profileKey) as string[]).includes(toolName);
+}

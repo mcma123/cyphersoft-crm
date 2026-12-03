@@ -127,6 +127,7 @@ export function GlobalSearch({ enabled }: { enabled: boolean }) {
         onKeyDown={handleKeyDown}
         placeholder="Search the CRM: leads, organizations, quotes, invoices, tasks…"
         aria-label="Search the CRM"
+        data-assistant-target="global-search"
         aria-expanded={showPanel}
         aria-controls="global-search-results"
         aria-autocomplete="list"

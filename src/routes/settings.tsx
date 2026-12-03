@@ -1,11 +1,13 @@
 import { addressLinesFromText } from "../../convex/companyProfile.lib";
 import { DropdownSettingsPanel } from "@/features/dropdown-options/ui/dropdown-settings-panel";
+import { CompanyAiSettingsPanel, MyAiModelPanel } from "@/features/assistant/ui/ai-settings-panels";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
   Settings,
+  Sparkles,
   User,
   Building,
   Users,
@@ -80,7 +82,8 @@ type SectionKey =
   | "users"
   | "notifications"
   | "security"
-  | "dropdowns";
+  | "dropdowns"
+  | "ai";
 
 type CompanyProfileForm = {
   companyName: string;
@@ -131,6 +134,7 @@ const sections: { key: SectionKey; icon: LucideIcon; label: string; adminOnly?: 
   { key: "notifications", icon: Bell, label: "Notifications" },
   { key: "security", icon: Lock, label: "Security", adminOnly: true },
   { key: "dropdowns", icon: ListChecks, label: "Dropdown fields", managerOnly: true },
+  { key: "ai", icon: Sparkles, label: "AI assistant" },
 ];
 
 const profileOptions = Object.values(adminProfiles);
@@ -191,7 +195,7 @@ function SettingsPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
             <p className="text-sm text-muted-foreground">
-              Profile, workspace, users, security, and dropdown fields.
+              Profile, workspace, users, security, dropdown fields, and the AI assistant.
             </p>
           </div>
         </div>
@@ -202,6 +206,7 @@ function SettingsPage() {
               {visibleSections.map((section) => (
                 <button
                   key={section.key}
+                  data-assistant-target={section.key === "profile" ? "settings-my-profile" : `settings-${section.key}`}
                   onClick={() => setActive(section.key)}
                   className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
                     active === section.key
@@ -256,6 +261,12 @@ function SettingsPage() {
 
             {active === "security" && <SecuritySettingsPanel />}
             {active === "dropdowns" && isManager && <DropdownSettingsPanel />}
+            {active === "ai" && (
+              <>
+                {isAdmin && <CompanyAiSettingsPanel />}
+                <MyAiModelPanel />
+              </>
+            )}
           </div>
         </div>
       </div>

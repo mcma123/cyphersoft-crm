@@ -15,12 +15,12 @@ import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as StockRouteImport } from './routes/stock'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as QuotesRouteImport } from './routes/quotes'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as OrganogramRouteImport } from './routes/organogram'
+import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as LeadIntelligenceRouteImport } from './routes/lead-intelligence'
@@ -33,6 +33,7 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AuditLogsRouteImport } from './routes/audit-logs'
+import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ActivityRouteImport } from './routes/activity'
@@ -73,11 +74,6 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrganizationsRoute = OrganizationsRouteImport.update({
-  id: '/organizations',
-  path: '/organizations',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -101,6 +97,11 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
 const OrganogramRoute = OrganogramRouteImport.update({
   id: '/organogram',
   path: '/organogram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationsRoute = OrganizationsRouteImport.update({
+  id: '/organizations',
+  path: '/organizations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -163,6 +164,11 @@ const AuditLogsRoute = AuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssistantRoute = AssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin-login',
   path: '/admin-login',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin-login': typeof AdminLoginRoute
+  '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
@@ -227,12 +234,12 @@ export interface FileRoutesByFullPath {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin-login': typeof AdminLoginRoute
+  '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
@@ -262,12 +270,12 @@ export interface FileRoutesByTo {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -286,6 +294,7 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRouteWithChildren
   '/admin-login': typeof AdminLoginRoute
+  '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
@@ -298,12 +307,12 @@ export interface FileRoutesById {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
-  '/organizations': typeof OrganizationsRoute
   '/settings': typeof SettingsRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
@@ -323,6 +332,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/admin-login'
+    | '/assistant'
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
@@ -335,12 +345,12 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/organizations'
     | '/organogram'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -358,6 +368,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/admin-login'
+    | '/assistant'
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
@@ -370,12 +381,12 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/organizations'
     | '/organogram'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/admin-login'
+    | '/assistant'
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
@@ -405,12 +417,12 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/organizations'
     | '/organogram'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
     | '/reports'
-    | '/organizations'
     | '/settings'
     | '/stock'
     | '/tasks'
@@ -429,6 +441,7 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRoute
   AdminRoute: typeof AdminRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
+  AssistantRoute: typeof AssistantRoute
   AuditLogsRoute: typeof AuditLogsRoute
   CalendarRoute: typeof CalendarRoute
   ContactsRoute: typeof ContactsRoute
@@ -441,12 +454,12 @@ export interface RootRouteChildren {
   LeadIntelligenceRoute: typeof LeadIntelligenceRoute
   LeadsRoute: typeof LeadsRoute
   LoginRoute: typeof LoginRoute
+  OrganizationsRoute: typeof OrganizationsRoute
   OrganogramRoute: typeof OrganogramRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ProductsRoute: typeof ProductsRoute
   QuotesRoute: typeof QuotesRoute
   ReportsRoute: typeof ReportsRoute
-  OrganizationsRoute: typeof OrganizationsRoute
   SettingsRoute: typeof SettingsRoute
   StockRoute: typeof StockRoute
   TasksRoute: typeof TasksRoute
@@ -503,13 +516,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/organizations': {
-      id: '/organizations'
-      path: '/organizations'
-      fullPath: '/organizations'
-      preLoaderRoute: typeof OrganizationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -543,6 +549,13 @@ declare module '@tanstack/react-router' {
       path: '/organogram'
       fullPath: '/organogram'
       preLoaderRoute: typeof OrganogramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizations': {
+      id: '/organizations'
+      path: '/organizations'
+      fullPath: '/organizations'
+      preLoaderRoute: typeof OrganizationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuditLogsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assistant': {
+      id: '/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin-login': {
       id: '/admin-login'
       path: '/admin-login'
@@ -710,6 +730,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRoute,
   AdminRoute: AdminRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
+  AssistantRoute: AssistantRoute,
   AuditLogsRoute: AuditLogsRoute,
   CalendarRoute: CalendarRoute,
   ContactsRoute: ContactsRoute,
@@ -722,12 +743,12 @@ const rootRouteChildren: RootRouteChildren = {
   LeadIntelligenceRoute: LeadIntelligenceRoute,
   LeadsRoute: LeadsRoute,
   LoginRoute: LoginRoute,
+  OrganizationsRoute: OrganizationsRoute,
   OrganogramRoute: OrganogramRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   ProductsRoute: ProductsRoute,
   QuotesRoute: QuotesRoute,
   ReportsRoute: ReportsRoute,
-  OrganizationsRoute: OrganizationsRoute,
   SettingsRoute: SettingsRoute,
   StockRoute: StockRoute,
   TasksRoute: TasksRoute,

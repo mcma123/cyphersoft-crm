@@ -139,6 +139,37 @@ export default defineSchema({
     updatedByUserId: v.optional(v.id("users")),
   }),
 
+  // Single row: company-wide AI assistant settings (convex/ai/settings.ts). Missing values fall back to
+  // DEFAULT_CHAT_MODEL_ID / DEFAULT_TRANSCRIPTION_MODEL_ID in convex/ai/settings.lib.ts.
+  ai_settings: defineTable({
+    chatModelId: v.string(),
+    transcriptionModelId: v.string(),
+    allowUserModelOverride: v.boolean(),
+    updatedAt: v.string(),
+    updatedByUserId: v.optional(v.id("users")),
+  }),
+
+  // A user's own chat model choice; used only while ai_settings.allowUserModelOverride is on.
+  ai_user_settings: defineTable({
+    userId: v.id("users"),
+    chatModelId: v.optional(v.string()),
+    updatedAt: v.string(),
+  }).index("by_userId", ["userId"]),
+
+  // Single row: cached OpenRouter models that support tool calling, for the model picker.
+  ai_model_catalog: defineTable({
+    models: v.array(
+      v.object({
+        id: v.string(),
+        name: v.string(),
+        contextLength: v.number(),
+        inputPricePerMillion: v.union(v.number(), v.null()),
+        outputPricePerMillion: v.union(v.number(), v.null()),
+      }),
+    ),
+    fetchedAt: v.string(),
+  }),
+
   quote_sender_settings: defineTable({
     userId: v.id("users"),
     companyName: v.string(),

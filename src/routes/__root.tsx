@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { convex } from "@/lib/convex-client";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { AssistantProvider } from "@/features/assistant/ui/assistant-provider";
+import { AssistantSurfaces } from "@/features/assistant/ui/assistant-surfaces";
 
 function normalizeConvexUrl(rawUrl: string | undefined) {
   if (!rawUrl) {
@@ -158,8 +160,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ConvexAuthProvider client={convex}>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        {/* AI assistant state lives above the router so the drawer survives page changes. */}
+        <AssistantProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <AssistantSurfaces />
+        </AssistantProvider>
       </ConvexAuthProvider>
     </QueryClientProvider>
   );

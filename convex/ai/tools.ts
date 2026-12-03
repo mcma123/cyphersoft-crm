@@ -1,0 +1,43 @@
+import type { Tool, ToolSet } from "ai";
+import {
+  createLeadTool,
+  createTaskTool,
+  getHelpArticleTool,
+  getLeadTool,
+  scheduleMeetingTool,
+  searchLeadsTool,
+  searchTasksTool,
+  showChartTool,
+  showMeTool,
+  updateLeadTool,
+  updateTaskTool,
+} from "./toolDefs";
+import { allowedAssistantTools, type AssistantToolName } from "./toolPolicy.lib";
+
+/**
+ * Every assistant tool, by name. A tool is only handed to the model when toolPolicy.lib.ts allows it
+ * for the user's role (first guard); its server function re-checks permission (second guard).
+ */
+const TOOL_REGISTRY: Partial<Record<AssistantToolName, Tool>> = {
+  search_leads: searchLeadsTool,
+  get_lead: getLeadTool,
+  create_lead: createLeadTool,
+  update_lead: updateLeadTool,
+  search_tasks: searchTasksTool,
+  create_task: createTaskTool,
+  update_task: updateTaskTool,
+  schedule_meeting: scheduleMeetingTool,
+  show_chart: showChartTool,
+  get_help_article: getHelpArticleTool,
+  show_me: showMeTool,
+};
+
+/** The tools for one reply, filtered to the caller's role. */
+export function assistantToolsFor(profileKey: string): ToolSet {
+  const tools: ToolSet = {};
+  for (const name of allowedAssistantTools(profileKey)) {
+    const tool = TOOL_REGISTRY[name];
+    if (tool) tools[name] = tool;
+  }
+  return tools;
+}

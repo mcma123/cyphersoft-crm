@@ -18,7 +18,7 @@ import { recordLeadActivity, successfulSendRecorded } from "./crmActivity.lib";
 import { syncQuoteOpportunity } from "./quoteOpportunitySync";
 import { syncLeadDealDetails } from "./dealLeadProjection.lib";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type ObjectType } from "convex/values";
 import {
   internalMutation,
   mutation,
@@ -250,7 +250,7 @@ type LeadFilterColumn =
   | "nextFollowUp"
   | "region";
 
-const leadFieldValidators = {
+export const leadFieldValidators = {
   leadOwner: v.optional(v.string()),
   firstName: v.string(),
   lastName: v.string(),
@@ -374,7 +374,15 @@ export async function findAssignableOwnerByName(ctx: MutationCtx, ownerName: str
   );
 }
 
-async function requireLeadEditorByUserId(ctx: MutationCtx, userId: Id<"users">) {
+/**
+ * requireLeadEditor for a server-derived user id, for background work (scheduled actions, AI
+ * assistant tools) where the signed-in session is not available. `purpose` words the refusal.
+ */
+export async function requireLeadEditorByUserId(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  purpose = "change leads",
+) {
   const user = await ctx.db.get(userId);
   if (!user) {
     throw new ConvexError("Authenticated user not found.");
@@ -383,7 +391,7 @@ async function requireLeadEditorByUserId(ctx: MutationCtx, userId: Id<"users">) 
     throw new ConvexError("This account is not active.");
   }
   if (!canViewLeads(user.profileKey) || !canWriteLeads(user.profileKey)) {
-    throw new ConvexError("You do not have permission to email leads.");
+    throw new ConvexError(`You do not have permission to ${purpose}.`);
   }
   return user;
 }
@@ -1840,61 +1848,72 @@ async function findRepeatLeadSubmission(
   );
 }
 
+export const createLeadArgs = { ...leadFieldValidators, ownerUserId: v.optional(v.id("users")) };
+export type CreateLeadInput = ObjectType<typeof createLeadArgs>;
+
 export const createLead = mutation({
-  args: { ...leadFieldValidators, ownerUserId: v.optional(v.id("users")) },
+  args: createLeadArgs,
   handler: async (ctx, args) => {
     const viewer = await requireLeadEditor(ctx);
-    const now = new Date().toISOString();
-    const lead = await canonicalizeLeadInput(ctx, args, viewer.fullName, {
-      requireContactDetails: true,
-      lossReason: {},
-      leadSource: {},
-      tag: {},
-    });
-    const owner = args.ownerUserId
-      ? await ctx.db.get(args.ownerUserId)
-      : await findAssignableOwnerByName(ctx, lead.leadOwner);
-    if (args.ownerUserId && (!owner || !isAssignableLeadOwner(owner))) {
-      throw new ConvexError("Select an active user who can work with leads as the Lead Owner.");
-    }
-    const repeat = await findRepeatLeadSubmission(ctx, lead, viewer._id, now);
-    if (repeat) return { id: repeat._id };
-    const id = await ctx.db.insert("crm_leads", {
-      ...lead,
-      // Last Contact Date is filled automatically by later updates, never typed in.
-      lastContactDate: undefined,
-      leadOwner: owner?.fullName ?? lead.leadOwner,
-      ownerName: owner?.fullName ?? lead.ownerName,
-      ownerUserId: owner?._id,
-      notes: [],
-      createdAt: now,
-      updatedAt: now,
-      createdByUserId: viewer._id,
-      updatedByUserId: viewer._id,
-    });
-    const createdLead = await ctx.db.get(id);
-    if (createdLead && activeOpportunityLeadStatuses.has(createdLead.status)) {
-      await ensurePrimaryLeadOpportunity(ctx, createdLead, viewer, now);
-    }
-
-    if (isQualifiedLead({ score: lead.score, status: lead.status })) {
-      await appendLeadAudit(ctx, {
-        actorUserId: viewer._id,
-        actorDisplayName: viewer.fullName,
-        eventType: "lead.qualified",
-        leadId: id,
-        detail: `Lead ${lead.company} entered the qualified lead pool.`,
-        data: {
-          company: lead.company,
-          organizationId: lead.organizationId ?? null,
-          score: lead.score,
-        },
-      });
-    }
-
-    return { id };
+    return createLeadAsActor(ctx, viewer, args);
   },
 });
+
+/**
+ * Create a lead as an already-authorized actor (the Create Lead form and the AI assistant share this,
+ * so both get the same validation, owner rules, repeat-submission guard and audit).
+ */
+export async function createLeadAsActor(ctx: MutationCtx, viewer: Doc<"users">, args: CreateLeadInput) {
+  const now = new Date().toISOString();
+  const lead = await canonicalizeLeadInput(ctx, args, viewer.fullName, {
+    requireContactDetails: true,
+    lossReason: {},
+    leadSource: {},
+    tag: {},
+  });
+  const owner = args.ownerUserId
+    ? await ctx.db.get(args.ownerUserId)
+    : await findAssignableOwnerByName(ctx, lead.leadOwner);
+  if (args.ownerUserId && (!owner || !isAssignableLeadOwner(owner))) {
+    throw new ConvexError("Select an active user who can work with leads as the Lead Owner.");
+  }
+  const repeat = await findRepeatLeadSubmission(ctx, lead, viewer._id, now);
+  if (repeat) return { id: repeat._id };
+  const id = await ctx.db.insert("crm_leads", {
+    ...lead,
+    // Last Contact Date is filled automatically by later updates, never typed in.
+    lastContactDate: undefined,
+    leadOwner: owner?.fullName ?? lead.leadOwner,
+    ownerName: owner?.fullName ?? lead.ownerName,
+    ownerUserId: owner?._id,
+    notes: [],
+    createdAt: now,
+    updatedAt: now,
+    createdByUserId: viewer._id,
+    updatedByUserId: viewer._id,
+  });
+  const createdLead = await ctx.db.get(id);
+  if (createdLead && activeOpportunityLeadStatuses.has(createdLead.status)) {
+    await ensurePrimaryLeadOpportunity(ctx, createdLead, viewer, now);
+  }
+
+  if (isQualifiedLead({ score: lead.score, status: lead.status })) {
+    await appendLeadAudit(ctx, {
+      actorUserId: viewer._id,
+      actorDisplayName: viewer.fullName,
+      eventType: "lead.qualified",
+      leadId: id,
+      detail: `Lead ${lead.company} entered the qualified lead pool.`,
+      data: {
+        company: lead.company,
+        organizationId: lead.organizationId ?? null,
+        score: lead.score,
+      },
+    });
+  }
+
+  return { id };
+}
 
 export const listOrganizationLeadMatches = query({
   args: {
@@ -2631,145 +2650,153 @@ export async function reassignLeadOwner(
   return true;
 }
 
+export const updateLeadArgs = {
+  leadId: v.id("crm_leads"),
+  ownerUserId: v.optional(v.id("users")),
+  ...leadFieldValidators,
+};
+export type UpdateLeadInput = ObjectType<typeof updateLeadArgs>;
+
 export const updateLead = mutation({
-  args: {
-    leadId: v.id("crm_leads"),
-    ownerUserId: v.optional(v.id("users")),
-    ...leadFieldValidators,
-  },
+  args: updateLeadArgs,
   handler: async (ctx, args) => {
     const viewer = await requireLeadEditor(ctx);
-    const existing = await ctx.db.get(args.leadId);
-    if (!existing) {
-      throw new ConvexError("Lead not found.");
-    }
-    assertLeadNotArchived(existing);
+    return updateLeadAsActor(ctx, viewer, args);
+  },
+});
 
-    // Description is read-only "Lead source details" (lead forms and imports fill it); notes go to
-    // Lead notes, so an edit never changes it.
-    const { leadId, ownerUserId, description: _description, ...rest } = args;
-    // The pop-up no longer edits No. of Times Contacted (calls and emails count it), so an omitted
-    // value keeps the stored one.
-    const input = {
-      ...rest,
-      description: existing.description,
-      numberOfTimesContacted: rest.numberOfTimesContacted ?? existing.numberOfTimesContacted,
-      productInterested: rest.productInterested ?? existing.productInterested,
-      // Omitted keeps the stored list (e.g. Deal edits saving the linked Lead).
-      productsInterested: rest.productsInterested ?? existing.productsInterested,
-    };
-    const normalizedLead = await canonicalizeLeadInput(ctx, input, viewer.fullName, {
-      requireCompany: false,
-      lossReason: { previous: existing.lossReason },
-      leadSource: { previous: existing.leadSource ?? existing.source },
-      tag: { previous: existing.tag },
-      products: { previous: leadProductInterests(existing) },
-    });
-    const resolvedOwner = ownerUserId
-      ? await ctx.db.get(ownerUserId)
-      : await findAssignableOwnerByName(ctx, normalizedLead.leadOwner);
-    const ownerChanged =
-      (ownerUserId !== undefined && ownerUserId !== existing.ownerUserId) ||
-      normalizedLead.leadOwner !== (existing.leadOwner ?? existing.ownerName);
-    if (ownerChanged && !resolvedOwner) {
-      throw new ConvexError("Select an active user who can work with leads as the Lead Owner.");
-    }
-    if (resolvedOwner && !isAssignableLeadOwner(resolvedOwner)) {
-      throw new ConvexError("The selected Lead Owner is not active or cannot work with leads.");
-    }
-    const nextOwnerName = resolvedOwner?.fullName ?? normalizedLead.leadOwner;
-    const nextLead = {
-      ...normalizedLead,
-      // Read-only: recordLeadActivity below refreshes it.
-      lastContactDate: existing.lastContactDate,
-      leadOwner: nextOwnerName,
-      ownerName: nextOwnerName,
-    };
+/** Save a full Lead edit as an already-authorized actor (the Lead pop-up and the AI assistant). */
+export async function updateLeadAsActor(ctx: MutationCtx, viewer: Doc<"users">, args: UpdateLeadInput) {
+  const existing = await ctx.db.get(args.leadId);
+  if (!existing) {
+    throw new ConvexError("Lead not found.");
+  }
+  assertLeadNotArchived(existing);
 
-    const previousQualified = isQualifiedLeadCandidate(existing);
-    const now = new Date().toISOString();
-    const changedFields = (Object.keys(nextLead) as Array<keyof typeof nextLead>).filter((field) => {
-      const next = nextLead[field];
-      const previous = existing[field as keyof typeof existing];
-      // Lists (productsInterested) compare by content.
-      return Array.isArray(next) ? JSON.stringify(next) !== JSON.stringify(previous ?? []) : next !== previous;
-    });
-    const nextOwnerUserId = resolvedOwner?._id ?? existing.ownerUserId;
+  // Description is read-only "Lead source details" (lead forms and imports fill it); notes go to
+  // Lead notes, so an edit never changes it.
+  const { leadId, ownerUserId, description: _description, ...rest } = args;
+  // The pop-up no longer edits No. of Times Contacted (calls and emails count it), so an omitted
+  // value keeps the stored one.
+  const input = {
+    ...rest,
+    description: existing.description,
+    numberOfTimesContacted: rest.numberOfTimesContacted ?? existing.numberOfTimesContacted,
+    productInterested: rest.productInterested ?? existing.productInterested,
+    // Omitted keeps the stored list (e.g. Deal edits saving the linked Lead).
+    productsInterested: rest.productsInterested ?? existing.productsInterested,
+  };
+  const normalizedLead = await canonicalizeLeadInput(ctx, input, viewer.fullName, {
+    requireCompany: false,
+    lossReason: { previous: existing.lossReason },
+    leadSource: { previous: existing.leadSource ?? existing.source },
+    tag: { previous: existing.tag },
+    products: { previous: leadProductInterests(existing) },
+  });
+  const resolvedOwner = ownerUserId
+    ? await ctx.db.get(ownerUserId)
+    : await findAssignableOwnerByName(ctx, normalizedLead.leadOwner);
+  const ownerChanged =
+    (ownerUserId !== undefined && ownerUserId !== existing.ownerUserId) ||
+    normalizedLead.leadOwner !== (existing.leadOwner ?? existing.ownerName);
+  if (ownerChanged && !resolvedOwner) {
+    throw new ConvexError("Select an active user who can work with leads as the Lead Owner.");
+  }
+  if (resolvedOwner && !isAssignableLeadOwner(resolvedOwner)) {
+    throw new ConvexError("The selected Lead Owner is not active or cannot work with leads.");
+  }
+  const nextOwnerName = resolvedOwner?.fullName ?? normalizedLead.leadOwner;
+  const nextLead = {
+    ...normalizedLead,
+    // Read-only: recordLeadActivity below refreshes it.
+    lastContactDate: existing.lastContactDate,
+    leadOwner: nextOwnerName,
+    ownerName: nextOwnerName,
+  };
 
-    await ctx.db.patch(leadId, {
-      ...nextLead,
-      organizationId: nextLead.organizationId ?? existing.organizationId,
-      ownerUserId: nextOwnerUserId,
+  const previousQualified = isQualifiedLeadCandidate(existing);
+  const now = new Date().toISOString();
+  const changedFields = (Object.keys(nextLead) as Array<keyof typeof nextLead>).filter((field) => {
+    const next = nextLead[field];
+    const previous = existing[field as keyof typeof existing];
+    // Lists (productsInterested) compare by content.
+    return Array.isArray(next) ? JSON.stringify(next) !== JSON.stringify(previous ?? []) : next !== previous;
+  });
+  const nextOwnerUserId = resolvedOwner?._id ?? existing.ownerUserId;
+
+  await ctx.db.patch(leadId, {
+    ...nextLead,
+    organizationId: nextLead.organizationId ?? existing.organizationId,
+    ownerUserId: nextOwnerUserId,
+    updatedAt: now,
+    updatedByUserId: viewer._id,
+  });
+
+  const updatedLead = await ctx.db.get(leadId);
+  if (!updatedLead) {
+    throw new ConvexError("Lead not found after update.");
+  }
+
+  if (activeOpportunityLeadStatuses.has(updatedLead.status)) {
+    await ensurePrimaryLeadOpportunity(ctx, updatedLead, viewer, now);
+  }
+  const linkedDeals = await ctx.db.query("crm_deals").withIndex("by_sourceLeadId", q => q.eq("sourceLeadId", updatedLead._id)).collect();
+  for (const deal of linkedDeals) if (deal.sourceQuoteId) await syncQuoteOpportunity(ctx, deal._id, viewer._id);
+  await syncLeadDealDetails(ctx, updatedLead);
+  const opportunity = await resolvePrimaryLeadOpportunity(ctx, updatedLead);
+  if (opportunity && ownerChanged) {
+    await ctx.db.patch(opportunity._id, {
+      ownerName: nextLead.leadOwner,
       updatedAt: now,
       updatedByUserId: viewer._id,
     });
+  }
 
-    const updatedLead = await ctx.db.get(leadId);
-    if (!updatedLead) {
-      throw new ConvexError("Lead not found after update.");
-    }
+  await recordLeadActivity(ctx, leadId, now);
+  await appendLeadAudit(ctx, {
+    actorUserId: viewer._id,
+    actorDisplayName: viewer.fullName,
+    eventType: "lead.updated",
+    leadId,
+    detail: `Updated lead ${updatedLead.name} from ${updatedLead.company}.`,
+    data: { changedFields },
+  });
 
-    if (activeOpportunityLeadStatuses.has(updatedLead.status)) {
-      await ensurePrimaryLeadOpportunity(ctx, updatedLead, viewer, now);
-    }
-    const linkedDeals = await ctx.db.query("crm_deals").withIndex("by_sourceLeadId", q => q.eq("sourceLeadId", updatedLead._id)).collect();
-    for (const deal of linkedDeals) if (deal.sourceQuoteId) await syncQuoteOpportunity(ctx, deal._id, viewer._id);
-    await syncLeadDealDetails(ctx, updatedLead);
-    const opportunity = await resolvePrimaryLeadOpportunity(ctx, updatedLead);
-    if (opportunity && ownerChanged) {
-      await ctx.db.patch(opportunity._id, {
-        ownerName: nextLead.leadOwner,
-        updatedAt: now,
-        updatedByUserId: viewer._id,
-      });
-    }
-
-    await recordLeadActivity(ctx, leadId, now);
+  if (ownerChanged) {
     await appendLeadAudit(ctx, {
       actorUserId: viewer._id,
       actorDisplayName: viewer.fullName,
-      eventType: "lead.updated",
+      eventType: "lead.reassigned",
       leadId,
-      detail: `Updated lead ${updatedLead.name} from ${updatedLead.company}.`,
-      data: { changedFields },
+      detail: `Reassigned lead ${updatedLead.name} from ${existing.leadOwner ?? existing.ownerName} to ${nextLead.leadOwner}.`,
+      data: {
+        company: updatedLead.company,
+        previousOwnerName: existing.leadOwner ?? existing.ownerName,
+        previousOwnerUserId: existing.ownerUserId ?? null,
+        nextOwnerName: nextLead.leadOwner,
+        nextOwnerUserId: nextOwnerUserId ?? null,
+      },
     });
+  }
 
-    if (ownerChanged) {
-      await appendLeadAudit(ctx, {
-        actorUserId: viewer._id,
-        actorDisplayName: viewer.fullName,
-        eventType: "lead.reassigned",
-        leadId,
-        detail: `Reassigned lead ${updatedLead.name} from ${existing.leadOwner ?? existing.ownerName} to ${nextLead.leadOwner}.`,
-        data: {
-          company: updatedLead.company,
-          previousOwnerName: existing.leadOwner ?? existing.ownerName,
-          previousOwnerUserId: existing.ownerUserId ?? null,
-          nextOwnerName: nextLead.leadOwner,
-          nextOwnerUserId: nextOwnerUserId ?? null,
-        },
-      });
-    }
+  const nextQualified = isQualifiedLeadCandidate(updatedLead);
+  if (!previousQualified && nextQualified) {
+    await appendLeadAudit(ctx, {
+      actorUserId: viewer._id,
+      actorDisplayName: viewer.fullName,
+      eventType: "lead.qualified",
+      leadId,
+      detail: `Lead ${updatedLead.company} entered the qualified lead pool.`,
+      data: {
+        company: updatedLead.company,
+        organizationId: updatedLead.organizationId ?? null,
+        score: updatedLead.score,
+      },
+    });
+  }
 
-    const nextQualified = isQualifiedLeadCandidate(updatedLead);
-    if (!previousQualified && nextQualified) {
-      await appendLeadAudit(ctx, {
-        actorUserId: viewer._id,
-        actorDisplayName: viewer.fullName,
-        eventType: "lead.qualified",
-        leadId,
-        detail: `Lead ${updatedLead.company} entered the qualified lead pool.`,
-        data: {
-          company: updatedLead.company,
-          organizationId: updatedLead.organizationId ?? null,
-          score: updatedLead.score,
-        },
-      });
-    }
-
-    return { id: leadId };
-  },
-});
+  return { id: leadId };
+}
 
 export const updateLeadStatus = mutation({
   args: {
@@ -2830,7 +2857,7 @@ export const prepareLeadEmail = internalMutation({
     leadId: v.id("crm_leads"),
   },
   handler: async (ctx, args) => {
-    const viewer = await requireLeadEditorByUserId(ctx, args.actorUserId);
+    const viewer = await requireLeadEditorByUserId(ctx, args.actorUserId, "email leads");
     const lead = await ctx.db.get(args.leadId);
     if (!lead) {
       throw new ConvexError("Lead not found.");
@@ -2871,7 +2898,7 @@ export const recordLeadEmailSent = internalMutation({
     senderEmail: v.string(),
   },
   handler: async (ctx, args) => {
-    const viewer = await requireLeadEditorByUserId(ctx, args.actorUserId);
+    const viewer = await requireLeadEditorByUserId(ctx, args.actorUserId, "email leads");
     const lead = await ctx.db.get(args.leadId);
     if (!lead) {
       throw new ConvexError("Lead not found.");
@@ -3003,23 +3030,33 @@ export const addLeadNote = mutation({
   },
   handler: async (ctx, args) => {
     const viewer = await requireLeadEditor(ctx);
-    const existing = await ctx.db.get(args.leadId);
-    if (!existing) {
-      throw new ConvexError("Lead not found.");
-    }
-    assertLeadNotArchived(existing);
-
-    const note = normalizeRequiredText(args.note, "Note");
-    if (args.note.length > MAX_ACTIVITY_NOTE_LENGTH) {
-      throw new ConvexError(
-        `Notes must be ${MAX_ACTIVITY_NOTE_LENGTH.toLocaleString("en-US")} characters or fewer.`,
-      );
-    }
-    const now = new Date();
-    await appendLeadNote(ctx, existing, viewer, note, now, await getWorkspaceTimeZone(ctx));
-    return { id: args.leadId };
+    return addLeadNoteAsActor(ctx, viewer, args.leadId, args.note);
   },
 });
+
+/** Add one attributed note to a lead as an already-authorized actor (Add note and the AI assistant). */
+export async function addLeadNoteAsActor(
+  ctx: MutationCtx,
+  viewer: Doc<"users">,
+  leadId: Id<"crm_leads">,
+  noteText: string,
+) {
+  const existing = await ctx.db.get(leadId);
+  if (!existing) {
+    throw new ConvexError("Lead not found.");
+  }
+  assertLeadNotArchived(existing);
+
+  const note = normalizeRequiredText(noteText, "Note");
+  if (noteText.length > MAX_ACTIVITY_NOTE_LENGTH) {
+    throw new ConvexError(
+      `Notes must be ${MAX_ACTIVITY_NOTE_LENGTH.toLocaleString("en-US")} characters or fewer.`,
+    );
+  }
+  const now = new Date();
+  await appendLeadNote(ctx, existing, viewer, note, now, await getWorkspaceTimeZone(ctx));
+  return { id: leadId };
+}
 
 // Appends one attributed note to a lead's Lead notes (single "Add note" and bulk update "Note").
 // A note mentioning WhatsApp counts as contact; any other note refreshes lead activity.

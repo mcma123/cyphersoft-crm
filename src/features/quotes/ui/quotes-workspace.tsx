@@ -877,7 +877,7 @@ export function QuotesWorkspace({
                         });
                       }}
                       trigger={
-                        <Button size="sm" className="gap-1.5" disabled={!canCreate}>
+                        <Button size="sm" className="gap-1.5" disabled={!canCreate} data-assistant-target="quotes-new">
                           <Plus className="h-3.5 w-3.5" /> New quote
                         </Button>
                       }

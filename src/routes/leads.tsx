@@ -656,6 +656,7 @@ function LeadsPage() {
               </>
             ) : null}
             {canCreate ? (
+              <span data-assistant-target="leads-import" className="inline-flex">
               <ImportDataButton
                 entityLabel="leads"
                 expectedColumns={[...leadImportColumns]}
@@ -667,12 +668,14 @@ function LeadsPage() {
                   return result;
                 }}
               />
+              </span>
             ) : null}
             <Button
               size="sm"
               className="gap-1.5"
               onClick={() => setIsCreateOpen(true)}
               disabled={!canCreate}
+              data-assistant-target="leads-new"
             >
               <Plus className="h-3.5 w-3.5" /> New lead
             </Button>

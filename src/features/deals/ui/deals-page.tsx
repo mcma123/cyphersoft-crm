@@ -740,6 +740,7 @@ export function DealsPage() {
 
         <div className="flex items-center gap-1 border-b border-border">
           <button
+            data-assistant-target="deals-kanban"
             onClick={() => dealViewsWorkspace.updateActiveConfiguration({ displayMode: "kanban" })}
             className={`flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition ${
               view === "kanban"

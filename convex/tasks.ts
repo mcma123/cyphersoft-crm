@@ -1,4 +1,4 @@
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type ObjectType } from "convex/values";
 import { distinctRegions, matchesAnyRegion, pickedRegions } from "./region.lib";
 import { loadTaskRegions } from "./taskRegions";
 import { resolveOwnerSelection } from "./ownerSelection.lib";
@@ -620,88 +620,99 @@ export const listTaskNotes = query({
   },
 });
 
+export const createTaskArgs = {
+  title: v.string(),
+  description: v.optional(v.string()),
+  type: v.optional(v.string()),
+  status: v.optional(v.string()),
+  priority: v.optional(v.string()),
+  dueDate: v.optional(v.string()),
+  dueTime: v.optional(v.string()),
+  reminderMinutesBefore: v.optional(v.number()),
+  reminderAt: v.optional(v.string()),
+  ownerName: v.optional(v.string()),
+  ownerUserId: v.optional(v.id("users")),
+  contactName: v.optional(v.string()),
+  linkedEntityType: v.optional(v.string()),
+  linkedEntityId: v.optional(v.string()),
+  linkedEntityLabel: v.optional(v.string()),
+  isRecurring: v.optional(v.boolean()),
+  recurrenceRule: v.optional(v.string()),
+};
+export type CreateTaskInput = ObjectType<typeof createTaskArgs>;
+
 export const createTask = mutation({
-  args: {
-    title: v.string(),
-    description: v.optional(v.string()),
-    type: v.optional(v.string()),
-    status: v.optional(v.string()),
-    priority: v.optional(v.string()),
-    dueDate: v.optional(v.string()),
-    dueTime: v.optional(v.string()),
-    reminderMinutesBefore: v.optional(v.number()),
-    reminderAt: v.optional(v.string()),
-    ownerName: v.optional(v.string()),
-    ownerUserId: v.optional(v.id("users")),
-    contactName: v.optional(v.string()),
-    linkedEntityType: v.optional(v.string()),
-    linkedEntityId: v.optional(v.string()),
-    linkedEntityLabel: v.optional(v.string()),
-    isRecurring: v.optional(v.boolean()),
-    recurrenceRule: v.optional(v.string()),
-  },
+  args: createTaskArgs,
   handler: async (ctx, args) => {
     const actor = await requireTaskCreator(ctx);
-    const schedule = await resolveTaskSchedule(ctx, {
-      dueDate: args.dueDate ?? "",
-      dueTime: args.dueTime,
-      reminderMinutesBefore: args.reminderMinutesBefore,
-    });
-    const now = new Date().toISOString();
-    const owner = await resolveOwnerSelection(ctx, {
-      ownerUserId: args.ownerUserId,
-      ownerName: args.ownerName,
-      actor,
-    });
-    const linkedEntityType = normalizeLinkedEntityType(args.linkedEntityType);
-    const linkedEntityId = normalizeOptionalText(args.linkedEntityId);
-
-    await validateLinkedEntity(ctx, linkedEntityType, linkedEntityId);
-
-    const id = await ctx.db.insert("crm_tasks", {
-      title: normalizeRequiredText(args.title, "Title"),
-      description: normalizeOptionalText(args.description),
-      type: normalizeTaskType(args.type),
-      status: normalizeTaskStatus(args.status),
-      priority: normalizeTaskPriority(args.priority),
-      dueDate: schedule.dueDate,
-      dueTime: schedule.dueTime,
-      // A preset wins; otherwise keep a caller-supplied instant (older clients).
-      reminderAt: schedule.reminderMinutesBefore !== undefined ? schedule.reminderAt : normalizeOptionalText(args.reminderAt),
-      reminderMinutesBefore: schedule.reminderMinutesBefore,
-      ownerUserId: owner.ownerUserId ?? undefined,
-      ownerName: owner.ownerName,
-      contactName: normalizeOptionalText(args.contactName),
-      linkedEntityType,
-      linkedEntityId,
-      linkedEntityLabel:
-        normalizeOptionalText(args.linkedEntityLabel) ||
-        (linkedEntityType === "internal" ? "Internal" : "Linked record"),
-      isRecurring: normalizeOptionalBoolean(args.isRecurring),
-      recurrenceRule: normalizeOptionalText(args.recurrenceRule),
-      completedAt: normalizeTaskStatus(args.status) === "Done" ? now : "",
-      createdAt: now,
-      updatedAt: now,
-      createdByUserId: actor._id,
-      updatedByUserId: actor._id,
-    });
-
-    await appendTaskAudit(ctx, {
-      actorUserId: actor._id,
-      actorDisplayName: actor.fullName,
-      eventType: "task.created",
-      taskId: id,
-      detail: `Created task ${args.title.trim()}.`,
-      data: {
-        linkedEntityType,
-        linkedEntityId: linkedEntityId || null,
-        ownerName: owner.ownerName,
-      },
-    });
-
-    return { taskId: id };
+    return createTaskAsActor(ctx, actor, args);
   },
 });
+
+/**
+ * Create a task as an already-authorized actor (the Create Task form and the AI assistant share this,
+ * so both get the same owner, schedule and linked-record rules and the same audit entry).
+ */
+export async function createTaskAsActor(ctx: MutationCtx, actor: Doc<"users">, args: CreateTaskInput) {
+  const schedule = await resolveTaskSchedule(ctx, {
+    dueDate: args.dueDate ?? "",
+    dueTime: args.dueTime,
+    reminderMinutesBefore: args.reminderMinutesBefore,
+  });
+  const now = new Date().toISOString();
+  const owner = await resolveOwnerSelection(ctx, {
+    ownerUserId: args.ownerUserId,
+    ownerName: args.ownerName,
+    actor,
+  });
+  const linkedEntityType = normalizeLinkedEntityType(args.linkedEntityType);
+  const linkedEntityId = normalizeOptionalText(args.linkedEntityId);
+
+  await validateLinkedEntity(ctx, linkedEntityType, linkedEntityId);
+
+  const id = await ctx.db.insert("crm_tasks", {
+    title: normalizeRequiredText(args.title, "Title"),
+    description: normalizeOptionalText(args.description),
+    type: normalizeTaskType(args.type),
+    status: normalizeTaskStatus(args.status),
+    priority: normalizeTaskPriority(args.priority),
+    dueDate: schedule.dueDate,
+    dueTime: schedule.dueTime,
+    // A preset wins; otherwise keep a caller-supplied instant (older clients).
+    reminderAt: schedule.reminderMinutesBefore !== undefined ? schedule.reminderAt : normalizeOptionalText(args.reminderAt),
+    reminderMinutesBefore: schedule.reminderMinutesBefore,
+    ownerUserId: owner.ownerUserId ?? undefined,
+    ownerName: owner.ownerName,
+    contactName: normalizeOptionalText(args.contactName),
+    linkedEntityType,
+    linkedEntityId,
+    linkedEntityLabel:
+      normalizeOptionalText(args.linkedEntityLabel) ||
+      (linkedEntityType === "internal" ? "Internal" : "Linked record"),
+    isRecurring: normalizeOptionalBoolean(args.isRecurring),
+    recurrenceRule: normalizeOptionalText(args.recurrenceRule),
+    completedAt: normalizeTaskStatus(args.status) === "Done" ? now : "",
+    createdAt: now,
+    updatedAt: now,
+    createdByUserId: actor._id,
+    updatedByUserId: actor._id,
+  });
+
+  await appendTaskAudit(ctx, {
+    actorUserId: actor._id,
+    actorDisplayName: actor.fullName,
+    eventType: "task.created",
+    taskId: id,
+    detail: `Created task ${args.title.trim()}.`,
+    data: {
+      linkedEntityType,
+      linkedEntityId: linkedEntityId || null,
+      ownerName: owner.ownerName,
+    },
+  });
+
+  return { taskId: id };
+}
 
 const taskImportRowValidator = v.object({
   title: v.string(),
@@ -848,98 +859,106 @@ export const importTasks = mutation({
   },
 });
 
+export const updateTaskArgs = {
+  taskId: v.id("crm_tasks"),
+  title: v.string(),
+  description: v.optional(v.string()),
+  type: v.optional(v.string()),
+  status: v.optional(v.string()),
+  priority: v.optional(v.string()),
+  dueDate: v.optional(v.string()),
+  reminderAt: v.optional(v.string()),
+  ownerName: v.optional(v.string()),
+  ownerUserId: v.optional(v.id("users")),
+  contactName: v.optional(v.string()),
+  linkedEntityType: v.optional(v.string()),
+  linkedEntityId: v.optional(v.string()),
+  linkedEntityLabel: v.optional(v.string()),
+  isRecurring: v.optional(v.boolean()),
+  recurrenceRule: v.optional(v.string()),
+};
+export type UpdateTaskInput = ObjectType<typeof updateTaskArgs>;
+
 export const updateTask = mutation({
-  args: {
-    taskId: v.id("crm_tasks"),
-    title: v.string(),
-    description: v.optional(v.string()),
-    type: v.optional(v.string()),
-    status: v.optional(v.string()),
-    priority: v.optional(v.string()),
-    dueDate: v.optional(v.string()),
-    reminderAt: v.optional(v.string()),
-    ownerName: v.optional(v.string()),
-    ownerUserId: v.optional(v.id("users")),
-    contactName: v.optional(v.string()),
-    linkedEntityType: v.optional(v.string()),
-    linkedEntityId: v.optional(v.string()),
-    linkedEntityLabel: v.optional(v.string()),
-    isRecurring: v.optional(v.boolean()),
-    recurrenceRule: v.optional(v.string()),
-  },
+  args: updateTaskArgs,
   handler: async (ctx, args) => {
     const actor = await requireTaskEditor(ctx);
-    const existing = await ctx.db.get(args.taskId);
-    if (!existing) {
-      throw new ConvexError("Task not found.");
-    }
-    assertTaskNotArchived(existing);
-
-    const owner = await resolveOwnerSelection(ctx, {
-      ownerUserId: args.ownerUserId,
-      ownerName: args.ownerName,
-      actor,
-      existing: { ownerUserId: existing.ownerUserId, ownerName: existing.ownerName },
-    });
-    const linkedEntityType = normalizeLinkedEntityType(args.linkedEntityType);
-    const linkedEntityId = normalizeOptionalText(args.linkedEntityId);
-    const status = normalizeTaskStatus(args.status);
-
-    await validateLinkedEntity(ctx, linkedEntityType, linkedEntityId);
-    const dueDate = normalizeOptionalText(args.dueDate);
-    // dueTime and the reminder preset are kept (updateTaskSchedule owns them); an explicit
-    // reminderAt replaces the preset.
-    const reminderPatch =
-      args.reminderAt === undefined
-        ? await rescheduledReminderPatch(ctx, existing, dueDate)
-        : {
-            reminderAt: normalizeOptionalText(args.reminderAt),
-            reminderMinutesBefore: undefined,
-            reminderEmailSentFor: undefined,
-          };
-
-    await ctx.db.patch(args.taskId, {
-      title: normalizeRequiredText(args.title, "Title"),
-      description: normalizeOptionalText(args.description),
-      type: normalizeTaskType(args.type),
-      status,
-      priority: normalizeTaskPriority(args.priority),
-      dueDate,
-      ...reminderPatch,
-      ownerUserId: owner.ownerUserId ?? undefined,
-      ownerName: owner.ownerName,
-      contactName: normalizeOptionalText(args.contactName),
-      linkedEntityType,
-      linkedEntityId,
-      linkedEntityLabel:
-        normalizeOptionalText(args.linkedEntityLabel) ||
-        (linkedEntityType === "internal" ? "Internal" : existing.linkedEntityLabel),
-      isRecurring: normalizeOptionalBoolean(args.isRecurring),
-      recurrenceRule: normalizeOptionalText(args.recurrenceRule),
-      completedAt: status === "Done" ? existing.completedAt || new Date().toISOString() : "",
-      updatedAt: new Date().toISOString(),
-      updatedByUserId: actor._id,
-    });
-
-    await archiveCompletedTask(ctx, actor, existing, status, new Date().toISOString());
-
-    await appendTaskAudit(ctx, {
-      actorUserId: actor._id,
-      actorDisplayName: actor.fullName,
-      eventType: "task.updated",
-      taskId: args.taskId,
-      detail: `Updated task ${args.title.trim()}.`,
-      data: {
-        previousStatus: existing.status,
-        nextStatus: status,
-        previousOwnerName: existing.ownerName,
-        nextOwnerName: owner.ownerName,
-      },
-    });
-
-    return { taskId: args.taskId };
+    return updateTaskAsActor(ctx, actor, args);
   },
 });
+
+/** Save a task edit as an already-authorized actor (the task pop-up and the AI assistant). */
+export async function updateTaskAsActor(ctx: MutationCtx, actor: Doc<"users">, args: UpdateTaskInput) {
+  const existing = await ctx.db.get(args.taskId);
+  if (!existing) {
+    throw new ConvexError("Task not found.");
+  }
+  assertTaskNotArchived(existing);
+
+  const owner = await resolveOwnerSelection(ctx, {
+    ownerUserId: args.ownerUserId,
+    ownerName: args.ownerName,
+    actor,
+    existing: { ownerUserId: existing.ownerUserId, ownerName: existing.ownerName },
+  });
+  const linkedEntityType = normalizeLinkedEntityType(args.linkedEntityType);
+  const linkedEntityId = normalizeOptionalText(args.linkedEntityId);
+  const status = normalizeTaskStatus(args.status);
+
+  await validateLinkedEntity(ctx, linkedEntityType, linkedEntityId);
+  const dueDate = normalizeOptionalText(args.dueDate);
+  // dueTime and the reminder preset are kept (updateTaskSchedule owns them); an explicit
+  // reminderAt replaces the preset.
+  const reminderPatch =
+    args.reminderAt === undefined
+      ? await rescheduledReminderPatch(ctx, existing, dueDate)
+      : {
+          reminderAt: normalizeOptionalText(args.reminderAt),
+          reminderMinutesBefore: undefined,
+          reminderEmailSentFor: undefined,
+        };
+
+  await ctx.db.patch(args.taskId, {
+    title: normalizeRequiredText(args.title, "Title"),
+    description: normalizeOptionalText(args.description),
+    type: normalizeTaskType(args.type),
+    status,
+    priority: normalizeTaskPriority(args.priority),
+    dueDate,
+    ...reminderPatch,
+    ownerUserId: owner.ownerUserId ?? undefined,
+    ownerName: owner.ownerName,
+    contactName: normalizeOptionalText(args.contactName),
+    linkedEntityType,
+    linkedEntityId,
+    linkedEntityLabel:
+      normalizeOptionalText(args.linkedEntityLabel) ||
+      (linkedEntityType === "internal" ? "Internal" : existing.linkedEntityLabel),
+    isRecurring: normalizeOptionalBoolean(args.isRecurring),
+    recurrenceRule: normalizeOptionalText(args.recurrenceRule),
+    completedAt: status === "Done" ? existing.completedAt || new Date().toISOString() : "",
+    updatedAt: new Date().toISOString(),
+    updatedByUserId: actor._id,
+  });
+
+  await archiveCompletedTask(ctx, actor, existing, status, new Date().toISOString());
+
+  await appendTaskAudit(ctx, {
+    actorUserId: actor._id,
+    actorDisplayName: actor.fullName,
+    eventType: "task.updated",
+    taskId: args.taskId,
+    detail: `Updated task ${args.title.trim()}.`,
+    data: {
+      previousStatus: existing.status,
+      nextStatus: status,
+      previousOwnerName: existing.ownerName,
+      nextOwnerName: owner.ownerName,
+    },
+  });
+
+  return { taskId: args.taskId };
+}
 
 export const updateTaskStatusAndPriority = mutation({
   args: {
@@ -1649,52 +1668,60 @@ export const deleteTasks = mutation({
  * Task panel "Save schedule": due date, optional due time and reminder preset. The reminder instant is
  * recomputed in the workspace time zone and a changed reminder is emailed again.
  */
+export const updateTaskScheduleArgs = {
+  taskId: v.id("crm_tasks"),
+  dueDate: v.string(),
+  dueTime: v.optional(v.string()),
+  reminderMinutesBefore: v.optional(v.union(v.number(), v.null())),
+};
+export type UpdateTaskScheduleInput = ObjectType<typeof updateTaskScheduleArgs>;
+
 export const updateTaskSchedule = mutation({
-  args: {
-    taskId: v.id("crm_tasks"),
-    dueDate: v.string(),
-    dueTime: v.optional(v.string()),
-    reminderMinutesBefore: v.optional(v.union(v.number(), v.null())),
-  },
+  args: updateTaskScheduleArgs,
   handler: async (ctx, args) => {
     const actor = await requireTaskEditor(ctx);
-    const task = await ctx.db.get(args.taskId);
-    if (!task) throw new ConvexError("Task not found.");
-    assertTaskNotArchived(task);
-    const schedule = await resolveTaskSchedule(ctx, {
-      dueDate: args.dueDate,
-      dueTime: args.dueTime,
-      reminderMinutesBefore: args.reminderMinutesBefore,
-    });
-    const changedFields = [
-      task.dueDate !== schedule.dueDate ? "dueDate" : null,
-      (task.dueTime ?? undefined) !== schedule.dueTime ? "dueTime" : null,
-      task.reminderAt !== schedule.reminderAt || task.reminderMinutesBefore !== schedule.reminderMinutesBefore
-        ? "reminder"
-        : null,
-    ].filter((field): field is string => field !== null);
-    if (!changedFields.length) return { changed: false };
-    const now = new Date().toISOString();
-    await ctx.db.patch(task._id, {
-      dueDate: schedule.dueDate,
-      dueTime: schedule.dueTime,
-      reminderAt: schedule.reminderAt,
-      reminderMinutesBefore: schedule.reminderMinutesBefore,
-      ...(task.reminderAt !== schedule.reminderAt ? { reminderEmailSentFor: undefined } : {}),
-      updatedAt: now,
-      updatedByUserId: actor._id,
-    });
-    await appendTaskAudit(ctx, {
-      actorUserId: actor._id,
-      actorDisplayName: actor.fullName,
-      eventType: "task.updated",
-      taskId: task._id,
-      detail: `Updated the schedule on task ${task.title}.`,
-      data: { changedFields },
-    });
-    return { changed: true };
+    return updateTaskScheduleAsActor(ctx, actor, args);
   },
 });
+
+/** Change a task's due date, time and reminder as an already-authorized actor (task pop-up and AI assistant). */
+export async function updateTaskScheduleAsActor(ctx: MutationCtx, actor: Doc<"users">, args: UpdateTaskScheduleInput) {
+  const task = await ctx.db.get(args.taskId);
+  if (!task) throw new ConvexError("Task not found.");
+  assertTaskNotArchived(task);
+  const schedule = await resolveTaskSchedule(ctx, {
+    dueDate: args.dueDate,
+    dueTime: args.dueTime,
+    reminderMinutesBefore: args.reminderMinutesBefore,
+  });
+  const changedFields = [
+    task.dueDate !== schedule.dueDate ? "dueDate" : null,
+    (task.dueTime ?? undefined) !== schedule.dueTime ? "dueTime" : null,
+    task.reminderAt !== schedule.reminderAt || task.reminderMinutesBefore !== schedule.reminderMinutesBefore
+      ? "reminder"
+      : null,
+  ].filter((field): field is string => field !== null);
+  if (!changedFields.length) return { changed: false };
+  const now = new Date().toISOString();
+  await ctx.db.patch(task._id, {
+    dueDate: schedule.dueDate,
+    dueTime: schedule.dueTime,
+    reminderAt: schedule.reminderAt,
+    reminderMinutesBefore: schedule.reminderMinutesBefore,
+    ...(task.reminderAt !== schedule.reminderAt ? { reminderEmailSentFor: undefined } : {}),
+    updatedAt: now,
+    updatedByUserId: actor._id,
+  });
+  await appendTaskAudit(ctx, {
+    actorUserId: actor._id,
+    actorDisplayName: actor.fullName,
+    eventType: "task.updated",
+    taskId: task._id,
+    detail: `Updated the schedule on task ${task.title}.`,
+    data: { changedFields },
+  });
+  return { changed: true };
+}
 
 /**
  * Reminders for the signed-in user's own open tasks around `from` (the client's clock rounded to

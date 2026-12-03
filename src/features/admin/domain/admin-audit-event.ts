@@ -46,6 +46,8 @@ export const adminAuditEventTypes = [
   "user.deleted",
   "user.owner_records_consolidated",
   "settings.workspace_updated",
+  "settings.ai_updated",
+  "assistant.action",
   "settings.security_updated",
   "settings.quote_payment_updated",
   "settings.quote_sender_updated",
