@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { useMutation } from "convex/react";
 import { useUIMessages, type UIMessage } from "@convex-dev/agent/react";
 import { useRouterState } from "@tanstack/react-router";
-import { ArrowUp, CalendarPlus, HelpCircle, ListTodo, Loader2, Sparkles, UserPlus } from "lucide-react";
+import { ArrowUp, CalendarDays, CalendarPlus, HelpCircle, ListTodo, Loader2, Sparkles, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,14 @@ function useSuggestions(): Suggestion[] {
   const { can } = useSession();
   return useMemo(() => {
     const list: Suggestion[] = [];
+    if (can("calendar", "view")) {
+      list.push({
+        icon: CalendarDays,
+        title: "What's on my calendar?",
+        detail: "Meetings, demos and reminders this week",
+        prompt: "What's on my calendar this week?",
+      });
+    }
     if (can("leads", "create")) {
       list.push({
         icon: UserPlus,

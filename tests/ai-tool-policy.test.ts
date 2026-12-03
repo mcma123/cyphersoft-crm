@@ -15,6 +15,7 @@ const ROLES = ["sales_only", "sales_plus_development", "product_stock_manager", 
 
 test("each role gets exactly the expected tools", () => {
   const guidance = ["get_help_article", "show_me"];
+  const readAll = ["search_crm", "list_records", "get_record", "get_overview", "get_activity"];
   const salesTools = [
     "search_leads",
     "get_lead",
@@ -24,6 +25,8 @@ test("each role gets exactly the expected tools", () => {
     "create_task",
     "update_task",
     "schedule_meeting",
+    "get_calendar",
+    ...readAll,
     ...guidance,
     "show_chart",
   ];
@@ -35,14 +38,19 @@ test("each role gets exactly the expected tools", () => {
   assert.deepEqual(allowedAssistantTools("product_stock_manager"), [
     "search_leads",
     "get_lead",
+    ...readAll,
     ...guidance,
     "show_chart",
   ]);
 });
 
-test("unknown or tampered roles only get guidance", () => {
+test("unknown or tampered roles only get guidance and the self-checking read tools", () => {
   for (const role of ["", "superuser", "Admin", "admin ", "__proto__"]) {
-    assert.deepEqual(allowedAssistantTools(role), ["get_help_article", "show_me"], role);
+    assert.deepEqual(
+      allowedAssistantTools(role),
+      ["search_crm", "list_records", "get_record", "get_overview", "get_activity", "get_help_article", "show_me"],
+      role,
+    );
   }
 });
 
@@ -58,6 +66,12 @@ test("tool access matches the CRM's own permission rules for every role and tool
       create_task: canAccessOrganizationManagementModule(role, "tasks", "create"),
       update_task: canAccessOrganizationManagementModule(role, "tasks", "edit"),
       schedule_meeting: viewLeads && canAccessOrganizationManagementModule(role, "calendar", "edit"),
+      get_calendar: canAccessOrganizationManagementModule(role, "calendar", "view"),
+      search_crm: true,
+      list_records: true,
+      get_record: true,
+      get_overview: true,
+      get_activity: true,
       get_help_article: true,
       show_me: true,
       show_chart: viewLeads || canAccessOrganizationManagementModule(role, "tasks", "view"),

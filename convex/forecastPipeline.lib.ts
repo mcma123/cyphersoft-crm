@@ -3,7 +3,7 @@ import {
   isApprovedRevision,
   type QuoteAdjustment,
   type QuoteReviewStatus,
-} from "./quoteReview.lib";
+} from "./quoteReview.lib.ts";
 
 type PipelineOpportunity = {
   id: string;

@@ -46,6 +46,12 @@ const TOOL_LABELS: Record<string, { working: string; confirm: string; icon: type
   update_task: { working: "Saving the task", confirm: "Make these changes to the task?", icon: Pencil },
   update_lead: { working: "Saving the lead", confirm: "Make these changes to the lead?", icon: Pencil },
   search_tasks: { working: "Looking up tasks", confirm: "", icon: Search },
+  get_calendar: { working: "Checking the calendar", confirm: "", icon: CalendarClock },
+  search_crm: { working: "Searching the CRM", confirm: "", icon: Search },
+  list_records: { working: "Looking that up", confirm: "", icon: Search },
+  get_record: { working: "Opening the record", confirm: "", icon: Search },
+  get_overview: { working: "Getting the numbers", confirm: "", icon: Search },
+  get_activity: { working: "Adding up activity", confirm: "", icon: Search },
   schedule_meeting: { working: "Booking the meeting", confirm: "Book this Google Meet?", icon: Video },
   show_chart: { working: "Building the chart", confirm: "", icon: Search },
   get_help_article: { working: "Looking up the steps", confirm: "", icon: Search },
@@ -295,6 +301,29 @@ function ResultCard({ toolName, output }: { toolName: string; output: Obj }) {
       </CardShell>
     );
   }
+  if (toolName === "get_calendar") return <AgendaCard output={output} />;
+  if (toolName === "search_crm") return <SearchResultsCard output={output} />;
+  if (toolName === "list_records") return <RecordListCard output={output} />;
+  if (toolName === "get_record") return <RecordCard output={output} />;
+  if (toolName === "get_overview") {
+    return (
+      <Tiles
+        title={`Overview · ${str(output.scope)}`}
+        values={asObj(output.summary)}
+        labels={OVERVIEW_LABELS}
+        money={["pipelineValue"]}
+      />
+    );
+  }
+  if (toolName === "get_activity") {
+    return (
+      <Tiles
+        title={`Activity · ${str(output.person)} · ${str(output.from)} → ${str(output.to)}`}
+        values={{ ...asObj(output.totals), ...asObj(output.recordTotals) }}
+        labels={ACTIVITY_LABELS}
+      />
+    );
+  }
   if (toolName === "update_task") {
     const task = asObj(output.task);
     return (
@@ -439,5 +468,199 @@ function ShowMeCard({ output }: { output: Obj }) {
         <MousePointerClick className="h-3.5 w-3.5" /> Take me there
       </Button>
     </CardShell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Read-only result cards (calendar agenda, search, lists, one record, overview, activity).
+
+const dayHeading = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+function AgendaCard({ output }: { output: Obj }) {
+  const items = Array.isArray(output.items) ? (output.items as Obj[]) : [];
+  const byDay = new Map<string, Obj[]>();
+  for (const item of items) {
+    const day = str(item.date);
+    byDay.set(day, [...(byDay.get(day) ?? []), item]);
+  }
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <CalendarClock className="h-4 w-4 text-primary" /> {str(output.whose)}
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {str(output.from) === str(output.to) ? str(output.from) : `${str(output.from)} → ${str(output.to)}`}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <p className="py-2 text-xs text-muted-foreground">Nothing scheduled.</p>
+      ) : (
+        [...byDay.entries()].map(([day, dayItems]) => (
+          <div key={day} className="space-y-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {day ? dayHeading.format(new Date(`${day}T00:00:00Z`)) : "No date"}
+            </div>
+            {dayItems.map((item, index) => (
+              <Link
+                key={`${day}-${index}`}
+                to={str(item.link) as never}
+                className="flex items-start gap-3 rounded-md px-2 py-1.5 text-xs hover:bg-muted"
+              >
+                <span className="w-20 shrink-0 font-medium tabular-nums text-foreground">
+                  {str(item.time) ? `${str(item.time)}${str(item.endTime) ? `–${str(item.endTime)}` : ""}` : "All day"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{str(item.title)}</span>
+                  <span className="block truncate text-muted-foreground">
+                    {[str(item.type), str(item.where), str(item.with), str(item.owner)].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {typeof item.joinUrl === "string" && item.joinUrl.startsWith("https://") ? (
+                  <a
+                    href={item.joinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    className="shrink-0 font-medium text-primary underline underline-offset-2"
+                  >
+                    Join
+                  </a>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        ))
+      )}
+      {output.truncated ? <p className="text-[11px] text-muted-foreground">Showing the first 31 days.</p> : null}
+    </div>
+  );
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  leads: "Leads",
+  deals: "Deals",
+  organizations: "Organizations",
+  contacts: "Contacts",
+  quotes: "Quotes",
+  invoices: "Invoices",
+  deliveryNotes: "Delivery notes",
+  tasks: "Tasks",
+  demos: "Demos",
+  products: "Products",
+};
+
+function RowLinks({ rows }: { rows: Obj[] }) {
+  return (
+    <>
+      {rows.map((row, index) => (
+        <Link
+          key={`${str(row.id)}-${index}`}
+          to={str(row.link) as never}
+          className="flex items-center justify-between gap-2 rounded px-2 py-1 text-xs hover:bg-muted"
+        >
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{str(row.title)}</span>
+            {str(row.detail) ? <span className="block truncate text-muted-foreground">{str(row.detail)}</span> : null}
+          </span>
+          <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function SearchResultsCard({ output }: { output: Obj }) {
+  const groups = Array.isArray(output.groups) ? (output.groups as Obj[]) : [];
+  if (!groups.length) return <p className="text-xs text-muted-foreground">Nothing in the CRM matches that.</p>;
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-card p-2">
+      {groups.map((group) => (
+        <div key={str(group.group)}>
+          <div className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {GROUP_LABELS[str(group.group)] ?? str(group.group)}
+          </div>
+          <RowLinks rows={Array.isArray(group.results) ? (group.results as Obj[]) : []} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RecordListCard({ output }: { output: Obj }) {
+  const rows = Array.isArray(output.rows) ? (output.rows as Obj[]) : [];
+  const module = str(output.module);
+  const total = Number(output.total ?? rows.length);
+  return (
+    <div className="space-y-1 rounded-lg border border-border bg-card p-2">
+      <div className="flex items-center justify-between px-2 pt-1 text-xs">
+        <span className="font-medium capitalize">{str(output.scope) || module}</span>
+        <span className="text-muted-foreground">
+          {rows.length < total ? `${rows.length} of ${total}` : `${total}`}
+          {typeof output.totalValue === "number" ? ` · R ${Math.round(output.totalValue).toLocaleString("en-ZA")}` : ""}
+        </span>
+      </div>
+      {rows.length ? <RowLinks rows={rows} /> : <p className="px-2 py-1 text-xs text-muted-foreground">Nothing found.</p>}
+    </div>
+  );
+}
+
+function RecordCard({ output }: { output: Obj }) {
+  const record = asObj(output.record);
+  const fields = Object.entries(asObj(record.fields));
+  return (
+    <CardShell icon={Search} title={str(record.title)}>
+      <Rows rows={fields as Row[]} />
+      <OpenLink to={record.link} label="Open" />
+    </CardShell>
+  );
+}
+
+const OVERVIEW_LABELS: Record<string, string> = {
+  totalLeads: "Total leads",
+  newLeadsToday: "New leads today",
+  newLeads90d: "New leads (90 days)",
+  qualifiedLeads: "Qualified leads",
+  activeDeals: "Active deals",
+  pipelineValue: "Pipeline value",
+  wonDeals: "Won deals",
+  lostDeals: "Lost deals",
+  upcomingMeetings: "Upcoming meetings",
+  overdueTasks: "Overdue tasks",
+};
+
+const ACTIVITY_LABELS: Record<string, string> = {
+  callsMade: "Calls",
+  demosBooked: "Demos booked",
+  demosGiven: "Demos given",
+  emailsSent: "Emails",
+  bulkEmailsSent: "Bulk emails",
+  whatsAppSent: "WhatsApp",
+  bulkWhatsAppSent: "Bulk WhatsApp",
+  quotesCreated: "Quotes created",
+  quotesApproved: "Quotes approved",
+  dealsCreated: "Deals created",
+  meetingsBooked: "Meetings booked",
+  meetingsCompleted: "Meetings held",
+};
+
+function Tiles({ title, values, labels, money }: { title: string; values: Obj; labels: Record<string, string>; money?: string[] }) {
+  const entries = Object.entries(labels).filter(([key]) => values[key] !== undefined);
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-card p-3">
+      <div className="text-sm font-medium">{title}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {entries.map(([key, label]) => (
+          <div key={key} className="rounded-md bg-muted/50 px-2.5 py-2">
+            <div className="text-[11px] text-muted-foreground">{label}</div>
+            <div className="text-sm font-semibold tabular-nums">
+              {money?.includes(key)
+                ? `R ${Math.round(Number(values[key]) || 0).toLocaleString("en-ZA")}`
+                : Number(values[key] ?? 0).toLocaleString("en-ZA")}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

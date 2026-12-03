@@ -378,7 +378,7 @@ async function loadMeetingsCompleted(
   });
 }
 
-async function loadActivityTotals(
+export async function loadActivityTotals(
   ctx: QueryCtx,
   userId: Id<"users">,
   dateFrom: string,

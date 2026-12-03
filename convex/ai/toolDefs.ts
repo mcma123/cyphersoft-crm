@@ -161,9 +161,12 @@ export const searchTasksTool: Tool = createTool({
     "Find tasks by title, linked lead/company, contact or owner. Returns up to 5 with their taskId, due date and time. With an empty query, returns the most recently updated open tasks. Use this before editing a task the user names loosely.",
   inputSchema: z.object({
     query: z.string().max(120).describe("Words from the task title or what it's linked to; may be empty"),
+    scope: z.enum(["mine", "team", "all"]).optional().describe("mine (default), team (other people's) or all, like the Tasks tabs"),
   }),
   execute: (ctx: ToolCtx, input) =>
-    attempt(() => ctx.runQuery(internal.ai.crmEdits.searchTasks, { userId: toolUserId(ctx), query: input.query })),
+    attempt(() =>
+      ctx.runQuery(internal.ai.crmEdits.searchTasks, { userId: toolUserId(ctx), query: input.query, scope: input.scope }),
+    ),
 });
 
 export const updateTaskTool: Tool = createTool({
@@ -211,4 +214,75 @@ export const updateLeadTool: Tool = createTool({
   needsApproval: true,
   execute: (ctx: ToolCtx, input) =>
     attempt(() => ctx.runMutation(internal.ai.crmEdits.updateLead, { userId: toolUserId(ctx), ...input })),
+});
+
+// ---------------------------------------------------------------------------------------------
+// Read-only lookups across modules (no approval; each re-checks the user's module permissions).
+
+export const getCalendarTool: Tool = createTool({
+  description:
+    "Get calendar entries (meetings, demos, blocked time and task reminders) for a date range, like the Calendar page. Defaults to today and the user's own calendar. Use for \"what's on my calendar\", \"am I free on Friday\", \"what meetings does Sam have this week\".",
+  inputSchema: z.object({
+    from: z.string().regex(DATE).optional().describe("YYYY-MM-DD, company time zone; default today"),
+    to: z.string().regex(DATE).optional().describe("YYYY-MM-DD; default same as from; at most 31 days"),
+    owner: z.string().max(120).optional().describe("\"me\" (default), \"all\", or a person's full name"),
+  }),
+  execute: (ctx: ToolCtx, input) =>
+    attempt(() => ctx.runQuery(internal.ai.readTools.getCalendar, { userId: toolUserId(ctx), ...input })),
+});
+
+export const searchCrmTool: Tool = createTool({
+  description:
+    "Search the whole CRM (leads, deals, organizations, contacts, quotes, invoices, delivery notes, tasks, demos, products) by name, number, email or phone. Returns ids and links. Use get_record for details.",
+  inputSchema: z.object({ query: z.string().min(2).max(100) }),
+  execute: (ctx: ToolCtx, input) =>
+    attempt(() => ctx.runQuery(internal.ai.readTools.searchEverything, { userId: toolUserId(ctx), query: input.query })),
+});
+
+export const listRecordsTool: Tool = createTool({
+  description:
+    "List records from one module with simple filters: deals (status/stage, owner), quotes and invoices (status), organizations, contacts, demos (date range, status; default next 30 days), products, stock (lowStockOnly), emails (sent log; date range, status) and whatsapp (sent messages). Returns a total and up to 25 rows with links. Visibility matches the user's screens.",
+  inputSchema: z.object({
+    module: z.enum(["deals", "quotes", "invoices", "organizations", "contacts", "demos", "products", "stock", "emails", "whatsapp"]),
+    status: z.string().max(60).optional().describe("Text to match in status or stage, e.g. \"Quote Sent\", \"Paid\", \"Scheduled\", \"failed\""),
+    owner: z.string().max(120).optional().describe("\"me\" or part of an owner's name"),
+    from: z.string().regex(DATE).optional(),
+    to: z.string().regex(DATE).optional(),
+    lowStockOnly: z.boolean().optional(),
+    limit: z.number().int().min(1).max(25).optional(),
+  }),
+  execute: (ctx: ToolCtx, input) =>
+    attempt(() => ctx.runQuery(internal.ai.readTools.listRecords, { userId: toolUserId(ctx), ...input })),
+});
+
+export const getRecordTool: Tool = createTool({
+  description: "Get the details of one record by type and id (ids come from search_crm, list_records or earlier results).",
+  inputSchema: z.object({
+    type: z.enum(["deal", "quote", "invoice", "organization", "contact", "demo", "product", "task", "lead"]),
+    id: z.string().min(1).max(64),
+  }),
+  execute: (ctx: ToolCtx, input) =>
+    attempt(async () => ({
+      record: await ctx.runQuery(internal.ai.readTools.getRecord, { userId: toolUserId(ctx), ...input }),
+    })),
+});
+
+export const getOverviewTool: Tool = createTool({
+  description:
+    "Get the Home dashboard numbers: total and new leads, qualified leads, active deals and pipeline value, won/lost deals, upcoming meetings and overdue tasks (team-wide for managers/admins, own records otherwise).",
+  inputSchema: z.object({}),
+  execute: (ctx: ToolCtx) =>
+    attempt(() => ctx.runQuery(internal.ai.readTools.getOverview, { userId: toolUserId(ctx) })),
+});
+
+export const getActivityTool: Tool = createTool({
+  description:
+    "Get activity totals for a period: calls, demos booked/given, emails and WhatsApp sent, quotes created/approved, deals created, meetings booked/completed. Defaults to this month for the user; administrators can ask about another person.",
+  inputSchema: z.object({
+    from: z.string().regex(DATE).optional(),
+    to: z.string().regex(DATE).optional(),
+    person: z.string().max(120).optional().describe("\"me\" (default) or a person's full name (administrators only)"),
+  }),
+  execute: (ctx: ToolCtx, input) =>
+    attempt(() => ctx.runQuery(internal.ai.readTools.getActivity, { userId: toolUserId(ctx), ...input })),
 });

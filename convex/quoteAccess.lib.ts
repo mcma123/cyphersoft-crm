@@ -1,4 +1,4 @@
-import { isQuoteReviewer } from "./quoteReview.lib";
+import { isQuoteReviewer } from "./quoteReview.lib.ts";
 
 // Who may see which quote documents. Shared by the Quotes workspace (quotes.ts) and the app-shell
 // global search (globalSearch.ts) so both always agree.

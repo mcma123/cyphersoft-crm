@@ -26,6 +26,7 @@ import type * as ai_help from "../ai/help.js";
 import type * as ai_meetingActions from "../ai/meetingActions.js";
 import type * as ai_models from "../ai/models.js";
 import type * as ai_rateLimits from "../ai/rateLimits.js";
+import type * as ai_readTools from "../ai/readTools.js";
 import type * as ai_settings from "../ai/settings.js";
 import type * as ai_threads from "../ai/threads.js";
 import type * as ai_toolAccess from "../ai/toolAccess.js";
@@ -169,6 +170,7 @@ declare const fullApi: ApiFromModules<{
   "ai/meetingActions": typeof ai_meetingActions;
   "ai/models": typeof ai_models;
   "ai/rateLimits": typeof ai_rateLimits;
+  "ai/readTools": typeof ai_readTools;
   "ai/settings": typeof ai_settings;
   "ai/threads": typeof ai_threads;
   "ai/toolAccess": typeof ai_toolAccess;

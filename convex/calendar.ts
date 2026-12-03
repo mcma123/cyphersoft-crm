@@ -91,7 +91,7 @@ function normalizeLocationMode(value: string | undefined): LocationMode {
     : "Unspecified";
 }
 
-function toDemoCalendarEvent(
+export function toDemoCalendarEvent(
   document: Doc<"crm_demos">,
   organizationMap: Map<string, Doc<"crm_organizations">>,
 ) {
@@ -126,7 +126,7 @@ function toDemoCalendarEvent(
   } as const;
 }
 
-function toTaskCalendarEvent(document: Doc<"crm_tasks">) {
+export function toTaskCalendarEvent(document: Doc<"crm_tasks">) {
   const sourceType = document.type === "Follow-up" ? "follow_up" : "task_reminder";
   // A due time is already workspace wall time (YYYY-MM-DDTHH:mm, like toWorkspaceWallTime), so the
   // task shows at its due time; older tasks keep the reminder or 09:00 on the due day.
@@ -167,11 +167,11 @@ function toTaskCalendarEvent(document: Doc<"crm_tasks">) {
   } as const;
 }
 
-function isCalendarProjection<T>(value: T | null): value is T {
+export function isCalendarProjection<T>(value: T | null): value is T {
   return value !== null;
 }
 
-function toCalendarEvent(document: Doc<"crm_calendar_events">, viewer: Doc<"users">) {
+export function toCalendarEvent(document: Doc<"crm_calendar_events">, viewer: Doc<"users">) {
   const isOrganizer = document.createdByUserId === viewer._id;
   const isAdministrator = viewer.profileKey === "admin";
   const canJoin = canAccessMeetingLink({
@@ -1119,7 +1119,7 @@ function matchesViewerName(viewer: Doc<"users">, name: string | undefined) {
  * The Calendar person filter: what the person owns plus the meetings and demos they were added to.
  * Without a name every item matches.
  */
-async function personFilter(ctx: QueryCtx, ownerName: string | undefined) {
+export async function personFilter(ctx: QueryCtx, ownerName: string | undefined) {
   const activeUsers = await ctx.db
     .query("users")
     .withIndex("by_status", (builder) => builder.eq("status", "active"))

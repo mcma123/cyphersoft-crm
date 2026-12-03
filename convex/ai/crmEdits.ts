@@ -5,7 +5,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery } from "../_generated/server";
-import { scopeRecords } from "../dashboard";
+import { isTaskOwnedByActor } from "../taskAccess.lib";
 import { rankSearchRecords } from "../globalSearch.lib";
 import {
   leadFieldValidators,
@@ -36,14 +36,22 @@ function taskSummary(task: Doc<"crm_tasks">) {
 }
 
 export const searchTasks = internalQuery({
-  args: { userId: v.id("users"), query: v.string() },
+  args: {
+    userId: v.id("users"),
+    query: v.string(),
+    scope: v.optional(v.union(v.literal("mine"), v.literal("team"), v.literal("all"))),
+  },
   handler: async (ctx, args) => {
     const user = await requireAssistantTool(ctx, args.userId, "search_tasks");
     const query = args.query.trim().slice(0, 120);
-    // Same visibility as the dashboard: managers/admins see all tasks, others their own.
-    const tasks = scopeRecords(user, await ctx.db.query("crm_tasks").order("desc").take(SEARCH_SCAN_LIMIT)).filter(
-      (task) => !isRecordArchived(task),
-    );
+    // Same as the Tasks page tabs: My tasks (default), Team tasks (others'), or All.
+    const actor = { id: user._id, fullName: user.fullName, username: user.username, profileKey: user.profileKey };
+    const scope = args.scope ?? "mine";
+    const tasks = (await ctx.db.query("crm_tasks").order("desc").take(SEARCH_SCAN_LIMIT)).filter((task) => {
+      if (isRecordArchived(task)) return false;
+      const mine = isTaskOwnedByActor(actor, task);
+      return scope === "all" || (scope === "mine" ? mine : !mine);
+    });
     if (query.length < 2) {
       // No search words: the most recently updated open tasks.
       return {

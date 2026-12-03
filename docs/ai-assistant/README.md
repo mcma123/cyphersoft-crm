@@ -1,6 +1,6 @@
 # Cyphersoft CRM AI Assistant
 
-An assistant inside the CRM that can do work for users (create and edit leads, create and edit tasks, book Google Meet meetings), answer "how do I…" questions, show charts, and take voice input. Every action stays within the user's own permissions, and every change needs the user's approval first.
+An assistant inside the CRM that can do work for users (create and edit leads, create and edit tasks, book Google Meet meetings), look up anything in the modules the user can open (calendar, search, deals, quotes, invoices, organizations, contacts, demos, products and stock, emails, WhatsApp, dashboard, activity), answer "how do I…" questions, show charts, and take voice input. Every action stays within the user's own permissions, and every change needs the user's approval first.
 
 Build checklist: [PLAN.md](PLAN.md).
 
@@ -36,7 +36,7 @@ Build checklist: [PLAN.md](PLAN.md).
 | Background reply | `convex/ai/chat.ts` (`generateReply`) |
 | Tools | `convex/ai/toolDefs.ts`, registry in `convex/ai/tools.ts` |
 | Role → tools | `convex/ai/toolPolicy.lib.ts` |
-| Tool server functions | `convex/ai/crmTools.ts`, `convex/ai/crmEdits.ts` (search/edit tasks, edit leads), `convex/ai/meetingActions.ts` (Node), `convex/ai/charts.ts`, `convex/ai/help.ts` |
+| Tool server functions | `convex/ai/crmTools.ts`, `convex/ai/crmEdits.ts` (search/edit tasks, edit leads), `convex/ai/readTools.ts` (read-only lookups across modules, same visibility as the screens), `convex/ai/meetingActions.ts` (Node), `convex/ai/charts.ts`, `convex/ai/help.ts` |
 | Help articles and highlight targets | `convex/ai/helpArticles.lib.ts` |
 | Settings and model list | `convex/ai/settings.ts`, `convex/ai/models.ts` |
 | Voice | `convex/ai/voice.ts` |

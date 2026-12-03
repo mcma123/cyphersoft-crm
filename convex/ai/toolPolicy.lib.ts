@@ -18,6 +18,12 @@ export const ASSISTANT_TOOL_NAMES = [
   "create_task",
   "update_task",
   "schedule_meeting",
+  "get_calendar",
+  "search_crm",
+  "list_records",
+  "get_record",
+  "get_overview",
+  "get_activity",
   "get_help_article",
   "show_me",
   "show_chart",
@@ -41,6 +47,7 @@ export type AssistantCapabilities = {
   viewTasks: boolean;
   createTasks: boolean;
   editTasks: boolean;
+  viewCalendar: boolean;
   scheduleMeetings: boolean;
 };
 
@@ -53,6 +60,7 @@ export function assistantCapabilities(profileKey: string): AssistantCapabilities
     viewTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "view"),
     createTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "create"),
     editTasks: canAccessOrganizationManagementModule(profileKey, "tasks", "edit"),
+    viewCalendar: canAccessOrganizationManagementModule(profileKey, "calendar", "view"),
     // Booking a meeting for a lead needs calendar edit (calendar.ts requireCalendarActorById "edit")
     // and permission to read the lead.
     scheduleMeetings:
@@ -69,6 +77,14 @@ const TOOL_RULES: Record<AssistantToolName, (c: AssistantCapabilities) => boolea
   create_task: (c) => c.createTasks,
   update_task: (c) => c.editTasks,
   schedule_meeting: (c) => c.scheduleMeetings,
+  get_calendar: (c) => c.viewCalendar,
+  // Read tools that span modules: every module inside them re-checks its own view permission, so
+  // they are offered to all roles and return only what the user's screens would show.
+  search_crm: () => true,
+  list_records: () => true,
+  get_record: () => true,
+  get_overview: () => true,
+  get_activity: () => true,
   // Guidance is role-filtered inside the tool (articles for modules the user can open).
   get_help_article: () => true,
   show_me: () => true,

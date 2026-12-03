@@ -112,3 +112,16 @@ Ground rules:
 - [x] Instructions: edit the existing record instead of creating a duplicate or sending the user to do it
 - [x] Fixed: a link wrapped in `backticks` in a reply showed a stray backtick; it now becomes a link
 - [x] Live-tested: "Learn Nitric Science" moved to 4 Dec at 15:00; Testco Demo mobile changed. Database checked: other fields untouched
+
+## Follow-up: read access across modules (2026-12-03)
+- [x] One agent, no mode switch (owner decision); visibility matches each CRM screen (owner decision)
+- [x] `get_calendar`: meetings, demos, blocked time and task reminders for a date range (me / all / a person). Uses the Calendar page's own projections and redaction, with indexed date-range reads
+- [x] `search_crm`: the app-shell search (`globalSearch.ts` now shares `searchCrm(ctx, viewer, query)`)
+- [x] `list_records`: deals, quotes, invoices, organizations, contacts, demos, products, stock, emails, WhatsApp, using each module's visibility rule (quotes/invoices, emails and WhatsApp: own unless manager or admin)
+- [x] `get_record`: details of one deal, quote, invoice, organization, contact, demo, product, task or lead
+- [x] `get_overview`: Home dashboard numbers (`dashboard.ts` now shares `buildOverview`). `get_activity`: activity totals (own; admins can ask about others)
+- [x] `search_tasks` now follows the Tasks page tabs (mine / team / all) instead of an owner-only rule
+- [x] Fixed extensionless imports of `quoteReview.lib` in `quoteAccess.lib.ts` and `forecastPipeline.lib.ts`; the forecast-dashboard test now loads (12 of 13 pass; the remaining assertion is an older forecast issue)
+- [x] Tests: policy updated for every role; `tests/ai-calendar-read.test.ts` (5)
+- [x] Deployed and live-tested as admin: my and everyone's calendar, search, deals, low stock, emails sent, overview. No "I can't view" refusals; calendar and overview match the screens
+- Not included: forecast campaign totals (the Forecast screen's totals are not shared yet)

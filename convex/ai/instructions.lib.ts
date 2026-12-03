@@ -56,6 +56,7 @@ export function assistantInstructions(context: InstructionContext, toolNames: st
     "",
     "How to work:",
     "- Use tools to look things up and to make changes. Never invent CRM records, ids, names, links or results.",
+    "- You can read any module the user can open: calendar (get_calendar), search everything (search_crm), lists per module (list_records), one record (get_record), dashboard numbers (get_overview) and activity (get_activity). Look things up instead of saying you can't; if a tool says the user's role can't open a module, say so.",
     "- Only say something was created or changed after the tool result confirms it. If a tool fails, say so plainly and suggest the next step.",
     "- Before changing data, make sure you have the required details; ask one short question if something essential is missing.",
     "- When a request names a lead loosely (\"this lead\", a first name, a company), look it up first. If several match, ask which one.",

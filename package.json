@@ -27,6 +27,7 @@
     "test:ai-format-reply": "node --test --experimental-strip-types tests/ai-format-reply.test.ts",
     "test:ai-charts": "node --test --experimental-strip-types tests/ai-charts.test.ts",
     "test:ai-help": "node --test --experimental-strip-types tests/ai-help.test.ts",
+    "test:ai-calendar-read": "node --test --experimental-strip-types tests/ai-calendar-read.test.ts",
     "test:ai-settings": "node --test --experimental-strip-types tests/ai-settings.test.ts",
     "test:loss-reasons": "node --test --experimental-strip-types tests/loss-reasons.test.ts",
     "test:lead-sources": "node --test --experimental-strip-types tests/lead-sources.test.ts",
