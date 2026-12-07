@@ -5,6 +5,9 @@ import {
   buildB2bActorInput,
   estimateCostUsd,
   hasAnyFilter,
+  industryFilterError,
+  resolveIndustries,
+  suggestIndustries,
   mapApifyItemToProspect,
   nextPollDelayMs,
   prospectLeadDescription,
@@ -135,4 +138,19 @@ test("polling backs off and descriptions list the profile", () => {
   });
   assert.match(description, /LinkedIn: https:\/\/www\.linkedin\.com\/in\/jane\//);
   assert.match(description, /Location: Cape Town, South Africa/);
+});
+
+test("industries resolve to GetProspect's exact spelling and reject free text", () => {
+  assert.deepEqual(resolveIndustries(["software development", "Software & Internet", "SOFTWARE DEVELOPMENT"]), {
+    valid: ["Software Development", "Software & Internet"],
+    invalid: [],
+  });
+  const { invalid } = resolveIndustries(["software", "healthcare"]);
+  assert.deepEqual(invalid.map((item) => item.value), ["software", "healthcare"]);
+  assert.ok(invalid[0].suggestions.includes("Software & Internet"));
+  assert.ok(invalid[1].suggestions.includes("Healthcare, Pharmaceuticals, & Biotech"));
+  assert.ok(suggestIndustries("software").length > 0);
+  assert.match(industryFilterError({ industries: ["software"] }) ?? "", /"software" is not an accepted industry - try/);
+  assert.equal(industryFilterError({ industries: ["Software Development"] }), null);
+  assert.deepEqual(buildB2bActorInput({ industries: ["software development", "software"] }).industries, ["Software Development"]);
 });

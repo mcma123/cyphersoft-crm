@@ -1,5 +1,7 @@
 // Lead Hunter: pure helpers for the B2B Lead Finder (Apify actor getprospect/b2b-leads-finder).
-// Import-free so Node tests can load it directly. Enum values are copied from the actor's input schema.
+// Only imports other .lib.ts data so Node tests can load it directly. Enum values are copied from the
+// actor's input schema; industries come from GetProspect's list (leadHunterIndustries.lib.ts).
+import { INDUSTRY_GROUPS } from "./leadHunterIndustries.lib.ts";
 
 export const B2B_ACTOR_ID = "getprospect~b2b-leads-finder";
 
@@ -45,6 +47,55 @@ export const COMPANY_SIZES = [
   "10001+",
 ] as const;
 export const EMAIL_MODES = ["verified", "none"] as const;
+
+/** Group names first (broad), then every industry; spelled exactly as GetProspect expects. */
+export const INDUSTRY_GROUP_NAMES = Object.keys(INDUSTRY_GROUPS).sort((a, b) => a.localeCompare(b));
+const industryByKey = new Map<string, string>();
+for (const name of [...INDUSTRY_GROUP_NAMES, ...Object.values(INDUSTRY_GROUPS).flat()]) {
+  const key = name.toLowerCase();
+  if (!industryByKey.has(key)) industryByKey.set(key, name);
+}
+export const ALL_INDUSTRY_NAMES = [...industryByKey.values()];
+
+/** Up to 6 accepted names that contain the typed text (or one of its words); groups come first. */
+export function suggestIndustries(value: string, limit = 6) {
+  const query = value.trim().toLowerCase();
+  if (!query) return [];
+  const words = query.split(/[^a-z0-9]+/).filter((word) => word.length >= 3);
+  const whole = ALL_INDUSTRY_NAMES.filter((name) => name.toLowerCase().includes(query));
+  const partial = ALL_INDUSTRY_NAMES.filter(
+    (name) => !whole.includes(name) && words.some((word) => name.toLowerCase().includes(word)),
+  );
+  return [...whole, ...partial].slice(0, limit);
+}
+
+/** Maps typed industries to GetProspect's exact spelling; unknown ones come back with suggestions. */
+export function resolveIndustries(values: readonly string[] | undefined) {
+  const valid: string[] = [];
+  const invalid: { value: string; suggestions: string[] }[] = [];
+  for (const raw of values ?? []) {
+    const value = raw.trim();
+    if (!value) continue;
+    const match = industryByKey.get(value.toLowerCase());
+    if (match) {
+      if (!valid.includes(match)) valid.push(match);
+    } else {
+      invalid.push({ value, suggestions: suggestIndustries(value) });
+    }
+  }
+  return { valid, invalid };
+}
+
+/** A readable error for industries GetProspect would reject, or null when all are accepted. */
+export function industryFilterError(filters: B2bFilters) {
+  const { invalid } = resolveIndustries(filters.industries);
+  if (!invalid.length) return null;
+  return invalid
+    .map(({ value, suggestions }) =>
+      `"${value}" is not an accepted industry${suggestions.length ? ` - try ${suggestions.map((s) => `"${s}"`).join(", ")}` : ""}.`,
+    )
+    .join(" ");
+}
 
 export type TitleMatchMode = (typeof TITLE_MATCH_MODES)[number];
 export type EmailMode = (typeof EMAIL_MODES)[number];
@@ -150,7 +201,7 @@ export function buildB2bActorInput(filters: B2bFilters, options: { countOnly?: b
     ["personLocations", cleanList(filters.personLocations)],
     ["companyLocations", cleanList(filters.companyLocations)],
     ["companyDomains", cleanList((filters.companyDomains ?? []).map(cleanDomain)).slice(0, MAX_COMPANY_DOMAINS)],
-    ["industries", cleanList(filters.industries)],
+    ["industries", resolveIndustries(filters.industries).valid],
     ["companySizes", cleanList(filters.companySizes, COMPANY_SIZES)],
     ["companyKeywords", cleanList(filters.companyKeywords)],
   ];

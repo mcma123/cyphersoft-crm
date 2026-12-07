@@ -44,6 +44,7 @@ import {
   estimateCostUsd,
   type B2bFilters,
 } from "../../../../convex/leadHunter.lib";
+import { IndustryPicker } from "./industry-picker";
 import { LeadHunterNav } from "./lead-hunter-nav";
 import { useB2bLeadFinder } from "./use-b2b-lead-finder";
 
@@ -423,7 +424,7 @@ export function B2bLeadFinderPage() {
               <ChipGroup label="Department" options={DEPARTMENTS} values={filters.departments ?? []} onChange={setList("departments")} />
 
               <div className="grid gap-4 md:grid-cols-2">
-                <TagInput label="Industries" placeholder="e.g. Software Development" values={filters.industries ?? []} onChange={setList("industries")} hint="LinkedIn-style industry names. A misspelt one fails the search with suggestions." />
+                <IndustryPicker values={filters.industries ?? []} onChange={setList("industries")} />
                 <TagInput label="Company keywords" placeholder="e.g. payments, logistics" values={filters.companyKeywords ?? []} onChange={setList("companyKeywords")} />
                 <TagInput label="Company location" placeholder="e.g. Gauteng, South Africa" values={filters.companyLocations ?? []} onChange={setList("companyLocations")} />
                 <TagInput label="Company domains" placeholder="e.g. acme.co.za" values={filters.companyDomains ?? []} onChange={setList("companyDomains")} hint="Only people at these companies (max 100)." />

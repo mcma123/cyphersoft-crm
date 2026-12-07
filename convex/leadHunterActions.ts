@@ -14,6 +14,7 @@ import {
   buildB2bActorInput,
   estimateCostUsd,
   hasAnyFilter,
+  industryFilterError,
   isRunFinished,
   mapApifyItemToProspect,
   nextPollDelayMs,
@@ -78,6 +79,8 @@ export const countB2bLeads = action({
     const actorUserId = await requireActor(ctx);
     await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
     if (!hasAnyFilter(args.filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
+    const industryError = industryFilterError(args.filters);
+    if (industryError) throw new ConvexError(industryError);
     const input = buildB2bActorInput(args.filters, { countOnly: true });
     const items = await apifyFetch(`/acts/${B2B_ACTOR_ID}/run-sync-get-dataset-items?timeout=240`, {
       method: "POST",
@@ -96,6 +99,8 @@ export const startB2bSearch = action({
     const actorUserId = await requireActor(ctx);
     await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
     if (!hasAnyFilter(args.filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
+    const industryError = industryFilterError(args.filters);
+    if (industryError) throw new ConvexError(industryError);
     requireApifyToken();
 
     const input = buildB2bActorInput(args.filters);
