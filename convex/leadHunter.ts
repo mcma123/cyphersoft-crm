@@ -1,5 +1,4 @@
 // Lead Hunter: searches, prospects and "Add to Leads". The Apify calls live in leadHunterActions.ts.
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -8,10 +7,9 @@ import {
   internalQuery,
   mutation,
   query,
-  type MutationCtx,
-  type QueryCtx,
 } from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
+import { canManageSearch, requireLeadHunterUser } from "./leadHunterAccess";
 import { normalizeEmail } from "./importDeduplication.lib";
 import { prospectLeadDescription, type B2bProspect } from "./leadHunter.lib.ts";
 import { canonicalizeLeadInput } from "./leads";
@@ -24,19 +22,6 @@ import {
 } from "./leadHunterValidators";
 
 export const MAX_IMPORT_BATCH = 100;
-
-/** Every active user may use Lead Hunter (owner decision 2026-12-07). */
-async function requireLeadHunterUser(ctx: QueryCtx | MutationCtx, userId?: Id<"users"> | null) {
-  const id = userId ?? (await getAuthUserId(ctx));
-  if (!id) throw new ConvexError("You must be signed in.");
-  const user = await ctx.db.get(id);
-  if (!user || user.status !== "active") throw new ConvexError("Your account is not active.");
-  return user;
-}
-
-function canManageSearch(user: Doc<"users">, search: Doc<"lead_hunter_searches">) {
-  return user.profileKey === "admin" || search.createdByUserId === user._id;
-}
 
 // ---------- Internal (called from leadHunterActions.ts) ----------
 

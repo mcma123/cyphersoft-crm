@@ -50,3 +50,46 @@ export const b2bProspectFields = {
 };
 
 export const b2bProspectValidator = v.object(b2bProspectFields);
+
+/** What a user enters on the Google Maps Scraper page (validated and cleaned by leadHunterMaps.lib). */
+export const mapsSearchInputValidator = v.object({
+  searchTerms: v.array(v.string()),
+  location: v.string(),
+  maxPlacesPerTerm: v.number(),
+  language: v.optional(v.string()),
+  categories: v.optional(v.array(v.string())),
+  minStars: v.optional(v.string()),
+  website: v.optional(v.string()),
+  skipClosed: v.optional(v.boolean()),
+  scrapeContacts: v.optional(v.boolean()),
+});
+
+export const mapsPlaceFields = {
+  placeId: v.optional(v.string()),
+  title: v.string(),
+  categoryName: v.optional(v.string()),
+  categories: v.optional(v.array(v.string())),
+  address: v.optional(v.string()),
+  city: v.optional(v.string()),
+  state: v.optional(v.string()),
+  postalCode: v.optional(v.string()),
+  countryCode: v.optional(v.string()),
+  phone: v.optional(v.string()),
+  website: v.optional(v.string()),
+  rating: v.optional(v.number()),
+  reviewsCount: v.optional(v.number()),
+  mapsUrl: v.optional(v.string()),
+  lat: v.optional(v.number()),
+  lng: v.optional(v.number()),
+  permanentlyClosed: v.optional(v.boolean()),
+  temporarilyClosed: v.optional(v.boolean()),
+  emails: v.optional(v.array(v.string())),
+  facebooks: v.optional(v.array(v.string())),
+  instagrams: v.optional(v.array(v.string())),
+  linkedIns: v.optional(v.array(v.string())),
+  twitters: v.optional(v.array(v.string())),
+  youtubes: v.optional(v.array(v.string())),
+  tiktoks: v.optional(v.array(v.string())),
+};
+
+export const mapsPlaceValidator = v.object(mapsPlaceFields);

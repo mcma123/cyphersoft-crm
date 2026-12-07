@@ -1,26 +1,20 @@
 import { Link } from "@tanstack/react-router";
-import { Globe, UserSearch } from "lucide-react";
+import { MapPin, UserSearch } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabClass = "inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors";
+const activeClass = "border-primary bg-primary text-primary-foreground";
+const idleClass = "bg-background hover:bg-muted";
 
-export function LeadHunterNav({ active }: { active: "b2b" }) {
+export function LeadHunterNav({ active }: { active: "b2b" | "maps" }) {
   return (
     <nav className="flex flex-wrap gap-2" aria-label="Lead Hunter tools">
-      <Link
-        to="/lead-hunter/b2b-lead-finder"
-        className={cn(tabClass, active === "b2b" ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted")}
-      >
+      <Link to="/lead-hunter/b2b-lead-finder" className={cn(tabClass, active === "b2b" ? activeClass : idleClass)}>
         <UserSearch className="mr-2 h-4 w-4" />B2B Lead Finder
       </Link>
-      <span
-        className={cn(tabClass, "cursor-not-allowed bg-background text-muted-foreground opacity-70")}
-        title="Coming soon: scrape businesses from Google"
-        aria-disabled="true"
-      >
-        <Globe className="mr-2 h-4 w-4" />Google Scraper
-        <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide">Soon</span>
-      </span>
+      <Link to="/lead-hunter/google-maps" className={cn(tabClass, active === "maps" ? activeClass : idleClass)}>
+        <MapPin className="mr-2 h-4 w-4" />Google Maps Scraper
+      </Link>
     </nav>
   );
 }

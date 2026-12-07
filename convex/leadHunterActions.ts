@@ -1,9 +1,8 @@
 "use node";
 
 // Lead Hunter: B2B Lead Finder runs on Apify (actor getprospect/b2b-leads-finder).
-// The token lives only in the Convex env (APIFY_API_TOKEN) and is sent as a Bearer header.
+// Apify REST helpers (Bearer token from the Convex env) live in leadHunterApify.ts.
 // A search starts an async run, then pollB2bRun checks it on a schedule and stores the dataset.
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -21,56 +20,11 @@ import {
   readCountTotal,
   type B2bProspect,
 } from "./leadHunter.lib.ts";
+import { apifyFetch, readRun, requireActor, requireApifyToken, type ApifyRun } from "./leadHunterApify";
 import { b2bFiltersValidator } from "./leadHunterValidators";
 
-const APIFY_API = "https://api.apify.com/v2";
 const DATASET_PAGE_SIZE = 500;
 const INSERT_BATCH_SIZE = 100;
-
-function requireApifyToken() {
-  const token = process.env.APIFY_API_TOKEN?.trim();
-  if (!token) {
-    throw new ConvexError("Lead Hunter is not configured. Set APIFY_API_TOKEN on the Convex deployment.");
-  }
-  return token;
-}
-
-async function apifyFetch(path: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
-  const response = await fetch(`${APIFY_API}${path}`, {
-    method: init.method ?? "GET",
-    headers: {
-      Authorization: `Bearer ${requireApifyToken()}`,
-      ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
-    },
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-  });
-  const raw = await response.text();
-  let parsed: unknown = null;
-  try {
-    parsed = raw ? JSON.parse(raw) : null;
-  } catch {
-    parsed = raw;
-  }
-  if (!response.ok) {
-    const error = (parsed as { error?: { message?: string } } | null)?.error?.message;
-    throw new ConvexError(`Apify request failed (${response.status}): ${error ?? String(raw).slice(0, 300)}`);
-  }
-  return parsed;
-}
-
-type ApifyRun = { id: string; status: string; defaultDatasetId?: string; statusMessage?: string };
-
-function readRun(payload: unknown): ApifyRun {
-  const data = (payload as { data?: ApifyRun } | null)?.data;
-  if (!data?.id) throw new ConvexError("Apify returned an unexpected response.");
-  return data;
-}
-
-async function requireActor(ctx: ActionCtx) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new ConvexError("You must be signed in.");
-  return userId;
-}
 
 /** Free: asks the actor how many people match, without returning or charging leads. */
 export const countB2bLeads = action({

@@ -2,7 +2,13 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { adminAuditEventTypeValidator } from "./adminAudit.lib";
-import { b2bFiltersValidator, b2bProspectFields, leadHunterSearchStatusValidator } from "./leadHunterValidators";
+import {
+  b2bFiltersValidator,
+  b2bProspectFields,
+  leadHunterSearchStatusValidator,
+  mapsPlaceFields,
+  mapsSearchInputValidator,
+} from "./leadHunterValidators";
 import {
   calendarConferenceProviderValidator,
   calendarLocationModeValidator,
@@ -1981,4 +1987,33 @@ export default defineSchema({
     .index("by_searchId", ["searchId"])
     .index("by_searchId_and_getprospectId", ["searchId", "getprospectId"])
     .index("by_email", ["email"]),
+
+  // Lead Hunter: one row per Google Maps Scraper search (an Apify actor run).
+  lead_hunter_place_searches: defineTable({
+    input: mapsSearchInputValidator,
+    status: leadHunterSearchStatusValidator,
+    apifyRunId: v.optional(v.string()),
+    datasetId: v.optional(v.string()),
+    resultCount: v.number(),
+    estimatedCostUsd: v.number(),
+    errorMessage: v.optional(v.string()),
+    pollAttempts: v.number(),
+    createdByUserId: v.id("users"),
+    createdByName: v.string(),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+    finishedAt: v.optional(v.string()),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_createdByUserId", ["createdByUserId"]),
+
+  // Lead Hunter: businesses returned by a Google Maps search; "Add to Leads" sets importedLeadId.
+  lead_hunter_places: defineTable({
+    searchId: v.id("lead_hunter_place_searches"),
+    ...mapsPlaceFields,
+    importedLeadId: v.optional(v.id("crm_leads")),
+    createdAt: v.string(),
+  })
+    .index("by_searchId", ["searchId"])
+    .index("by_searchId_and_placeId", ["searchId", "placeId"]),
 });

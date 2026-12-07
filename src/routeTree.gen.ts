@@ -42,6 +42,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MeetTokenRouteImport } from './routes/meet.$token'
 import { Route as LeadIntelligenceMetaAdsRouteImport } from './routes/lead-intelligence_.meta-ads'
 import { Route as LeadIntelligenceGoogleAnalyticsRouteImport } from './routes/lead-intelligence_.google-analytics'
+import { Route as LeadHunterGoogleMapsRouteImport } from './routes/lead-hunter_.google-maps'
 import { Route as LeadHunterB2bLeadFinderRouteImport } from './routes/lead-hunter_.b2b-lead-finder'
 import { Route as BookTokenRouteImport } from './routes/book.$token'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin.users.$userId'
@@ -212,6 +213,11 @@ const LeadIntelligenceGoogleAnalyticsRoute =
     path: '/lead-intelligence/google-analytics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LeadHunterGoogleMapsRoute = LeadHunterGoogleMapsRouteImport.update({
+  id: '/lead-hunter_/google-maps',
+  path: '/lead-hunter/google-maps',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeadHunterB2bLeadFinderRoute = LeadHunterB2bLeadFinderRouteImport.update({
   id: '/lead-hunter_/b2b-lead-finder',
   path: '/lead-hunter/b2b-lead-finder',
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
   '/lead-hunter/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
+  '/lead-hunter/google-maps': typeof LeadHunterGoogleMapsRoute
   '/lead-intelligence/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
   '/lead-hunter/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
+  '/lead-hunter/google-maps': typeof LeadHunterGoogleMapsRoute
   '/lead-intelligence/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
   '/lead-hunter_/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
+  '/lead-hunter_/google-maps': typeof LeadHunterGoogleMapsRoute
   '/lead-intelligence_/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence_/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -378,6 +387,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/book/$token'
     | '/lead-hunter/b2b-lead-finder'
+    | '/lead-hunter/google-maps'
     | '/lead-intelligence/google-analytics'
     | '/lead-intelligence/meta-ads'
     | '/meet/$token'
@@ -416,6 +426,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/book/$token'
     | '/lead-hunter/b2b-lead-finder'
+    | '/lead-hunter/google-maps'
     | '/lead-intelligence/google-analytics'
     | '/lead-intelligence/meta-ads'
     | '/meet/$token'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/book/$token'
     | '/lead-hunter_/b2b-lead-finder'
+    | '/lead-hunter_/google-maps'
     | '/lead-intelligence_/google-analytics'
     | '/lead-intelligence_/meta-ads'
     | '/meet/$token'
@@ -493,6 +505,7 @@ export interface RootRouteChildren {
   WhatsappRoute: typeof WhatsappRoute
   BookTokenRoute: typeof BookTokenRoute
   LeadHunterB2bLeadFinderRoute: typeof LeadHunterB2bLeadFinderRoute
+  LeadHunterGoogleMapsRoute: typeof LeadHunterGoogleMapsRoute
   LeadIntelligenceGoogleAnalyticsRoute: typeof LeadIntelligenceGoogleAnalyticsRoute
   LeadIntelligenceMetaAdsRoute: typeof LeadIntelligenceMetaAdsRoute
   MeetTokenRoute: typeof MeetTokenRoute
@@ -731,6 +744,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeadIntelligenceGoogleAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lead-hunter_/google-maps': {
+      id: '/lead-hunter_/google-maps'
+      path: '/lead-hunter/google-maps'
+      fullPath: '/lead-hunter/google-maps'
+      preLoaderRoute: typeof LeadHunterGoogleMapsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lead-hunter_/b2b-lead-finder': {
       id: '/lead-hunter_/b2b-lead-finder'
       path: '/lead-hunter/b2b-lead-finder'
@@ -798,6 +818,7 @@ const rootRouteChildren: RootRouteChildren = {
   WhatsappRoute: WhatsappRoute,
   BookTokenRoute: BookTokenRoute,
   LeadHunterB2bLeadFinderRoute: LeadHunterB2bLeadFinderRoute,
+  LeadHunterGoogleMapsRoute: LeadHunterGoogleMapsRoute,
   LeadIntelligenceGoogleAnalyticsRoute: LeadIntelligenceGoogleAnalyticsRoute,
   LeadIntelligenceMetaAdsRoute: LeadIntelligenceMetaAdsRoute,
   MeetTokenRoute: MeetTokenRoute,
