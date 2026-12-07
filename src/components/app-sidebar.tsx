@@ -25,6 +25,7 @@ import {
   Mail,
   MessageCircle,
   ClipboardList,
+  UserSearch,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,6 +70,12 @@ const SALES: NavItem[] = [
     url: "/lead-intelligence/google-analytics",
     icon: BrainCircuit,
     mod: "lead-intelligence",
+  },
+  {
+    title: "Lead Hunter",
+    url: "/lead-hunter/b2b-lead-finder",
+    icon: UserSearch,
+    mod: "lead-hunter",
   },
 ];
 

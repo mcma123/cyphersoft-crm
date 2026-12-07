@@ -2,6 +2,7 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { adminAuditEventTypeValidator } from "./adminAudit.lib";
+import { b2bFiltersValidator, b2bProspectFields, leadHunterSearchStatusValidator } from "./leadHunterValidators";
 import {
   calendarConferenceProviderValidator,
   calendarLocationModeValidator,
@@ -1948,4 +1949,36 @@ export default defineSchema({
     .index("by_convertedDealId", ["convertedDealId"])
     .index("by_primaryOpportunityId", ["primaryOpportunityId"])
     .index("by_updatedAt", ["updatedAt"]),
+
+  // Lead Hunter: one row per B2B Lead Finder search (an Apify actor run).
+  lead_hunter_searches: defineTable({
+    tool: v.literal("b2b_lead_finder"),
+    input: b2bFiltersValidator,
+    status: leadHunterSearchStatusValidator,
+    apifyRunId: v.optional(v.string()),
+    datasetId: v.optional(v.string()),
+    resultCount: v.number(),
+    estimatedCostUsd: v.number(),
+    errorMessage: v.optional(v.string()),
+    pollAttempts: v.number(),
+    createdByUserId: v.id("users"),
+    createdByName: v.string(),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+    finishedAt: v.optional(v.string()),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_createdByUserId", ["createdByUserId"])
+    .index("by_apifyRunId", ["apifyRunId"]),
+
+  // Lead Hunter: decision makers returned by a search; "Add to Leads" sets importedLeadId.
+  lead_hunter_prospects: defineTable({
+    searchId: v.id("lead_hunter_searches"),
+    ...b2bProspectFields,
+    importedLeadId: v.optional(v.id("crm_leads")),
+    createdAt: v.string(),
+  })
+    .index("by_searchId", ["searchId"])
+    .index("by_searchId_and_getprospectId", ["searchId", "getprospectId"])
+    .index("by_email", ["email"]),
 });

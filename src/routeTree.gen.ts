@@ -24,6 +24,7 @@ import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as LeadIntelligenceRouteImport } from './routes/lead-intelligence'
+import { Route as LeadHunterRouteImport } from './routes/lead-hunter'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as ForecastRouteImport } from './routes/forecast'
 import { Route as EmailsRouteImport } from './routes/emails'
@@ -41,6 +42,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MeetTokenRouteImport } from './routes/meet.$token'
 import { Route as LeadIntelligenceMetaAdsRouteImport } from './routes/lead-intelligence_.meta-ads'
 import { Route as LeadIntelligenceGoogleAnalyticsRouteImport } from './routes/lead-intelligence_.google-analytics'
+import { Route as LeadHunterB2bLeadFinderRouteImport } from './routes/lead-hunter_.b2b-lead-finder'
 import { Route as BookTokenRouteImport } from './routes/book.$token'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin.users.$userId'
 
@@ -117,6 +119,11 @@ const LeadsRoute = LeadsRouteImport.update({
 const LeadIntelligenceRoute = LeadIntelligenceRouteImport.update({
   id: '/lead-intelligence',
   path: '/lead-intelligence',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadHunterRoute = LeadHunterRouteImport.update({
+  id: '/lead-hunter',
+  path: '/lead-hunter',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LandingRoute = LandingRouteImport.update({
@@ -205,6 +212,11 @@ const LeadIntelligenceGoogleAnalyticsRoute =
     path: '/lead-intelligence/google-analytics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LeadHunterB2bLeadFinderRoute = LeadHunterB2bLeadFinderRouteImport.update({
+  id: '/lead-hunter_/b2b-lead-finder',
+  path: '/lead-hunter/b2b-lead-finder',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookTokenRoute = BookTokenRouteImport.update({
   id: '/book/$token',
   path: '/book/$token',
@@ -231,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/emails': typeof EmailsRoute
   '/forecast': typeof ForecastRoute
   '/landing': typeof LandingRoute
+  '/lead-hunter': typeof LeadHunterRoute
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
@@ -247,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/tracker': typeof TrackerRoute
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
+  '/lead-hunter/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
   '/lead-intelligence/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -267,6 +281,7 @@ export interface FileRoutesByTo {
   '/emails': typeof EmailsRoute
   '/forecast': typeof ForecastRoute
   '/landing': typeof LandingRoute
+  '/lead-hunter': typeof LeadHunterRoute
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
@@ -283,6 +298,7 @@ export interface FileRoutesByTo {
   '/tracker': typeof TrackerRoute
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
+  '/lead-hunter/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
   '/lead-intelligence/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -304,6 +320,7 @@ export interface FileRoutesById {
   '/emails': typeof EmailsRoute
   '/forecast': typeof ForecastRoute
   '/landing': typeof LandingRoute
+  '/lead-hunter': typeof LeadHunterRoute
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
@@ -320,6 +337,7 @@ export interface FileRoutesById {
   '/tracker': typeof TrackerRoute
   '/whatsapp': typeof WhatsappRoute
   '/book/$token': typeof BookTokenRoute
+  '/lead-hunter_/b2b-lead-finder': typeof LeadHunterB2bLeadFinderRoute
   '/lead-intelligence_/google-analytics': typeof LeadIntelligenceGoogleAnalyticsRoute
   '/lead-intelligence_/meta-ads': typeof LeadIntelligenceMetaAdsRoute
   '/meet/$token': typeof MeetTokenRoute
@@ -342,6 +360,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/forecast'
     | '/landing'
+    | '/lead-hunter'
     | '/lead-intelligence'
     | '/leads'
     | '/login'
@@ -358,6 +377,7 @@ export interface FileRouteTypes {
     | '/tracker'
     | '/whatsapp'
     | '/book/$token'
+    | '/lead-hunter/b2b-lead-finder'
     | '/lead-intelligence/google-analytics'
     | '/lead-intelligence/meta-ads'
     | '/meet/$token'
@@ -378,6 +398,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/forecast'
     | '/landing'
+    | '/lead-hunter'
     | '/lead-intelligence'
     | '/leads'
     | '/login'
@@ -394,6 +415,7 @@ export interface FileRouteTypes {
     | '/tracker'
     | '/whatsapp'
     | '/book/$token'
+    | '/lead-hunter/b2b-lead-finder'
     | '/lead-intelligence/google-analytics'
     | '/lead-intelligence/meta-ads'
     | '/meet/$token'
@@ -414,6 +436,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/forecast'
     | '/landing'
+    | '/lead-hunter'
     | '/lead-intelligence'
     | '/leads'
     | '/login'
@@ -430,6 +453,7 @@ export interface FileRouteTypes {
     | '/tracker'
     | '/whatsapp'
     | '/book/$token'
+    | '/lead-hunter_/b2b-lead-finder'
     | '/lead-intelligence_/google-analytics'
     | '/lead-intelligence_/meta-ads'
     | '/meet/$token'
@@ -451,6 +475,7 @@ export interface RootRouteChildren {
   EmailsRoute: typeof EmailsRoute
   ForecastRoute: typeof ForecastRoute
   LandingRoute: typeof LandingRoute
+  LeadHunterRoute: typeof LeadHunterRoute
   LeadIntelligenceRoute: typeof LeadIntelligenceRoute
   LeadsRoute: typeof LeadsRoute
   LoginRoute: typeof LoginRoute
@@ -467,6 +492,7 @@ export interface RootRouteChildren {
   TrackerRoute: typeof TrackerRoute
   WhatsappRoute: typeof WhatsappRoute
   BookTokenRoute: typeof BookTokenRoute
+  LeadHunterB2bLeadFinderRoute: typeof LeadHunterB2bLeadFinderRoute
   LeadIntelligenceGoogleAnalyticsRoute: typeof LeadIntelligenceGoogleAnalyticsRoute
   LeadIntelligenceMetaAdsRoute: typeof LeadIntelligenceMetaAdsRoute
   MeetTokenRoute: typeof MeetTokenRoute
@@ -577,6 +603,13 @@ declare module '@tanstack/react-router' {
       path: '/lead-intelligence'
       fullPath: '/lead-intelligence'
       preLoaderRoute: typeof LeadIntelligenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lead-hunter': {
+      id: '/lead-hunter'
+      path: '/lead-hunter'
+      fullPath: '/lead-hunter'
+      preLoaderRoute: typeof LeadHunterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/landing': {
@@ -698,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeadIntelligenceGoogleAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lead-hunter_/b2b-lead-finder': {
+      id: '/lead-hunter_/b2b-lead-finder'
+      path: '/lead-hunter/b2b-lead-finder'
+      fullPath: '/lead-hunter/b2b-lead-finder'
+      preLoaderRoute: typeof LeadHunterB2bLeadFinderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/$token': {
       id: '/book/$token'
       path: '/book/$token'
@@ -740,6 +780,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmailsRoute: EmailsRoute,
   ForecastRoute: ForecastRoute,
   LandingRoute: LandingRoute,
+  LeadHunterRoute: LeadHunterRoute,
   LeadIntelligenceRoute: LeadIntelligenceRoute,
   LeadsRoute: LeadsRoute,
   LoginRoute: LoginRoute,
@@ -756,6 +797,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrackerRoute: TrackerRoute,
   WhatsappRoute: WhatsappRoute,
   BookTokenRoute: BookTokenRoute,
+  LeadHunterB2bLeadFinderRoute: LeadHunterB2bLeadFinderRoute,
   LeadIntelligenceGoogleAnalyticsRoute: LeadIntelligenceGoogleAnalyticsRoute,
   LeadIntelligenceMetaAdsRoute: LeadIntelligenceMetaAdsRoute,
   MeetTokenRoute: MeetTokenRoute,

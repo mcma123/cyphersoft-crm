@@ -36,6 +36,7 @@ export type ModuleKey =
   | "stock"
   | "reports"
   | "lead-intelligence"
+  | "lead-hunter"
   | "dev-work"
   | "emails"
   | "whatsapp"
@@ -81,6 +82,7 @@ const salesCore: ProfileMatrix = {
   products: READ,
   reports: { view: true },
   "lead-intelligence": { view: true },
+  "lead-hunter": { view: true, create: true },
   emails: RW,
   whatsapp: RW,
   settings: { view: true },
@@ -100,6 +102,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
     stock: FULL,
     reports: { view: true, export: true },
     "lead-intelligence": { view: true },
+    "lead-hunter": { view: true, create: true },
     emails: { view: true },
     whatsapp: { view: true },
     settings: { view: true },
@@ -128,7 +131,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
       "dashboard","organizations","organization-contacts","organogram","contacts","leads",
       "qualified-leads","deals","forecast","quotes","activity","demos","tasks",
       "calendar","products","stock","reports","dev-work",
-      "lead-intelligence","emails","whatsapp",
+      "lead-intelligence","lead-hunter","emails","whatsapp",
       "settings","admin","audit-logs",
     ].map((k) => [k, FULL]),
   ) as ProfileMatrix,
