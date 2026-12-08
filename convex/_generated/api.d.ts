@@ -146,6 +146,9 @@ import type * as recordedMeetings from "../recordedMeetings.js";
 import type * as reports from "../reports.js";
 import type * as salespeople from "../salespeople.js";
 import type * as savedViews from "../savedViews.js";
+import type * as social from "../social.js";
+import type * as socialActions from "../socialActions.js";
+import type * as socialValidators from "../socialValidators.js";
 import type * as taskRegions from "../taskRegions.js";
 import type * as taskReminderEmailActions from "../taskReminderEmailActions.js";
 import type * as taskReminderEmails from "../taskReminderEmails.js";
@@ -158,6 +161,7 @@ import type * as whatsappActions from "../whatsappActions.js";
 import type * as whatsappInbox from "../whatsappInbox.js";
 import type * as whatsappSends from "../whatsappSends.js";
 import type * as zernio from "../zernio.js";
+import type * as zernioV2 from "../zernioV2.js";
 
 import type {
   ApiFromModules,
@@ -304,6 +308,9 @@ declare const fullApi: ApiFromModules<{
   reports: typeof reports;
   salespeople: typeof salespeople;
   savedViews: typeof savedViews;
+  social: typeof social;
+  socialActions: typeof socialActions;
+  socialValidators: typeof socialValidators;
   taskRegions: typeof taskRegions;
   taskReminderEmailActions: typeof taskReminderEmailActions;
   taskReminderEmails: typeof taskReminderEmails;
@@ -316,6 +323,7 @@ declare const fullApi: ApiFromModules<{
   whatsappInbox: typeof whatsappInbox;
   whatsappSends: typeof whatsappSends;
   zernio: typeof zernio;
+  zernioV2: typeof zernioV2;
 }>;
 
 /**

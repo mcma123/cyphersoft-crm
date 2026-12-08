@@ -101,6 +101,7 @@ const policies: Record<AdminProfileKey, PermissionPolicy> = {
       forecast: { view: true, edit: true, approve: true },
       activity: RW,
       tracker: { ...RW, delete: true },
+      social: FULL,
     },
   },
   admin: {
@@ -128,6 +129,7 @@ const policies: Record<AdminProfileKey, PermissionPolicy> = {
           "lead-intelligence",
           "lead-hunter",
           "conversations",
+          "social",
           "dev-work",
           "emails",
           "whatsapp",

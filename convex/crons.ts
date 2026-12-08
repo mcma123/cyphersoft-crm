@@ -21,5 +21,7 @@ crons.daily("new lead daily summary", { hourUTC: 6, minuteUTC: 0 }, internal.buc
 crons.interval("whatsapp chat cleanup", { hours: 1 }, internal.whatsappInbox.purgeOldChats, {});
 // Conversations: read Google Meet transcripts of CRM-booked meetings once they end.
 crons.interval("google meet transcripts", { minutes: 10 }, internal.meetTranscripts.enrollAndDispatch, {});
+// Social Media: catch publishing results a missed webhook didn't report.
+crons.interval("social post refresh", { minutes: 15 }, internal.social.dispatchRefresh, {});
 
 export default crons;

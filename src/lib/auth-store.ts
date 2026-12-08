@@ -38,6 +38,7 @@ export type ModuleKey =
   | "lead-intelligence"
   | "lead-hunter"
   | "conversations"
+  | "social"
   | "dev-work"
   | "emails"
   | "whatsapp"
@@ -126,6 +127,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
     stock: RW,
     forecast: { view: true, edit: true, approve: true },
     activity: RW,
+    social: FULL,
   },
 
   Admin: Object.fromEntries(
@@ -133,7 +135,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
       "dashboard","organizations","organization-contacts","organogram","contacts","leads",
       "qualified-leads","deals","forecast","quotes","activity","demos","tasks",
       "calendar","products","stock","reports","dev-work",
-      "lead-intelligence","lead-hunter","conversations","emails","whatsapp",
+      "lead-intelligence","lead-hunter","conversations","social","emails","whatsapp",
       "settings","admin","audit-logs",
     ].map((k) => [k, FULL]),
   ) as ProfileMatrix,

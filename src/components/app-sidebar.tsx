@@ -27,6 +27,7 @@ import {
   ClipboardList,
   UserSearch,
   AudioLines,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -79,6 +80,7 @@ const SALES: NavItem[] = [
     mod: "lead-hunter",
   },
   { title: "Conversations", url: "/conversations", icon: AudioLines, mod: "conversations" },
+  { title: "Social Media", url: "/social", icon: Megaphone, mod: "social" },
 ];
 
 const ORGANIZATION_MGMT: NavItem[] = [

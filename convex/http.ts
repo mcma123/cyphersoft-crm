@@ -4,6 +4,7 @@ import { httpAction, type ActionCtx } from "./_generated/server";
 import { forecastResend } from "./forecastEmails";
 import { parseZernioWebhook, verifyZernioSignature } from "./whatsapp.lib";
 import { parseFathomMeeting, verifyStandardWebhook } from "./conversations.lib";
+import { mapZernioPost } from "./social.lib";
 
 const http = httpRouter();
 
@@ -210,6 +211,44 @@ http.route({
     const meeting = parseFathomMeeting(body);
     // Test payloads and other events without a recording are acknowledged and ignored.
     if (meeting) await ctx.runMutation(internal.conversations.ingestFathomMeeting, { connectionId: connection._id, meeting });
+    return new Response(null, { status: 204 });
+  }),
+});
+
+// Zernio v2 publishing results for the Social Media CMS (Standard Webhooks signature; the secret
+// came back when socialActions.registerWebhook created the webhook).
+http.route({
+  path: "/zernio-social-webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const secret = await ctx.runQuery(internal.social.getWebhookSecret, {});
+    if (!secret) return new Response("Not configured.", { status: 404 });
+    const bodyText = await request.text();
+    const valid = await verifyStandardWebhook(
+      secret,
+      {
+        id: request.headers.get("webhook-id"),
+        timestamp: request.headers.get("webhook-timestamp"),
+        signature: request.headers.get("webhook-signature"),
+      },
+      bodyText,
+    );
+    if (!valid) return new Response("Invalid signature.", { status: 401 });
+    let body: { type?: unknown; data?: { object?: unknown } };
+    try {
+      body = JSON.parse(bodyText) as typeof body;
+    } catch {
+      return new Response("Invalid payload.", { status: 400 });
+    }
+    if (typeof body.type === "string" && body.type.startsWith("post.")) {
+      const object = body.data?.object as { id?: unknown; platforms?: unknown } | undefined;
+      const mapped = object && Array.isArray(object.platforms) ? mapZernioPost(object) : null;
+      if (mapped) await ctx.runMutation(internal.social.applyZernioResult, mapped);
+      else if (typeof object?.id === "string") {
+        // Truncated delivery: read the full post from Zernio.
+        await ctx.scheduler.runAfter(0, internal.socialActions.refreshByZernioId, { zernioPostId: object.id });
+      }
+    }
     return new Response(null, { status: 204 });
   }),
 });

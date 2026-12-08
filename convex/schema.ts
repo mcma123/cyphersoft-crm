@@ -14,6 +14,12 @@ import {
   transcriptSegmentValidator,
 } from "./conversationValidators";
 import {
+  socialDestinationValidator,
+  socialMediaItemValidator,
+  socialPostStatusValidator,
+  socialResultValidator,
+} from "./socialValidators";
+import {
   b2bFiltersValidator,
   b2bProspectFields,
   leadHunterSearchStatusValidator,
@@ -2127,4 +2133,50 @@ export default defineSchema({
     .index("by_calendarEventId", ["calendarEventId"])
     .index("by_status_and_nextCheckAt", ["status", "nextCheckAt"])
     .index("by_ownerUserId_and_createdAt", ["ownerUserId", "createdAt"]),
+
+  // Social Media CMS (Zernio v2). One row: the Zernio profile social accounts live in, and the v2
+  // webhook that reports publishing results (its secret is never sent to the browser).
+  social_settings: defineTable({
+    profileId: v.string(),
+    webhookId: v.optional(v.string()),
+    webhookSecret: v.optional(v.string()),
+    updatedAt: v.string(),
+  }),
+
+  // Social accounts connected in Zernio (refreshed from Zernio by socialActions.syncAccounts).
+  social_accounts: defineTable({
+    zernioAccountId: v.string(),
+    platform: v.string(),
+    username: v.string(),
+    displayName: v.string(),
+    avatarUrl: v.optional(v.string()),
+    profileUrl: v.optional(v.string()),
+    status: v.union(v.literal("connected"), v.literal("disconnected")),
+    restricted: v.boolean(),
+    lastSyncedAt: v.string(),
+  }).index("by_zernioAccountId", ["zernioAccountId"]),
+
+  // Posts composed in the CMS. Drafts stay in the CRM; scheduled/now posts are sent to Zernio.
+  social_posts: defineTable({
+    content: v.string(),
+    media: v.array(socialMediaItemValidator),
+    destinations: v.array(socialDestinationValidator),
+    mode: v.union(v.literal("draft"), v.literal("now"), v.literal("scheduled")),
+    scheduledFor: v.optional(v.number()),
+    timezone: v.optional(v.string()),
+    status: socialPostStatusValidator,
+    zernioPostId: v.optional(v.string()),
+    results: v.array(socialResultValidator),
+    lastError: v.optional(v.string()),
+    submitVersion: v.number(),
+    // When it was (or will be) published, for ordering the list and calendar.
+    sortAt: v.number(),
+    createdByUserId: v.id("users"),
+    createdByName: v.string(),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+  })
+    .index("by_sortAt", ["sortAt"])
+    .index("by_status_and_sortAt", ["status", "sortAt"])
+    .index("by_zernioPostId", ["zernioPostId"]),
 });

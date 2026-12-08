@@ -14,6 +14,7 @@ import { Route as TrackerRouteImport } from './routes/tracker'
 import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as StockRouteImport } from './routes/stock'
+import { Route as SocialRouteImport } from './routes/social'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as QuotesRouteImport } from './routes/quotes'
@@ -71,6 +72,11 @@ const TasksRoute = TasksRouteImport.update({
 const StockRoute = StockRouteImport.update({
   id: '/stock',
   path: '/stock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SocialRoute = SocialRouteImport.update({
+  id: '/social',
+  path: '/social',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/social': typeof SocialRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
   '/terms-of-service': typeof TermsOfServiceRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/social': typeof SocialRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
   '/terms-of-service': typeof TermsOfServiceRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/quotes': typeof QuotesRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/social': typeof SocialRoute
   '/stock': typeof StockRoute
   '/tasks': typeof TasksRoute
   '/terms-of-service': typeof TermsOfServiceRoute
@@ -390,6 +399,7 @@ export interface FileRouteTypes {
     | '/quotes'
     | '/reports'
     | '/settings'
+    | '/social'
     | '/stock'
     | '/tasks'
     | '/terms-of-service'
@@ -430,6 +440,7 @@ export interface FileRouteTypes {
     | '/quotes'
     | '/reports'
     | '/settings'
+    | '/social'
     | '/stock'
     | '/tasks'
     | '/terms-of-service'
@@ -470,6 +481,7 @@ export interface FileRouteTypes {
     | '/quotes'
     | '/reports'
     | '/settings'
+    | '/social'
     | '/stock'
     | '/tasks'
     | '/terms-of-service'
@@ -511,6 +523,7 @@ export interface RootRouteChildren {
   QuotesRoute: typeof QuotesRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
+  SocialRoute: typeof SocialRoute
   StockRoute: typeof StockRoute
   TasksRoute: typeof TasksRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
@@ -559,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/stock'
       fullPath: '/stock'
       preLoaderRoute: typeof StockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/social': {
+      id: '/social'
+      path: '/social'
+      fullPath: '/social'
+      preLoaderRoute: typeof SocialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -832,6 +852,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuotesRoute: QuotesRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
+  SocialRoute: SocialRoute,
   StockRoute: StockRoute,
   TasksRoute: TasksRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
