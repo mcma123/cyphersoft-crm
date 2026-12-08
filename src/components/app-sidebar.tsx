@@ -28,6 +28,7 @@ import {
   UserSearch,
   AudioLines,
   Megaphone,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 
@@ -81,6 +82,7 @@ const SALES: NavItem[] = [
   },
   { title: "Conversations", url: "/conversations", icon: AudioLines, mod: "conversations" },
   { title: "Social Media", url: "/social", icon: Megaphone, mod: "social" },
+  { title: "Automations", url: "/automations", icon: Workflow, mod: "automations" },
 ];
 
 const ORGANIZATION_MGMT: NavItem[] = [

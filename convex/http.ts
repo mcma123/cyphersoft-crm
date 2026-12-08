@@ -5,6 +5,7 @@ import { forecastResend } from "./forecastEmails";
 import { parseZernioWebhook, verifyZernioSignature } from "./whatsapp.lib";
 import { parseFathomMeeting, verifyStandardWebhook } from "./conversations.lib";
 import { mapZernioPost } from "./social.lib";
+import { captureKeys, parseCaptureBody } from "./automations.lib";
 
 const http = httpRouter();
 
@@ -250,6 +251,29 @@ http.route({
       }
     }
     return new Response(null, { status: 204 });
+  }),
+});
+
+// Lead-capture automations (Zernio workflow webhook node): the chat answers of one contact.
+// ?a= picks the automation; the X-CRM-Token header must match its secret.
+http.route({
+  path: "/zernio-automation-webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const routeToken = new URL(request.url).searchParams.get("a") ?? "";
+    if (!routeToken || routeToken.length > 100) return new Response("Unknown automation.", { status: 404 });
+    const automation = await ctx.runQuery(internal.automations.getByRouteToken, { routeToken });
+    if (!automation) return new Response("Unknown automation.", { status: 404 });
+    const supplied = request.headers.get("x-crm-token") ?? "";
+    let diff = supplied.length === automation.captureSecret.length ? 0 : 1;
+    for (let i = 0; i < Math.min(supplied.length, automation.captureSecret.length); i++) {
+      diff |= supplied.charCodeAt(i) ^ automation.captureSecret.charCodeAt(i);
+    }
+    if (diff !== 0) return new Response("Invalid token.", { status: 401 });
+    const bodyText = (await request.text()).slice(0, 200_000);
+    const values = parseCaptureBody(bodyText, captureKeys(automation.questionCount));
+    await ctx.runMutation(internal.automations.recordCapturedLead, { automationId: automation._id, values });
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   }),
 });
 

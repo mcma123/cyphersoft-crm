@@ -36,7 +36,7 @@ async function requireActor(ctx: ActionCtx, options: { admin?: boolean } = {}) {
 }
 
 /** The Zernio profile social accounts belong to: saved, else the WhatsApp one, else the default. */
-async function ensureProfileId(ctx: ActionCtx): Promise<string> {
+export async function ensureProfileId(ctx: ActionCtx): Promise<string> {
   const { settings, whatsappProfileId } = await ctx.runQuery(internal.social.getSettings, {});
   if (settings?.profileId) return settings.profileId;
   let profileId = whatsappProfileId;

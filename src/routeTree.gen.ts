@@ -35,6 +35,7 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as ConversationsRouteImport } from './routes/conversations'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as AutomationsRouteImport } from './routes/automations'
 import { Route as AuditLogsRouteImport } from './routes/audit-logs'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AdminLoginRouteImport } from './routes/admin-login'
@@ -179,6 +180,11 @@ const CalendarRoute = CalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AutomationsRoute = AutomationsRouteImport.update({
+  id: '/automations',
+  path: '/automations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuditLogsRoute = AuditLogsRouteImport.update({
   id: '/audit-logs',
   path: '/audit-logs',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/admin-login': typeof AdminLoginRoute
   '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
+  '/automations': typeof AutomationsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
   '/conversations': typeof ConversationsRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/admin-login': typeof AdminLoginRoute
   '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
+  '/automations': typeof AutomationsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
   '/conversations': typeof ConversationsRoute
@@ -336,6 +344,7 @@ export interface FileRoutesById {
   '/admin-login': typeof AdminLoginRoute
   '/assistant': typeof AssistantRoute
   '/audit-logs': typeof AuditLogsRoute
+  '/automations': typeof AutomationsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
   '/conversations': typeof ConversationsRoute
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/assistant'
     | '/audit-logs'
+    | '/automations'
     | '/calendar'
     | '/contacts'
     | '/conversations'
@@ -420,6 +430,7 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/assistant'
     | '/audit-logs'
+    | '/automations'
     | '/calendar'
     | '/contacts'
     | '/conversations'
@@ -461,6 +472,7 @@ export interface FileRouteTypes {
     | '/admin-login'
     | '/assistant'
     | '/audit-logs'
+    | '/automations'
     | '/calendar'
     | '/contacts'
     | '/conversations'
@@ -503,6 +515,7 @@ export interface RootRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AssistantRoute: typeof AssistantRoute
   AuditLogsRoute: typeof AuditLogsRoute
+  AutomationsRoute: typeof AutomationsRoute
   CalendarRoute: typeof CalendarRoute
   ContactsRoute: typeof ContactsRoute
   ConversationsRoute: typeof ConversationsRoute
@@ -721,6 +734,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/automations': {
+      id: '/automations'
+      path: '/automations'
+      fullPath: '/automations'
+      preLoaderRoute: typeof AutomationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/audit-logs': {
       id: '/audit-logs'
       path: '/audit-logs'
@@ -832,6 +852,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AssistantRoute: AssistantRoute,
   AuditLogsRoute: AuditLogsRoute,
+  AutomationsRoute: AutomationsRoute,
   CalendarRoute: CalendarRoute,
   ContactsRoute: ContactsRoute,
   ConversationsRoute: ConversationsRoute,

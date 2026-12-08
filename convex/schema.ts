@@ -20,6 +20,11 @@ import {
   socialResultValidator,
 } from "./socialValidators";
 import {
+  automationConfigValidator,
+  automationStatusValidator,
+  automationTemplateValidator,
+} from "./automationValidators";
+import {
   b2bFiltersValidator,
   b2bProspectFields,
   leadHunterSearchStatusValidator,
@@ -2179,4 +2184,40 @@ export default defineSchema({
     .index("by_sortAt", ["sortAt"])
     .index("by_status_and_sortAt", ["status", "sortAt"])
     .index("by_zernioPostId", ["zernioPostId"]),
+
+  // Automations built in the CRM and run by Zernio (comment automations and workflows). Salespeople
+  // build drafts; an admin or sales manager activates them. captureSecret is server-only.
+  crm_automations: defineTable({
+    name: v.string(),
+    template: automationTemplateValidator,
+    platform: v.string(),
+    zernioAccountId: v.string(),
+    accountLabel: v.string(),
+    config: automationConfigValidator,
+    status: automationStatusValidator,
+    zernioKind: v.union(v.literal("workflow"), v.literal("comment")),
+    zernioId: v.optional(v.string()),
+    routeToken: v.optional(v.string()),
+    captureSecret: v.optional(v.string()),
+    leadsCaptured: v.number(),
+    lastError: v.optional(v.string()),
+    reviewNote: v.optional(v.string()),
+    ownerUserId: v.id("users"),
+    ownerName: v.string(),
+    approvedByName: v.optional(v.string()),
+    approvedAt: v.optional(v.string()),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+  })
+    .index("by_ownerUserId", ["ownerUserId"])
+    .index("by_status", ["status"])
+    .index("by_routeToken", ["routeToken"]),
+
+  // Leads created by a lead-capture automation, one per chat contact, so a repeat goes to the same lead.
+  crm_automation_leads: defineTable({
+    automationId: v.id("crm_automations"),
+    contactKey: v.string(),
+    leadId: v.id("crm_leads"),
+    createdAt: v.string(),
+  }).index("by_automationId_and_contactKey", ["automationId", "contactKey"]),
 });
