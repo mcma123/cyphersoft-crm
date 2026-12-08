@@ -1,6 +1,6 @@
 import { isManualProbabilityChoice } from "../../../../convex/proformaRule.lib";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Archive, ArrowRight, FileText, Loader2, Mail, MessageCircle, Phone, Target, UserRoundX } from "lucide-react";
+import { Archive, ArrowRight, FileText, Loader2, Mail, MessageCircle, Target, UserRoundX } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { formatProbability } from "../../../../convex/leadProbability.lib";
@@ -38,6 +38,7 @@ import {
 import { useDropdownOptions } from "@/features/dropdown-options/ui/use-dropdown-options";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { RecordConversationsSection } from "@/features/conversations/ui/record-conversations-section";
+import { CallActions } from "@/features/calling/ui/call-button";
 import {
   FORECAST_PROBABILITIES,
   FORECAST_STAGE,
@@ -232,11 +233,12 @@ export function LeadDetailPanel({
     }
   }
 
-  // One press = one call: the user's Calls made, the lead's Calls made, and 0% -> 10% Contacted.
-  async function handleAddCall() {
+  // One saved call = one call: the user's Calls made, the lead's Calls made, and 0% -> 10% Contacted.
+  // The note carries the outcome from the Log call dialog.
+  async function handleAddCall(note: string) {
     setIsAddingCall(true);
     try {
-      const result = await addLeadCall({ leadId: lead.id as never });
+      const result = await addLeadCall({ leadId: lead.id as never, note });
       const moved =
         result.probability !== null && result.probability !== result.probabilityBefore
           ? ` Now ${formatProbability(String(result.probability))}.`
@@ -244,8 +246,10 @@ export function LeadDetailPanel({
       toast.success("Call logged", {
         description: `Added to ${currentUserName}'s calls for today (${result.callsToday}).${moved}`,
       });
+      return true;
     } catch (error) {
       toast.error("Call not logged", { description: friendlyError(error) });
+      return false;
     } finally {
       setIsAddingCall(false);
     }
@@ -377,7 +381,7 @@ export function LeadDetailPanel({
       return;
     }
     const values = {
-      // Calls are logged with the Add Call button.
+      // Calls are logged with the Call / Log call buttons.
       callsMade: 0,
       demosGiven: Number(counts.demosGiven),
       // Notes are added in Lead notes, not with logged activity.
@@ -394,7 +398,7 @@ export function LeadDetailPanel({
       return;
     }
     if (!values.demoBooking) {
-      toast.error("Fill in the demo date, time, type, and product before saving. Log calls with Add Call.");
+      toast.error("Fill in the demo date, time, type, and product before saving. Log calls with Log call.");
       return;
     }
 
@@ -489,16 +493,16 @@ export function LeadDetailPanel({
           >
             <UserRoundX className="h-4 w-4" /> Contact left
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="gap-2"
+          <CallActions
+            numbers={[
+              { label: "Mobile", value: lead.mobile },
+              { label: "Phone", value: lead.phone },
+            ]}
+            recordName={lead.firstName || lead.contactName || lead.company}
             disabled={!canEdit || isAddingCall || Boolean(lead.archivedAt)}
-            onClick={() => void handleAddCall()}
-            title="Log one call to this lead"
-          >
-            {isAddingCall ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} Add Call
-          </Button>
+            disabledReason={lead.archivedAt ? "Restore the lead to call it." : "You can't log calls on this lead."}
+            onLogCall={handleAddCall}
+          />
           {onArchive && !lead.archivedAt ? (
             <Button
               type="button"
@@ -737,7 +741,7 @@ export function LeadDetailPanel({
             <div>
               <h3 className="text-sm font-semibold">Book a demo</h3>
               <p className="text-xs text-muted-foreground">
-                Log calls with the Add Call button at the top. A booked demo counts in {currentUserName}&apos;s totals for today.
+                Log calls with the Call or Log call buttons at the top. A booked demo counts in {currentUserName}&apos;s totals for today.
               </p>
             </div>
 

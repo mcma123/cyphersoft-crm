@@ -3445,13 +3445,14 @@ export const logLeadActivity = mutation({
  * calls, the lead's Calls made, 0% -> 10% Contacted, contact counters, last contact).
  */
 export const addLeadCall = mutation({
-  args: { leadId: v.id("crm_leads") },
-  handler: async (ctx, { leadId }) => {
+  // note: the Log call dialog's outcome and notes (callLog.lib callLogNote); empty for a bare Add Call.
+  args: { leadId: v.id("crm_leads"), note: v.optional(v.string()) },
+  handler: async (ctx, { leadId, note }) => {
     const before = await ctx.db.get(leadId);
     const probabilityBefore = before ? ((await resolvePrimaryLeadOpportunity(ctx, before))?.probability ?? null) : null;
     const result = await logLeadActivityEntry(
       ctx,
-      { leadId, callsMade: 1, demosGiven: 0, note: "" },
+      { leadId, callsMade: 1, demosGiven: 0, note: note ?? "" },
       "lead-call-button",
     );
     const after = await ctx.db.get(leadId);

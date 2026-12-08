@@ -28,6 +28,7 @@ import {
   type ContactEditValues,
   type ContactRow,
 } from "./use-contacts-page";
+import { CallActions } from "@/features/calling/ui/call-button";
 
 const NONE = "__none__";
 
@@ -161,6 +162,18 @@ export function ContactDetailSheet({
 
   const bookingStarted = Object.entries(booking).some(([key, value]) => key !== "type" && value.trim());
 
+  // One call from the Call / Log call buttons; the note carries the outcome.
+  async function handleLogCall(callNote: string) {
+    try {
+      await onLogActivity({ callsMade: 1, demosGiven: 0, note: callNote });
+      toast.success("Call logged");
+      return true;
+    } catch (error) {
+      toast.error("Call not logged", { description: readableErrorMessage(error, "Please try again.") });
+      return false;
+    }
+  }
+
   async function handleLogActivity(event: FormEvent) {
     event.preventDefault();
     if (bookingStarted && (!booking.scheduledDate || !booking.scheduledTime || !booking.productLabel.trim())) {
@@ -281,6 +294,16 @@ export function ContactDetailSheet({
             >
               <Mail className="h-4 w-4" /> Create an Email
             </Button>
+            <CallActions
+              numbers={[
+                { label: "Mobile", value: contact.mobile },
+                { label: "Phone", value: contact.phone },
+              ]}
+              recordName={contact.fullName}
+              disabled={!editable}
+              disabledReason="Restore or get edit access first."
+              onLogCall={handleLogCall}
+            />
             {editable ? meetingAction : null}
             {editable ? taskAction : null}
             {editable && contact.organizationId && onContactLeft ? (

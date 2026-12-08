@@ -702,11 +702,16 @@ export const logOrganizationActivity = mutation({
 
 /** Organization pop-up "Add Call": one call per press, recorded like any logged organization call. */
 export const addOrganizationCall = mutation({
-  args: { organizationId: v.id("crm_organizations"), contactId: v.optional(v.id("crm_contacts")) },
-  handler: async (ctx, args) => {
+  // note: the Log call dialog's outcome and notes (callLog.lib callLogNote); empty for a bare call.
+  args: {
+    organizationId: v.id("crm_organizations"),
+    contactId: v.optional(v.id("crm_contacts")),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, { note, ...args }) => {
     const result = await logOrganizationActivityEntry(
       ctx,
-      { ...args, callsMade: 1, demosGiven: 0, note: "" },
+      { ...args, callsMade: 1, demosGiven: 0, note: note ?? "" },
       "organization-call-button",
     );
     return { activityDate: result.activityDate, callsToday: result.callsToday };

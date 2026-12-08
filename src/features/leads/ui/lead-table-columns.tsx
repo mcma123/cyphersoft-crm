@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { PhoneLink } from "@/features/calling/ui/phone-link";
 import {
   formatLeadReceived,
   leadFilterColumns,
@@ -33,8 +34,8 @@ const renderers: Record<LeadFilterColumn, LeadTableColumn["render"]> = {
   contactName: (lead) => display(lead.contactName),
   company: (lead) => lead.company,
   title: (lead) => display(lead.title),
-  phone: (lead) => display(lead.phone),
-  mobile: (lead) => display(lead.mobile),
+  phone: (lead) => <PhoneLink value={lead.phone} />,
+  mobile: (lead) => <PhoneLink value={lead.mobile} />,
   email: (lead) => lead.email,
   leadSource: (lead) => lead.leadSource,
   receivedAt: (lead) => formatLeadReceived(lead.receivedAt),

@@ -3,7 +3,7 @@ import { LEAD_SOURCES } from "../../../../convex/leadSources.lib";
 import { useDropdownOptions } from "@/features/dropdown-options/ui/use-dropdown-options";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { ClipboardPlus, Loader2, Mail, Phone, UserPlus } from "lucide-react";
+import { ClipboardPlus, Loader2, Mail, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,7 @@ import { DEMO_TYPES } from "@/features/demos/domain/demo";
 import { TASK_PRIORITIES, TASK_TYPES } from "@/features/tasks/domain/task";
 import { useSession } from "@/lib/use-session";
 import type { OrganizationDetailResult } from "./use-organizations-page";
+import { CallActions } from "@/features/calling/ui/call-button";
 
 const leadFields: FieldDef[] = [
   { name: "firstName", label: "First Name", required: true },
@@ -154,21 +155,25 @@ export function OrganizationEngagementSheet({
     dataSource: "Organization module",
   };
 
-  // One press = one call for the contact chosen above (the user's Calls made and the organization's Calls).
-  async function handleAddCall() {
+  // One saved call = one call for the contact chosen above (the user's Calls made and the
+  // organization's Calls). The note carries the outcome from the Log call dialog.
+  async function handleAddCall(note: string) {
     setIsAddingCall(true);
     try {
       const result = await addOrganizationCall({
         organizationId: organizationId as never,
         ...(contactId ? { contactId: contactId as never } : {}),
+        note,
       });
       toast.success("Call logged", {
         description: `Added to ${session?.name ? `${session.name}'s` : "your"} calls for today (${result.callsToday}).`,
       });
+      return true;
     } catch (error) {
       toast.error("Call not logged", {
         description: error instanceof Error ? error.message : "Please try again.",
       });
+      return false;
     } finally {
       setIsAddingCall(false);
     }
@@ -182,7 +187,7 @@ export function OrganizationEngagementSheet({
       await logActivity({
         organizationId: organizationId as never,
         ...(contactId ? { contactId: contactId as never } : {}),
-        // Calls are logged only with the Add Call button.
+        // Calls are logged only with the Call / Log call buttons.
         callsMade: 0,
         demosGiven: numberValue(demosGiven),
         note,
@@ -233,16 +238,17 @@ export function OrganizationEngagementSheet({
           >
             <Mail className="h-4 w-4" /> Create an Email
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="gap-2"
+          <CallActions
+            numbers={[
+              { label: "Mobile", value: contact?.mobile },
+              { label: "Phone", value: contact?.phone },
+              { label: "Office", value: organization.phone },
+            ]}
+            recordName={displayName || organization.name}
             disabled={!canEdit || isAddingCall}
-            onClick={() => void handleAddCall()}
-            title="Log one call to this organization"
-          >
-            {isAddingCall ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} Add Call
-          </Button>
+            disabledReason="You can't log calls on this organization."
+            onLogCall={handleAddCall}
+          />
           {can("tasks", "create") ? (
             <EntityFormDialog
               title="Create task from organization"
@@ -346,7 +352,7 @@ export function OrganizationEngagementSheet({
           >
             <h3 className="text-sm font-semibold">Add activity</h3>
             <p className="text-xs text-muted-foreground">
-              Log calls with the Add Call button at the top. Saving a note or a demo here does not count a call.
+              Log calls with the Call or Log call buttons at the top. Saving a note or a demo here does not count a call.
             </p>
             <fieldset
               disabled={!can("demos", "edit")}
