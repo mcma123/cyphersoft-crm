@@ -117,6 +117,8 @@ import type * as leadReceivedBackfill from "../leadReceivedBackfill.js";
 import type * as leadSourceCleanup from "../leadSourceCleanup.js";
 import type * as leadViews from "../leadViews.js";
 import type * as leads from "../leads.js";
+import type * as meetTranscriptActions from "../meetTranscriptActions.js";
+import type * as meetTranscripts from "../meetTranscripts.js";
 import type * as meetingAttendeeEmails from "../meetingAttendeeEmails.js";
 import type * as meetingReminderEmailActions from "../meetingReminderEmailActions.js";
 import type * as meetingReminderEmails from "../meetingReminderEmails.js";
@@ -273,6 +275,8 @@ declare const fullApi: ApiFromModules<{
   leadSourceCleanup: typeof leadSourceCleanup;
   leadViews: typeof leadViews;
   leads: typeof leads;
+  meetTranscriptActions: typeof meetTranscriptActions;
+  meetTranscripts: typeof meetTranscripts;
   meetingAttendeeEmails: typeof meetingAttendeeEmails;
   meetingReminderEmailActions: typeof meetingReminderEmailActions;
   meetingReminderEmails: typeof meetingReminderEmails;

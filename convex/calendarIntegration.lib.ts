@@ -315,6 +315,19 @@ export const GOOGLE_CALENDAR_SCOPES = [
   GOOGLE_MEET_CREATE_SCOPE,
 ] as const;
 
+// meetings.space.settings (non-sensitive) lets the CRM switch on automatic transcription when it creates
+// a Meet space, so CRM-booked meetings are transcribed without anyone pressing "Transcribe". It is only
+// requested when GOOGLE_MEET_AUTO_TRANSCRIPTS is "true" (add the scope to the Google Cloud consent
+// screen first); without it, meetings are still transcribed if someone turns transcripts on in Meet.
+export const GOOGLE_MEET_SETTINGS_SCOPE = "https://www.googleapis.com/auth/meetings.space.settings";
+
+/** Whether new Meet spaces from this connection can be created with automatic transcription on. */
+export function canAutoTranscribeMeet(
+  connection: { provider: string; status: string; scopes: readonly string[] } | null | undefined,
+) {
+  return Boolean(canOpenMeetAccess(connection) && connection?.scopes.includes(GOOGLE_MEET_SETTINGS_SCOPE));
+}
+
 /** Whether this Google connection may create Open Meet links (permission granted on a reconnect). */
 export function canOpenMeetAccess(
   connection: { provider: string; status: string; scopes: readonly string[] } | null | undefined,
@@ -342,12 +355,17 @@ export function googleAuthorizationUrl(input: {
   clientId: string;
   redirectUri: string;
   state: string;
+  /** Also ask for meetings.space.settings (automatic Meet transcripts). */
+  meetAutoTranscripts?: boolean;
 }) {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", input.clientId);
   url.searchParams.set("redirect_uri", input.redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", GOOGLE_CALENDAR_SCOPES.join(" "));
+  url.searchParams.set(
+    "scope",
+    [...GOOGLE_CALENDAR_SCOPES, ...(input.meetAutoTranscripts ? [GOOGLE_MEET_SETTINGS_SCOPE] : [])].join(" "),
+  );
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("prompt", "consent");

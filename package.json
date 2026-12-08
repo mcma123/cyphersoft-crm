@@ -25,6 +25,7 @@
     "test:lead-hunter": "node --test --experimental-strip-types tests/lead-hunter-lib.test.ts tests/lead-hunter-maps-lib.test.ts",
     "test:conversations": "node --test --experimental-strip-types tests/conversations-lib.test.ts",
     "test:call-log": "node --test --experimental-strip-types tests/call-log.test.ts",
+    "test:meet-transcripts": "node --test --experimental-strip-types tests/meet-transcripts.test.ts",
     "test:ai-tool-policy": "node --test --experimental-strip-types tests/ai-tool-policy.test.ts",
     "test:ai-tool-results": "node --test --experimental-strip-types tests/ai-tool-results.test.ts",
     "test:ai-format-reply": "node --test --experimental-strip-types tests/ai-format-reply.test.ts",

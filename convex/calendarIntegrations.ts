@@ -9,6 +9,7 @@ import { action, internalAction, type ActionCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   calendarOAuthRedirectUri,
+  canAutoTranscribeMeet,
   canOpenMeetAccess,
   endAtForDuration,
   excludeProviderAccountEmail,
@@ -315,7 +316,7 @@ export const beginOAuth = action({
     return {
       authorizationUrl:
         args.provider === "google_meet"
-          ? googleAuthorizationUrl(values)
+          ? googleAuthorizationUrl({ ...values, meetAutoTranscripts: process.env.GOOGLE_MEET_AUTO_TRANSCRIPTS === "true" })
           : zoomAuthorizationUrl(values),
     };
   },
@@ -418,11 +419,11 @@ async function createGoogleMeeting(
   startAt: string,
   endAt: string,
   timeZone: string,
-  options: { guestsCanInviteOthers?: boolean; createOpenSpace?: boolean } = {},
+  options: { guestsCanInviteOthers?: boolean; createOpenSpace?: boolean; autoTranscribe?: boolean } = {},
 ) {
   // Create the Meet link ourselves as Open first; Calendar-made links are "Ask to join" for good.
   const space = options.createOpenSpace
-    ? await createOpenMeetSpace(accessToken)
+    ? await createOpenMeetSpace(accessToken, { autoTranscribe: options.autoTranscribe })
     : ({ ok: false, error: "missing_permission" } as const);
   if (!space.ok && options.createOpenSpace) {
     console.warn(`Could not create an Open Google Meet link; using Calendar's default link: ${space.error}`);
@@ -479,13 +480,24 @@ async function createGoogleMeeting(
  */
 async function createOpenMeetSpace(
   accessToken: string,
+  options: { autoTranscribe?: boolean } = {},
 ): Promise<{ ok: true; meetingCode: string; meetingUri: string } | { ok: false; error: string }> {
   try {
-    const response = await fetch("https://meet.googleapis.com/v2/spaces", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ config: { accessType: "OPEN" } }),
-    });
+    const create = (autoTranscribe: boolean) =>
+      fetch("https://meet.googleapis.com/v2/spaces", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: {
+            accessType: "OPEN",
+            // Transcribe automatically (Conversations reads the transcript after the meeting).
+            ...(autoTranscribe ? { artifactConfig: { transcriptionConfig: { autoTranscriptionGeneration: "ON" } } } : {}),
+          },
+        }),
+      });
+    let response = await create(Boolean(options.autoTranscribe));
+    // An edition without transcripts may refuse the artifact setting: still create the Open link.
+    if (!response.ok && options.autoTranscribe) response = await create(false);
     const body = await responseJson(response);
     if (!response.ok) return { ok: false, error: safeProviderError(response.status, body, "Google Meet") };
     const meetingCode = String(body.meetingCode ?? "");
@@ -779,6 +791,10 @@ export async function createProviderMeetingForUser(
             {
               guestsCanInviteOthers: args.guestsCanInviteOthers,
               createOpenSpace: canOpenMeetAccess({
+                ...prepared.connection,
+                scopes: prepared.connection.scopes ?? [],
+              }),
+              autoTranscribe: canAutoTranscribeMeet({
                 ...prepared.connection,
                 scopes: prepared.connection.scopes ?? [],
               }),

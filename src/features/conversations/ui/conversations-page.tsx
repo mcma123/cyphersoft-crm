@@ -56,10 +56,10 @@ export function ConversationsPage() {
         {fathom === null ? (
           <Alert>
             <AudioLines className="h-4 w-4" />
-            <AlertTitle>Connect your Fathom account</AlertTitle>
+            <AlertTitle>Where conversations come from</AlertTitle>
             <AlertDescription>
-              Fathom records your Google Meet, Zoom and Teams meetings for free. Connect it in Settings &gt; Conversations
-              and every new recording appears here automatically.
+              Google Meets booked from the CRM come in automatically once transcribed. For Zoom, Teams or meetings booked
+              elsewhere, connect the free Fathom recorder in Settings &gt; Conversations.
             </AlertDescription>
           </Alert>
         ) : null}

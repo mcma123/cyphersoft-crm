@@ -134,7 +134,7 @@ export const listRecordConversations = query({
 // ---------------------------------------------------------------------------------------------------
 // Linking to a lead or contact
 
-function leadLabel(lead: Doc<"crm_leads">) {
+export function leadLabel(lead: Doc<"crm_leads">) {
   const person = [lead.firstName, lead.lastName].filter(Boolean).join(" ") || lead.contactName || lead.name;
   return lead.company && person && person !== lead.company ? `${person} · ${lead.company}` : lead.company || person;
 }
@@ -530,6 +530,74 @@ const meetingValidator = v.object({
   providerActionItems: v.array(v.object({ text: v.string(), assignee: v.optional(v.string()) })),
 });
 
+export type NewConversationInput = {
+  source: Doc<"crm_conversations">["source"];
+  externalId: string;
+  owner: Doc<"users">;
+  title: string;
+  startedAt: number;
+  durationSec?: number;
+  meetingUrl?: string;
+  shareUrl?: string;
+  participants: Array<{ name?: string; email?: string; isExternal?: boolean }>;
+  segments: TranscriptSegment[];
+  providerSummary?: string;
+  providerActionItems?: Array<{ text: string; assignee?: string }>;
+  recorderEmail?: string;
+  /** A record the meeting is already known to be with (e.g. the lead a CRM meeting was booked for). */
+  link?: { leadId?: Id<"crm_leads">; contactId?: Id<"crm_contacts">; linkedLabel: string } | null;
+};
+
+/**
+ * Stores one recorded conversation once per (source, externalId), links it to a lead or contact
+ * (the given link, else by guest email) and queues the AI summary. Shared by every connector.
+ */
+export async function createConversation(ctx: MutationCtx, input: NewConversationInput) {
+  const existing = await ctx.db
+    .query("crm_conversations")
+    .withIndex("by_source_and_externalId", (q) => q.eq("source", input.source).eq("externalId", input.externalId))
+    .first();
+  if (existing) return existing._id;
+
+  const now = new Date().toISOString();
+  const match =
+    input.link ??
+    (await findRecordForEmails(ctx, candidateEmails(input.participants, input.recorderEmail ?? input.owner.email)));
+  const transcript = compactTranscript(input.segments);
+  const hasTranscript = transcript.segments.length > 0;
+  const conversationId = await ctx.db.insert("crm_conversations", {
+    kind: "meeting",
+    source: input.source,
+    externalId: input.externalId,
+    ownerUserId: input.owner._id,
+    ownerName: input.owner.fullName,
+    title: input.title,
+    startedAt: input.startedAt,
+    durationSec: input.durationSec,
+    meetingUrl: input.meetingUrl,
+    shareUrl: input.shareUrl,
+    participants: input.participants,
+    leadId: match?.leadId,
+    contactId: match?.contactId,
+    linkedLabel: match?.linkedLabel,
+    status: hasTranscript ? "pending" : "failed",
+    errorMessage: hasTranscript ? undefined : "No transcript was received for this meeting.",
+    providerSummary: input.providerSummary,
+    actionItems: input.providerActionItems?.length
+      ? input.providerActionItems.map((item) => ({ text: item.text, owner: item.assignee }))
+      : undefined,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await ctx.db.insert("crm_conversation_transcripts", {
+    conversationId,
+    segments: transcript.segments,
+    truncated: transcript.truncated,
+  });
+  if (hasTranscript) await enqueueProcessing(ctx, conversationId);
+  return conversationId;
+}
+
 /** Stores one Fathom meeting (once per recording), links it to a lead or contact and queues the AI. */
 export const ingestFathomMeeting = internalMutation({
   args: { connectionId: v.id("fathom_connections"), meeting: meetingValidator },
@@ -538,48 +606,24 @@ export const ingestFathomMeeting = internalMutation({
     if (!connection || connection.status !== "active") return null;
     const owner = await ctx.db.get(connection.userId);
     if (!owner || owner.status !== "active") return null;
-    const now = new Date().toISOString();
-    await ctx.db.patch(connection._id, { lastEventAt: now, eventsReceived: connection.eventsReceived + 1 });
-
-    const existing = await ctx.db
-      .query("crm_conversations")
-      .withIndex("by_source_and_externalId", (q) => q.eq("source", "fathom").eq("externalId", meeting.externalId))
-      .first();
-    if (existing) return existing._id;
-
-    const match = await findRecordForEmails(ctx, candidateEmails(meeting.participants, meeting.recordedByEmail ?? owner.email));
-    const transcript = compactTranscript(meeting.segments);
-    const hasTranscript = transcript.segments.length > 0;
-    const conversationId = await ctx.db.insert("crm_conversations", {
-      kind: "meeting",
+    await ctx.db.patch(connection._id, {
+      lastEventAt: new Date().toISOString(),
+      eventsReceived: connection.eventsReceived + 1,
+    });
+    return await createConversation(ctx, {
       source: "fathom",
       externalId: meeting.externalId,
-      ownerUserId: owner._id,
-      ownerName: owner.fullName,
+      owner,
       title: meeting.title,
       startedAt: meeting.startedAt,
       durationSec: meeting.durationSec,
       meetingUrl: meeting.meetingUrl,
       shareUrl: meeting.shareUrl,
       participants: meeting.participants,
-      leadId: match?.leadId,
-      contactId: match?.contactId,
-      linkedLabel: match?.linkedLabel,
-      status: hasTranscript ? "pending" : "failed",
-      errorMessage: hasTranscript ? undefined : "Fathom sent no transcript for this meeting.",
+      segments: meeting.segments,
       providerSummary: meeting.providerSummary,
-      actionItems: meeting.providerActionItems.length
-        ? meeting.providerActionItems.map((item) => ({ text: item.text, owner: item.assignee }))
-        : undefined,
-      createdAt: now,
-      updatedAt: now,
+      providerActionItems: meeting.providerActionItems,
+      recorderEmail: meeting.recordedByEmail,
     });
-    await ctx.db.insert("crm_conversation_transcripts", {
-      conversationId,
-      segments: transcript.segments,
-      truncated: transcript.truncated,
-    });
-    if (hasTranscript) await enqueueProcessing(ctx, conversationId);
-    return conversationId;
   },
 });

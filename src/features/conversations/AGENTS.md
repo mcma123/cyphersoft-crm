@@ -24,3 +24,13 @@ Recorded meetings and calls, each with its transcript, an AI summary, action ite
 - **Playbook:** one active row in `crm_sales_playbooks`. Only admins and sales managers can edit it, and each save bumps `version`. Scorecards record the playbook version they were scored against.
 - **Secrets:** `fathom_connections.webhookSecret` and `encryptedApiKey` are never returned to the browser.
 - **Tests:** `npm run test:conversations` (pure helpers).
+
+## Google Meet transcripts (meetTranscripts.ts, meetTranscriptActions.ts)
+- **Schedule:** a cron (every 10 min) adds a `meet_transcript_checks` row for each ended CRM-booked Google Meet. It only covers meetings where `meetAccess === "open"`, meaning the CRM created the Meet space itself; the `meetings.space.created` scope can only read those. Each row is then looked up again with backoff (10 min, doubling up to 2 h) for up to 3 days.
+- **Look-up:**
+  - Find the conference records with `filter=space.meeting_code = "..."`.
+  - Wait until every transcript is `FILE_GENERATED`. A transcript still `ENDED` after 2 h is read anyway.
+  - Read the participants and transcript entries, then call `importMeetTranscript`.
+- **Result:** one Conversation per calendar event (`externalId = calendar-event:<id>`). It is linked to the event's related lead or contact, the lead behind a related deal, or the demo's lead or contact. Failing those, it is matched by guest email.
+- **Automatic transcription:** only when `GOOGLE_MEET_AUTO_TRANSCRIPTS=true`. The OAuth request then adds `meetings.space.settings`, and new spaces are created with `artifactConfig.transcriptionConfig.autoTranscriptionGeneration = "ON"`. If Google refuses that setting, the space is created without it.
+- **Tests:** `npm run test:meet-transcripts`.

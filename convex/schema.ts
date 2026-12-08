@@ -2103,4 +2103,28 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_routeToken", ["routeToken"]),
+
+  // Google Meet transcripts connector: one row per ended CRM-booked Google Meet, tracking the look-ups
+  // for its transcript (meetTranscripts.ts). "waiting" rows are checked again at nextCheckAt.
+  meet_transcript_checks: defineTable({
+    calendarEventId: v.id("crm_calendar_events"),
+    ownerUserId: v.id("users"),
+    meetingCode: v.string(),
+    status: v.union(
+      v.literal("waiting"),
+      v.literal("imported"),
+      v.literal("no_transcript"),
+      v.literal("unavailable"),
+    ),
+    attempts: v.number(),
+    nextCheckAt: v.number(),
+    giveUpAt: v.number(),
+    lastMessage: v.optional(v.string()),
+    conversationIds: v.optional(v.array(v.id("crm_conversations"))),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+  })
+    .index("by_calendarEventId", ["calendarEventId"])
+    .index("by_status_and_nextCheckAt", ["status", "nextCheckAt"])
+    .index("by_ownerUserId_and_createdAt", ["ownerUserId", "createdAt"]),
 });

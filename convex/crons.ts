@@ -19,5 +19,7 @@ crons.interval("task reminders", { minutes: 1 }, internal.taskReminderEmailActio
 crons.daily("new lead daily summary", { hourUTC: 6, minuteUTC: 0 }, internal.bucketAlertActions.sendDailyDigest, {});
 // WhatsApp > Responses: chats (and webhook receipts) older than 7 days are deleted.
 crons.interval("whatsapp chat cleanup", { hours: 1 }, internal.whatsappInbox.purgeOldChats, {});
+// Conversations: read Google Meet transcripts of CRM-booked meetings once they end.
+crons.interval("google meet transcripts", { minutes: 10 }, internal.meetTranscripts.enrollAndDispatch, {});
 
 export default crons;

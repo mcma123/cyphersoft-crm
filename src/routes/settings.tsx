@@ -2,6 +2,7 @@ import { addressLinesFromText } from "../../convex/companyProfile.lib";
 import { DropdownSettingsPanel } from "@/features/dropdown-options/ui/dropdown-settings-panel";
 import { CompanyAiSettingsPanel, MyAiModelPanel } from "@/features/assistant/ui/ai-settings-panels";
 import { FathomConnectionPanel } from "@/features/conversations/ui/fathom-connection-panel";
+import { MeetTranscriptsPanel } from "@/features/conversations/ui/meet-transcripts-panel";
 import { PlaybookPanel } from "@/features/conversations/ui/playbook-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -280,6 +281,7 @@ function SettingsPage() {
             )}
             {active === "conversations" && (
               <>
+                <MeetTranscriptsPanel />
                 <FathomConnectionPanel />
                 <PlaybookPanel />
               </>
