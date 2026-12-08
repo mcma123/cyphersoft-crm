@@ -4,12 +4,24 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { ensurePrimaryLeadOpportunity } from "./leadOpportunity.lib";
 import { activeOpportunityLeadStatuses } from "./leadOpportunityRules.lib";
 import { canonicalizeLeadInput } from "./leads";
-import { automationConfigValidator, automationStatusValidator, automationTemplateValidator } from "./automationValidators";
+import { captureFields, captureKeysFor, leadMapping, stepsCreateLeads } from "./automations.lib";
+import {
+  automationConfigValidator,
+  automationStatusValidator,
+  automationTemplateValidator,
+} from "./automationValidators";
 import { zernioConfigured } from "./zernioV2";
 
 export function canApproveAutomations(user: Doc<"users">) {
@@ -71,9 +83,17 @@ export const listPostsForAccount = query({
       .order("desc")
       .take(100);
     return posts
-      .filter((post) => post.zernioPostId && post.destinations.some((d) => d.zernioAccountId === args.zernioAccountId))
+      .filter(
+        (post) =>
+          post.zernioPostId &&
+          post.destinations.some((d) => d.zernioAccountId === args.zernioAccountId),
+      )
       .slice(0, 30)
-      .map((post) => ({ zernioPostId: post.zernioPostId as string, label: post.content.slice(0, 80) || "Media post", sortAt: post.sortAt }));
+      .map((post) => ({
+        zernioPostId: post.zernioPostId as string,
+        label: post.content.slice(0, 80) || "Media post",
+        sortAt: post.sortAt,
+      }));
   },
 });
 
@@ -82,9 +102,15 @@ export const submitForApproval = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const row = await ctx.db.get(args.automationId);
-    if (!row || row.ownerUserId !== user._id) throw new ConvexError("That automation no longer exists.");
-    if (row.status !== "draft" && row.status !== "paused") throw new ConvexError("Only drafts and paused automations can be sent for approval.");
-    await ctx.db.patch(row._id, { status: "pending_approval", reviewNote: undefined, updatedAt: new Date().toISOString() });
+    if (!row || row.ownerUserId !== user._id)
+      throw new ConvexError("That automation no longer exists.");
+    if (row.status !== "draft" && row.status !== "paused")
+      throw new ConvexError("Only drafts and paused automations can be sent for approval.");
+    await ctx.db.patch(row._id, {
+      status: "pending_approval",
+      reviewNote: undefined,
+      updatedAt: new Date().toISOString(),
+    });
     return null;
   },
 });
@@ -93,11 +119,17 @@ export const sendBackToDraft = mutation({
   args: { automationId: v.id("crm_automations"), note: v.string() },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (!canApproveAutomations(user)) throw new ConvexError("Only admins and sales managers can review automations.");
+    if (!canApproveAutomations(user))
+      throw new ConvexError("Only admins and sales managers can review automations.");
     const row = await ctx.db.get(args.automationId);
     if (!row) throw new ConvexError("That automation no longer exists.");
-    if (row.status !== "pending_approval") throw new ConvexError("Only automations waiting for approval can be sent back.");
-    await ctx.db.patch(row._id, { status: "draft", reviewNote: args.note.trim().slice(0, 500) || undefined, updatedAt: new Date().toISOString() });
+    if (row.status !== "pending_approval")
+      throw new ConvexError("Only automations waiting for approval can be sent back.");
+    await ctx.db.patch(row._id, {
+      status: "draft",
+      reviewNote: args.note.trim().slice(0, 500) || undefined,
+      updatedAt: new Date().toISOString(),
+    });
     return null;
   },
 });
@@ -139,9 +171,15 @@ export const saveRecord = internalMutation({
   },
   handler: async (ctx, { automationId, ownerUserId, ownerName, approvedByName, ...fields }) => {
     const now = new Date().toISOString();
-    const approval = fields.status === "active" && approvedByName ? { approvedByName, approvedAt: now } : {};
+    const approval =
+      fields.status === "active" && approvedByName ? { approvedByName, approvedAt: now } : {};
     if (automationId) {
-      await ctx.db.patch(automationId, { ...fields, ...approval, lastError: undefined, updatedAt: now });
+      await ctx.db.patch(automationId, {
+        ...fields,
+        ...approval,
+        lastError: undefined,
+        updatedAt: now,
+      });
       return automationId;
     }
     return await ctx.db.insert("crm_automations", {
@@ -167,7 +205,9 @@ export const setStatus = internalMutation({
     await ctx.db.patch(args.automationId, {
       status: args.status,
       lastError: undefined,
-      ...(args.approvedByName ? { approvedByName: args.approvedByName, approvedAt: now, reviewNote: undefined } : {}),
+      ...(args.approvedByName
+        ? { approvedByName: args.approvedByName, approvedAt: now, reviewNote: undefined }
+        : {}),
       updatedAt: now,
     });
     return null;
@@ -178,7 +218,11 @@ export const setError = internalMutation({
   args: { automationId: v.id("crm_automations"), message: v.string() },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.automationId);
-    if (row) await ctx.db.patch(row._id, { lastError: args.message.slice(0, 500), updatedAt: new Date().toISOString() });
+    if (row)
+      await ctx.db.patch(row._id, {
+        lastError: args.message.slice(0, 500),
+        updatedAt: new Date().toISOString(),
+      });
     return null;
   },
 });
@@ -198,11 +242,15 @@ export const getByRouteToken = internalQuery({
       .query("crm_automations")
       .withIndex("by_routeToken", (q) => q.eq("routeToken", args.routeToken))
       .first();
-    if (!row || row.template !== "lead_capture" || !row.captureSecret) return null;
+    if (!row || !row.captureSecret) return null;
+    const createsLeads =
+      row.template === "lead_capture" ||
+      (row.template === "custom_workflow" && stepsCreateLeads(row.config.steps));
+    if (!createsLeads) return null;
     return {
       _id: row._id,
       captureSecret: row.captureSecret,
-      questionCount: (row.config.questions ?? []).filter((q) => q.question.trim()).length,
+      keys: captureKeysFor(captureFields(row.template, row.config).map((field) => field.key)),
     };
   },
 });
@@ -220,22 +268,51 @@ export const recordCapturedLead = internalMutation({
     if (!automation) return null;
     const owner = await ctx.db.get(automation.ownerUserId);
     if (!owner || owner.status !== "active") return null;
-    const questions = (automation.config.questions ?? []).map((q) => q.question.trim()).filter(Boolean);
-    const answers = questions.map((question, i) => `${question}\n→ ${values[`answer${i + 1}`] || "(no answer)"}`).join("\n\n");
-    const name = (values.name || values.handle || "Chat lead").slice(0, 120);
+    const fields = captureFields(automation.template, automation.config);
+    const answers = fields
+      .map((field) => `${field.label}\n→ ${values[field.key] || "(no answer)"}`)
+      .join("\n\n");
+    const mapping = leadMapping(
+      automation.template === "custom_workflow" ? automation.config.steps : undefined,
+    );
+    const pick = (key: string | undefined) => (key ? (values[key] ?? "").trim() : "");
+    const name = (pick(mapping.nameVariable) || values.name || values.handle || "Chat lead").slice(
+      0,
+      120,
+    );
+    const emailAnswer = pick(mapping.emailVariable).toLowerCase();
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAnswer) ? emailAnswer.slice(0, 200) : "";
+    const company = pick(mapping.companyVariable).slice(0, 200);
     const phone = (values.phone || "").slice(0, 50);
-    const contactKey = (phone || values.handle || values.conversationId || name).toLowerCase().slice(0, 200);
+    const contactKey = (phone || values.handle || values.conversationId || name)
+      .toLowerCase()
+      .slice(0, 200);
     const now = new Date().toISOString();
-    const noteText = `Lead capture "${automation.name}" (${automation.platform})${values.handle ? ` from @${values.handle}` : ""}:\n\n${answers}`.slice(0, 10_000);
-    const note = { date: now.slice(0, 10), text: noteText, authorUserId: owner._id, authorName: owner.fullName, createdAt: now };
+    const noteText =
+      `Chat automation "${automation.name}" (${automation.platform})${values.handle ? ` from @${values.handle}` : ""}:\n\n${answers}`.slice(
+        0,
+        10_000,
+      );
+    const note = {
+      date: now.slice(0, 10),
+      text: noteText,
+      authorUserId: owner._id,
+      authorName: owner.fullName,
+      createdAt: now,
+    };
 
     const previous = await ctx.db
       .query("crm_automation_leads")
-      .withIndex("by_automationId_and_contactKey", (q) => q.eq("automationId", automationId).eq("contactKey", contactKey))
+      .withIndex("by_automationId_and_contactKey", (q) =>
+        q.eq("automationId", automationId).eq("contactKey", contactKey),
+      )
       .first();
     const previousLead = previous ? await ctx.db.get(previous.leadId) : null;
     if (previousLead) {
-      await ctx.db.patch(previousLead._id, { notes: [...previousLead.notes, note], updatedAt: now });
+      await ctx.db.patch(previousLead._id, {
+        notes: [...previousLead.notes, note],
+        updatedAt: now,
+      });
       return previousLead._id;
     }
 
@@ -244,8 +321,8 @@ export const recordCapturedLead = internalMutation({
       {
         ...splitName(name),
         contactName: name,
-        company: "",
-        email: "",
+        company,
+        email,
         phone,
         leadSource: "Social media",
         leadStatus: "New",
@@ -283,7 +360,12 @@ export const recordCapturedLead = internalMutation({
       data: { automationId },
       metadata: { source: "zernio_automation" },
     });
-    await ctx.db.insert("crm_automation_leads", { automationId, contactKey, leadId, createdAt: now });
+    await ctx.db.insert("crm_automation_leads", {
+      automationId,
+      contactKey,
+      leadId,
+      createdAt: now,
+    });
     await ctx.db.patch(automationId, { leadsCaptured: automation.leadsCaptured + 1 });
     return leadId;
   },

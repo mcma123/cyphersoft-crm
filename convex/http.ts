@@ -5,7 +5,7 @@ import { forecastResend } from "./forecastEmails";
 import { parseZernioWebhook, verifyZernioSignature } from "./whatsapp.lib";
 import { parseFathomMeeting, verifyStandardWebhook } from "./conversations.lib";
 import { mapZernioPost } from "./social.lib";
-import { captureKeys, parseCaptureBody } from "./automations.lib";
+import { parseCaptureBody } from "./automations.lib";
 
 const http = httpRouter();
 
@@ -271,7 +271,7 @@ http.route({
     }
     if (diff !== 0) return new Response("Invalid token.", { status: 401 });
     const bodyText = (await request.text()).slice(0, 200_000);
-    const values = parseCaptureBody(bodyText, captureKeys(automation.questionCount));
+    const values = parseCaptureBody(bodyText, automation.keys);
     await ctx.runMutation(internal.automations.recordCapturedLead, { automationId: automation._id, values });
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   }),
