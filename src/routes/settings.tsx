@@ -1,6 +1,8 @@
 import { addressLinesFromText } from "../../convex/companyProfile.lib";
 import { DropdownSettingsPanel } from "@/features/dropdown-options/ui/dropdown-settings-panel";
 import { CompanyAiSettingsPanel, MyAiModelPanel } from "@/features/assistant/ui/ai-settings-panels";
+import { FathomConnectionPanel } from "@/features/conversations/ui/fathom-connection-panel";
+import { PlaybookPanel } from "@/features/conversations/ui/playbook-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
@@ -8,6 +10,7 @@ import type { FunctionReturnType } from "convex/server";
 import {
   Settings,
   Sparkles,
+  AudioLines,
   User,
   Building,
   Users,
@@ -73,6 +76,9 @@ import { api } from "../../convex/_generated/api";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Settings - Cyphersoft CRM" }] }),
+  // ?section=conversations opens that section directly (linked from the Conversations page).
+  validateSearch: (search: Record<string, unknown>): { section?: string } =>
+    typeof search.section === "string" ? { section: search.section } : {},
   component: SettingsPage,
 });
 
@@ -83,7 +89,8 @@ type SectionKey =
   | "notifications"
   | "security"
   | "dropdowns"
-  | "ai";
+  | "ai"
+  | "conversations";
 
 type CompanyProfileForm = {
   companyName: string;
@@ -135,6 +142,7 @@ const sections: { key: SectionKey; icon: LucideIcon; label: string; adminOnly?: 
   { key: "security", icon: Lock, label: "Security", adminOnly: true },
   { key: "dropdowns", icon: ListChecks, label: "Dropdown fields", managerOnly: true },
   { key: "ai", icon: Sparkles, label: "AI assistant" },
+  { key: "conversations", icon: AudioLines, label: "Conversations" },
 ];
 
 const profileOptions = Object.values(adminProfiles);
@@ -180,7 +188,10 @@ function SettingsPage() {
   const { profile } = useSession();
   const isAdmin = profile === "Admin";
   const isManager = isAdmin || profile === "Sales Manager";
-  const [active, setActive] = useState<SectionKey>(isAdmin ? "workspace" : "profile");
+  const { section: requestedSection } = Route.useSearch();
+  const [active, setActive] = useState<SectionKey>(
+    requestedSection === "conversations" ? "conversations" : isAdmin ? "workspace" : "profile",
+  );
   const visibleSections = sections.filter(
     (section) => (!section.adminOnly || isAdmin) && (!section.managerOnly || isManager),
   );
@@ -265,6 +276,12 @@ function SettingsPage() {
               <>
                 {isAdmin && <CompanyAiSettingsPanel />}
                 <MyAiModelPanel />
+              </>
+            )}
+            {active === "conversations" && (
+              <>
+                <FathomConnectionPanel />
+                <PlaybookPanel />
               </>
             )}
           </div>

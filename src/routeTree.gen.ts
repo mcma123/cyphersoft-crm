@@ -31,6 +31,7 @@ import { Route as EmailsRouteImport } from './routes/emails'
 import { Route as DevWorkRouteImport } from './routes/dev-work'
 import { Route as DemosRouteImport } from './routes/demos'
 import { Route as DealsRouteImport } from './routes/deals'
+import { Route as ConversationsRouteImport } from './routes/conversations'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AuditLogsRouteImport } from './routes/audit-logs'
@@ -157,6 +158,11 @@ const DealsRoute = DealsRouteImport.update({
   path: '/deals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConversationsRoute = ConversationsRouteImport.update({
+  id: '/conversations',
+  path: '/conversations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContactsRoute = ContactsRouteImport.update({
   id: '/contacts',
   path: '/contacts',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
+  '/conversations': typeof ConversationsRoute
   '/deals': typeof DealsRoute
   '/demos': typeof DemosRoute
   '/dev-work': typeof DevWorkRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
+  '/conversations': typeof ConversationsRoute
   '/deals': typeof DealsRoute
   '/demos': typeof DemosRoute
   '/dev-work': typeof DevWorkRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/audit-logs': typeof AuditLogsRoute
   '/calendar': typeof CalendarRoute
   '/contacts': typeof ContactsRoute
+  '/conversations': typeof ConversationsRoute
   '/deals': typeof DealsRoute
   '/demos': typeof DemosRoute
   '/dev-work': typeof DevWorkRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
+    | '/conversations'
     | '/deals'
     | '/demos'
     | '/dev-work'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
+    | '/conversations'
     | '/deals'
     | '/demos'
     | '/dev-work'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/calendar'
     | '/contacts'
+    | '/conversations'
     | '/deals'
     | '/demos'
     | '/dev-work'
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   AuditLogsRoute: typeof AuditLogsRoute
   CalendarRoute: typeof CalendarRoute
   ContactsRoute: typeof ContactsRoute
+  ConversationsRoute: typeof ConversationsRoute
   DealsRoute: typeof DealsRoute
   DemosRoute: typeof DemosRoute
   DevWorkRoute: typeof DevWorkRoute
@@ -667,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/conversations': {
+      id: '/conversations'
+      path: '/conversations'
+      fullPath: '/conversations'
+      preLoaderRoute: typeof ConversationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contacts': {
       id: '/contacts'
       path: '/contacts'
@@ -794,6 +814,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuditLogsRoute: AuditLogsRoute,
   CalendarRoute: CalendarRoute,
   ContactsRoute: ContactsRoute,
+  ConversationsRoute: ConversationsRoute,
   DealsRoute: DealsRoute,
   DemosRoute: DemosRoute,
   DevWorkRoute: DevWorkRoute,

@@ -3,6 +3,17 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { adminAuditEventTypeValidator } from "./adminAudit.lib";
 import {
+  actionItemValidator,
+  conversationKindValidator,
+  conversationSourceValidator,
+  conversationStatusValidator,
+  participantValidator,
+  playbookCriterionValidator,
+  scorecardValidator,
+  sentimentValidator,
+  transcriptSegmentValidator,
+} from "./conversationValidators";
+import {
   b2bFiltersValidator,
   b2bProspectFields,
   leadHunterSearchStatusValidator,
@@ -1954,7 +1965,8 @@ export default defineSchema({
     .index("by_ownerUserId", ["ownerUserId"])
     .index("by_convertedDealId", ["convertedDealId"])
     .index("by_primaryOpportunityId", ["primaryOpportunityId"])
-    .index("by_updatedAt", ["updatedAt"]),
+    .index("by_updatedAt", ["updatedAt"])
+    .index("by_email", ["email"]),
 
   // Lead Hunter: one row per B2B Lead Finder search (an Apify actor run).
   lead_hunter_searches: defineTable({
@@ -2016,4 +2028,79 @@ export default defineSchema({
   })
     .index("by_searchId", ["searchId"])
     .index("by_searchId_and_placeId", ["searchId", "placeId"]),
+
+  // Conversations: one row per recorded meeting or call, with its AI summary and playbook scorecard.
+  // The transcript itself lives in crm_conversation_transcripts so lists stay light.
+  crm_conversations: defineTable({
+    kind: conversationKindValidator,
+    source: conversationSourceValidator,
+    externalId: v.string(),
+    ownerUserId: v.id("users"),
+    ownerName: v.string(),
+    title: v.string(),
+    startedAt: v.number(),
+    durationSec: v.optional(v.number()),
+    meetingUrl: v.optional(v.string()),
+    shareUrl: v.optional(v.string()),
+    participants: v.array(participantValidator),
+    leadId: v.optional(v.id("crm_leads")),
+    contactId: v.optional(v.id("crm_contacts")),
+    linkedLabel: v.optional(v.string()),
+    status: conversationStatusValidator,
+    providerSummary: v.optional(v.string()),
+    summary: v.optional(v.string()),
+    keyPoints: v.optional(v.array(v.string())),
+    actionItems: v.optional(v.array(actionItemValidator)),
+    sentiment: v.optional(sentimentValidator),
+    nextSteps: v.optional(v.string()),
+    scorecard: v.optional(scorecardValidator),
+    aiModelId: v.optional(v.string()),
+    errorMessage: v.optional(v.string()),
+    // When the summary was written to the linked lead/contact's activity history.
+    loggedToRecordAt: v.optional(v.string()),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+    processedAt: v.optional(v.string()),
+  })
+    .index("by_source_and_externalId", ["source", "externalId"])
+    .index("by_startedAt", ["startedAt"])
+    .index("by_ownerUserId_and_startedAt", ["ownerUserId", "startedAt"])
+    .index("by_leadId_and_startedAt", ["leadId", "startedAt"])
+    .index("by_contactId_and_startedAt", ["contactId", "startedAt"]),
+
+  crm_conversation_transcripts: defineTable({
+    conversationId: v.id("crm_conversations"),
+    segments: v.array(transcriptSegmentValidator),
+    truncated: v.boolean(),
+  }).index("by_conversationId", ["conversationId"]),
+
+  // The sales playbook calls are scored against. One row is active; saving bumps its version.
+  crm_sales_playbooks: defineTable({
+    name: v.string(),
+    instructions: v.string(),
+    criteria: v.array(playbookCriterionValidator),
+    isActive: v.boolean(),
+    version: v.number(),
+    createdAt: v.string(),
+    updatedAt: v.string(),
+    updatedByUserId: v.id("users"),
+  }).index("by_isActive", ["isActive"]),
+
+  // A user's Fathom connection: the webhook we registered in their Fathom account. The API key is
+  // stored AES-GCM encrypted (only to remove the webhook later); the webhook secret verifies deliveries.
+  // Neither is ever returned to the browser.
+  fathom_connections: defineTable({
+    userId: v.id("users"),
+    status: v.union(v.literal("active"), v.literal("disconnected")),
+    routeToken: v.string(),
+    webhookId: v.string(),
+    webhookSecret: v.string(),
+    encryptedApiKey: v.string(),
+    connectedAt: v.string(),
+    disconnectedAt: v.optional(v.string()),
+    lastEventAt: v.optional(v.string()),
+    eventsReceived: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_routeToken", ["routeToken"]),
 });

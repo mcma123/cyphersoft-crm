@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { forecastResend } from "./forecastEmails";
 import { parseZernioWebhook, verifyZernioSignature } from "./whatsapp.lib";
+import { parseFathomMeeting, verifyStandardWebhook } from "./conversations.lib";
 
 const http = httpRouter();
 
@@ -174,6 +175,41 @@ http.route({
     }
     const parsed = parseZernioWebhook(body);
     if (parsed.event) await ctx.runMutation(internal.whatsapp.handleWebhookEvent, parsed);
+    return new Response(null, { status: 204 });
+  }),
+});
+
+// Fathom "new meeting content ready" deliveries (Conversations). Each user's webhook has its own
+// route token (?c=...) because payloads don't say whose Fathom account they came from.
+http.route({
+  path: "/fathom-webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const routeToken = new URL(request.url).searchParams.get("c") ?? "";
+    if (!routeToken || routeToken.length > 100) return new Response("Unknown webhook.", { status: 404 });
+    const connection = await ctx.runQuery(internal.conversations.getFathomConnectionByToken, { routeToken });
+    // 404 for a disconnected user, so Fathom stops retrying a webhook that is no longer wanted.
+    if (!connection) return new Response("Unknown webhook.", { status: 404 });
+    const bodyText = await request.text();
+    const valid = await verifyStandardWebhook(
+      connection.webhookSecret,
+      {
+        id: request.headers.get("webhook-id"),
+        timestamp: request.headers.get("webhook-timestamp"),
+        signature: request.headers.get("webhook-signature"),
+      },
+      bodyText,
+    );
+    if (!valid) return new Response("Invalid signature.", { status: 401 });
+    let body: unknown;
+    try {
+      body = JSON.parse(bodyText);
+    } catch {
+      return new Response("Invalid payload.", { status: 400 });
+    }
+    const meeting = parseFathomMeeting(body);
+    // Test payloads and other events without a recording are acknowledged and ignored.
+    if (meeting) await ctx.runMutation(internal.conversations.ingestFathomMeeting, { connectionId: connection._id, meeting });
     return new Response(null, { status: 204 });
   }),
 });

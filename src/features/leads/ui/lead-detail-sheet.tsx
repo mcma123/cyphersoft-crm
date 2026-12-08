@@ -36,6 +36,8 @@ import {
   splitProductList,
 } from "@/features/dropdown-options/ui/product-interest-select";
 import { useDropdownOptions } from "@/features/dropdown-options/ui/use-dropdown-options";
+import type { Id } from "../../../../convex/_generated/dataModel";
+import { RecordConversationsSection } from "@/features/conversations/ui/record-conversations-section";
 import {
   FORECAST_PROBABILITIES,
   FORECAST_STAGE,
@@ -900,6 +902,8 @@ export function LeadDetailPanel({
             </p>
           )}
         </section>
+
+        <RecordConversationsSection leadId={lead.id as Id<"crm_leads">} />
 
         <LeadNotesSection
           leadId={lead.id}

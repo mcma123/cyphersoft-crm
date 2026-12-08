@@ -26,6 +26,7 @@ import {
   MessageCircle,
   ClipboardList,
   UserSearch,
+  AudioLines,
   type LucideIcon,
 } from "lucide-react";
 
@@ -77,6 +78,7 @@ const SALES: NavItem[] = [
     icon: UserSearch,
     mod: "lead-hunter",
   },
+  { title: "Conversations", url: "/conversations", icon: AudioLines, mod: "conversations" },
 ];
 
 const ORGANIZATION_MGMT: NavItem[] = [

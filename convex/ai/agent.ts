@@ -15,7 +15,7 @@ export class AssistantNotConfiguredError extends ConvexError<string> {
   }
 }
 
-function openRouter() {
+export function openRouter() {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new AssistantNotConfiguredError();
   return createOpenRouter({
