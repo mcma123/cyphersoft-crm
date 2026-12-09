@@ -106,7 +106,7 @@ export function AutomationsPage() {
           </Alert>
         ) : null}
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-assistant-target="automations-new">
           {(Object.keys(AUTOMATION_TEMPLATE_INFO) as AutomationTemplate[]).map((template) => {
             const Icon = TEMPLATE_ICONS[template];
             return (

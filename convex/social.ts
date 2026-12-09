@@ -3,7 +3,7 @@
 // Admins and sales managers can post; only admins connect or disconnect accounts (each costs money).
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { paginationOptsValidator } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -29,8 +29,9 @@ export function canUseSocial(user: Doc<"users">) {
   return user.status === "active" && (user.profileKey === "admin" || user.profileKey === "sales_manager");
 }
 
-async function requireSocialUser(ctx: QueryCtx | MutationCtx) {
-  const userId = await getAuthUserId(ctx);
+/** The signed-in user, or (for the AI assistant) the given server-derived user, if they may use Social Media. */
+export async function requireSocialUser(ctx: QueryCtx | MutationCtx, forUserId?: Id<"users">) {
+  const userId = forUserId ?? (await getAuthUserId(ctx));
   if (!userId) throw new ConvexError("You must be signed in.");
   const user = await ctx.db.get(userId);
   if (!user || !canUseSocial(user)) throw new ConvexError("Only admins and sales managers can use Social Media.");
@@ -114,73 +115,83 @@ export const getPost = query({
 
 const LOCKED_STATUSES = new Set(["publishing", "published", "partial"]);
 
+export const savePostArgs = {
+  postId: v.optional(v.id("social_posts")),
+  content: v.string(),
+  media: v.array(socialMediaItemValidator),
+  destinations: v.array(socialDestinationValidator),
+  mode: v.union(v.literal("draft"), v.literal("now"), v.literal("scheduled")),
+  scheduledFor: v.optional(v.number()),
+  timezone: v.optional(v.string()),
+};
+
+const savePostValidator = v.object(savePostArgs);
+
 export const savePost = mutation({
-  args: {
-    postId: v.optional(v.id("social_posts")),
-    content: v.string(),
-    media: v.array(socialMediaItemValidator),
-    destinations: v.array(socialDestinationValidator),
-    mode: v.union(v.literal("draft"), v.literal("now"), v.literal("scheduled")),
-    scheduledFor: v.optional(v.number()),
-    timezone: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireSocialUser(ctx);
-    if (args.content.length > MAX_POST_CONTENT) throw new ConvexError("The post text is too long.");
-    const draft: SocialDraft = {
-      content: args.content,
-      media: args.media,
-      destinations: args.destinations,
-      mode: args.mode,
-      scheduledFor: args.scheduledFor,
-      timezone: args.timezone,
-    };
-    // Every chosen account must still be connected.
-    for (const destination of args.destinations) {
-      const account = await ctx.db
-        .query("social_accounts")
-        .withIndex("by_zernioAccountId", (q) => q.eq("zernioAccountId", destination.zernioAccountId))
-        .first();
-      if (!account || account.status !== "connected" || account.platform !== destination.platform) {
-        throw new ConvexError("One of the chosen accounts is no longer connected. Refresh the accounts and try again.");
-      }
-    }
-    if (args.mode !== "draft") {
-      const problems = validateSocialDraft(draft, Date.now());
-      if (problems.length) throw new ConvexError(problems.join(" "));
-    }
-    const now = new Date().toISOString();
-    const sortAt = args.mode === "scheduled" && args.scheduledFor ? args.scheduledFor : Date.now();
-    const fields = {
-      content: args.content,
-      media: args.media,
-      destinations: args.destinations,
-      mode: args.mode,
-      scheduledFor: args.mode === "scheduled" ? args.scheduledFor : undefined,
-      timezone: args.timezone?.slice(0, 64),
-      sortAt,
-      lastError: undefined,
-      updatedAt: now,
-    };
-    if (args.postId) {
-      const existing = await ctx.db.get(args.postId);
-      if (!existing) throw new ConvexError("That post no longer exists.");
-      if (LOCKED_STATUSES.has(existing.status)) throw new ConvexError("A post that is published or publishing can't be edited.");
-      // A post already scheduled in Zernio stays "scheduled" until the new version replaces it.
-      await ctx.db.patch(existing._id, { ...fields, submitVersion: existing.submitVersion + 1 });
-      return existing._id;
-    }
-    return await ctx.db.insert("social_posts", {
-      ...fields,
-      status: "draft",
-      results: [],
-      submitVersion: 1,
-      createdByUserId: user._id,
-      createdByName: user.fullName,
-      createdAt: now,
-    });
-  },
+  args: savePostArgs,
+  handler: async (ctx, args) => savePostAsActor(ctx, await requireSocialUser(ctx), args),
 });
+
+/** Create or edit a post as the given (already permission-checked) user. Also used by the AI assistant. */
+export async function savePostAsActor(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  args: Infer<typeof savePostValidator>,
+): Promise<Id<"social_posts">> {
+  if (args.content.length > MAX_POST_CONTENT) throw new ConvexError("The post text is too long.");
+  const draft: SocialDraft = {
+    content: args.content,
+    media: args.media,
+    destinations: args.destinations,
+    mode: args.mode,
+    scheduledFor: args.scheduledFor,
+    timezone: args.timezone,
+  };
+  // Every chosen account must still be connected.
+  for (const destination of args.destinations) {
+    const account = await ctx.db
+      .query("social_accounts")
+      .withIndex("by_zernioAccountId", (q) => q.eq("zernioAccountId", destination.zernioAccountId))
+      .first();
+    if (!account || account.status !== "connected" || account.platform !== destination.platform) {
+      throw new ConvexError("One of the chosen accounts is no longer connected. Refresh the accounts and try again.");
+    }
+  }
+  if (args.mode !== "draft") {
+    const problems = validateSocialDraft(draft, Date.now());
+    if (problems.length) throw new ConvexError(problems.join(" "));
+  }
+  const now = new Date().toISOString();
+  const sortAt = args.mode === "scheduled" && args.scheduledFor ? args.scheduledFor : Date.now();
+  const fields = {
+    content: args.content,
+    media: args.media,
+    destinations: args.destinations,
+    mode: args.mode,
+    scheduledFor: args.mode === "scheduled" ? args.scheduledFor : undefined,
+    timezone: args.timezone?.slice(0, 64),
+    sortAt,
+    lastError: undefined,
+    updatedAt: now,
+  };
+  if (args.postId) {
+    const existing = await ctx.db.get(args.postId);
+    if (!existing) throw new ConvexError("That post no longer exists.");
+    if (LOCKED_STATUSES.has(existing.status)) throw new ConvexError("A post that is published or publishing can't be edited.");
+    // A post already scheduled in Zernio stays "scheduled" until the new version replaces it.
+    await ctx.db.patch(existing._id, { ...fields, submitVersion: existing.submitVersion + 1 });
+    return existing._id;
+  }
+  return await ctx.db.insert("social_posts", {
+    ...fields,
+    status: "draft",
+    results: [],
+    submitVersion: 1,
+    createdByUserId: user._id,
+    createdByName: user.fullName,
+    createdAt: now,
+  });
+}
 
 export const duplicatePost = mutation({
   args: { postId: v.id("social_posts") },

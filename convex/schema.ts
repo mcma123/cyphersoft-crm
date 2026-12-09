@@ -80,6 +80,10 @@ const auditAggregateType = v.union(
   v.literal("delivery_note"),
   v.literal("forecast"),
   v.literal("product"),
+  v.literal("lead_hunter"),
+  v.literal("conversation"),
+  v.literal("social"),
+  v.literal("automation"),
 );
 
 export default defineSchema({

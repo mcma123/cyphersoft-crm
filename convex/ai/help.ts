@@ -9,10 +9,12 @@ import { canAssignLeads } from "../leadOwnership.lib";
 import { canAccessOrganizationManagementModule } from "../organizationManagementPolicy.lib";
 import { canViewQuotes } from "../quoteAccess.lib";
 import { findHelpArticles, resolveHelpTarget, type HelpAccess } from "./helpArticles.lib";
+import { assistantCapabilities } from "./toolPolicy.lib";
 import { requireAssistantTool } from "./toolAccess";
 
 export function helpAccessFor(profileKey: string): HelpAccess {
   const leadsView = canViewLeads(profileKey);
+  const capabilities = assistantCapabilities(profileKey);
   return {
     any: true,
     leads_view: leadsView,
@@ -24,6 +26,11 @@ export function helpAccessFor(profileKey: string): HelpAccess {
     quotes_view: canViewQuotes(profileKey),
     deals_view: canViewDeals(profileKey),
     demos_edit: canAccessOrganizationManagementModule(profileKey, "demos", "edit"),
+    // Same rules as the assistant's tools for these modules (toolPolicy.lib.ts).
+    lead_hunter: capabilities.leadHunter,
+    conversations: capabilities.conversations,
+    social: capabilities.social,
+    automations: capabilities.automations,
     admin: profileKey === "admin",
   };
 }

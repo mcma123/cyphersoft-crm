@@ -7,6 +7,7 @@ import {
   internalQuery,
   mutation,
   query,
+  type MutationCtx,
 } from "./_generated/server";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { canManageSearch, requireLeadHunterUser } from "./leadHunterAccess";
@@ -137,91 +138,97 @@ export const listProspects = query({
 
 export const importProspectsAsLeads = mutation({
   args: { prospectIds: v.array(v.id("lead_hunter_prospects")) },
-  handler: async (ctx, args) => {
-    const user = await requireLeadHunterUser(ctx);
-    if (args.prospectIds.length === 0) return { imported: 0, skippedDuplicates: 0, alreadyImported: 0 };
-    if (args.prospectIds.length > MAX_IMPORT_BATCH) {
-      throw new ConvexError(`Add at most ${MAX_IMPORT_BATCH} prospects at a time.`);
-    }
-
-    // Same contact-matching rule as lead-form ingestion: an existing lead with the same email wins.
-    const leadIdByEmail = new Map<string, Id<"crm_leads">>();
-    for (const lead of await ctx.db.query("crm_leads").collect()) {
-      const email = normalizeEmail(lead.email);
-      if (email && !leadIdByEmail.has(email)) leadIdByEmail.set(email, lead._id);
-    }
-
-    const now = new Date().toISOString();
-    let imported = 0;
-    let skippedDuplicates = 0;
-    let alreadyImported = 0;
-    for (const prospectId of args.prospectIds) {
-      const prospect = await ctx.db.get(prospectId);
-      if (!prospect) continue;
-      if (prospect.importedLeadId) {
-        alreadyImported++;
-        continue;
-      }
-      const email = normalizeEmail(prospect.email);
-      const existingLeadId = email ? leadIdByEmail.get(email) : undefined;
-      if (existingLeadId) {
-        await ctx.db.patch(prospectId, { importedLeadId: existingLeadId });
-        skippedDuplicates++;
-        continue;
-      }
-
-      const details: B2bProspect = prospect;
-      const [firstName, ...rest] = prospect.fullName.split(/\s+/);
-      const lead = await canonicalizeLeadInput(
-        ctx,
-        {
-          firstName: prospect.firstName ?? firstName ?? "",
-          lastName: prospect.lastName ?? rest.join(" "),
-          contactName: prospect.fullName,
-          company: prospect.companyName ?? "",
-          email: prospect.email ?? "",
-          title: prospect.jobTitle,
-          industry: prospect.companyIndustry,
-          leadSource: "Lead Hunter",
-          leadStatus: "New",
-          dataSource: "Lead Hunter - B2B Lead Finder (Apify / GetProspect)",
-          description: prospectLeadDescription(details),
-        },
-        user.fullName,
-        { requireCompany: false, ownershipMode: "actor" },
-      );
-      const leadId = await ctx.db.insert("crm_leads", {
-        ...lead,
-        lastContactDate: undefined,
-        leadOwner: user.fullName,
-        ownerName: user.fullName,
-        ownerUserId: user._id,
-        notes: [],
-        receivedAt: now,
-        createdAt: now,
-        updatedAt: now,
-        createdByUserId: user._id,
-        updatedByUserId: user._id,
-      });
-      if (email) leadIdByEmail.set(email, leadId);
-      const created = await ctx.db.get(leadId);
-      if (created && activeOpportunityLeadStatuses.has(created.status)) {
-        await ensurePrimaryLeadOpportunity(ctx, created, user, now);
-      }
-      await appendAdminAuditEvent(ctx, {
-        occurredAt: now,
-        actorUserId: user._id,
-        actorDisplayName: user.fullName,
-        eventType: "lead.created",
-        aggregateType: "lead",
-        aggregateId: leadId,
-        detail: `Lead created from Lead Hunter (B2B Lead Finder): ${prospect.fullName}${prospect.companyName ? ` at ${prospect.companyName}` : ""}.`,
-        data: { prospectId, searchId: prospect.searchId },
-        metadata: { source: "lead_hunter" },
-      });
-      await ctx.db.patch(prospectId, { importedLeadId: leadId });
-      imported++;
-    }
-    return { imported, skippedDuplicates, alreadyImported };
-  },
+  handler: async (ctx, args) => importProspectsAsActor(ctx, await requireLeadHunterUser(ctx), args.prospectIds),
 });
+
+/** "Add to Leads" for B2B prospects, as the given (already permission-checked) user. Also used by the AI assistant. */
+export async function importProspectsAsActor(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  prospectIds: Id<"lead_hunter_prospects">[],
+) {
+  if (prospectIds.length === 0) return { imported: 0, skippedDuplicates: 0, alreadyImported: 0 };
+  if (prospectIds.length > MAX_IMPORT_BATCH) {
+    throw new ConvexError(`Add at most ${MAX_IMPORT_BATCH} prospects at a time.`);
+  }
+
+  // Same contact-matching rule as lead-form ingestion: an existing lead with the same email wins.
+  const leadIdByEmail = new Map<string, Id<"crm_leads">>();
+  for (const lead of await ctx.db.query("crm_leads").collect()) {
+    const email = normalizeEmail(lead.email);
+    if (email && !leadIdByEmail.has(email)) leadIdByEmail.set(email, lead._id);
+  }
+
+  const now = new Date().toISOString();
+  let imported = 0;
+  let skippedDuplicates = 0;
+  let alreadyImported = 0;
+  for (const prospectId of prospectIds) {
+    const prospect = await ctx.db.get(prospectId);
+    if (!prospect) continue;
+    if (prospect.importedLeadId) {
+      alreadyImported++;
+      continue;
+    }
+    const email = normalizeEmail(prospect.email);
+    const existingLeadId = email ? leadIdByEmail.get(email) : undefined;
+    if (existingLeadId) {
+      await ctx.db.patch(prospectId, { importedLeadId: existingLeadId });
+      skippedDuplicates++;
+      continue;
+    }
+
+    const details: B2bProspect = prospect;
+    const [firstName, ...rest] = prospect.fullName.split(/\s+/);
+    const lead = await canonicalizeLeadInput(
+      ctx,
+      {
+        firstName: prospect.firstName ?? firstName ?? "",
+        lastName: prospect.lastName ?? rest.join(" "),
+        contactName: prospect.fullName,
+        company: prospect.companyName ?? "",
+        email: prospect.email ?? "",
+        title: prospect.jobTitle,
+        industry: prospect.companyIndustry,
+        leadSource: "Lead Hunter",
+        leadStatus: "New",
+        dataSource: "Lead Hunter - B2B Lead Finder (Apify / GetProspect)",
+        description: prospectLeadDescription(details),
+      },
+      user.fullName,
+      { requireCompany: false, ownershipMode: "actor" },
+    );
+    const leadId = await ctx.db.insert("crm_leads", {
+      ...lead,
+      lastContactDate: undefined,
+      leadOwner: user.fullName,
+      ownerName: user.fullName,
+      ownerUserId: user._id,
+      notes: [],
+      receivedAt: now,
+      createdAt: now,
+      updatedAt: now,
+      createdByUserId: user._id,
+      updatedByUserId: user._id,
+    });
+    if (email) leadIdByEmail.set(email, leadId);
+    const created = await ctx.db.get(leadId);
+    if (created && activeOpportunityLeadStatuses.has(created.status)) {
+      await ensurePrimaryLeadOpportunity(ctx, created, user, now);
+    }
+    await appendAdminAuditEvent(ctx, {
+      occurredAt: now,
+      actorUserId: user._id,
+      actorDisplayName: user.fullName,
+      eventType: "lead.created",
+      aggregateType: "lead",
+      aggregateId: leadId,
+      detail: `Lead created from Lead Hunter (B2B Lead Finder): ${prospect.fullName}${prospect.companyName ? ` at ${prospect.companyName}` : ""}.`,
+      data: { prospectId, searchId: prospect.searchId },
+      metadata: { source: "lead_hunter" },
+    });
+    await ctx.db.patch(prospectId, { importedLeadId: leadId });
+    imported++;
+  }
+  return { imported, skippedDuplicates, alreadyImported };
+}

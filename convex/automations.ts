@@ -38,7 +38,7 @@ async function requireUser(ctx: QueryCtx | MutationCtx) {
 }
 
 /** What the browser may see of an automation (never the capture secret or route token). */
-function publicAutomation(row: Doc<"crm_automations">, viewer: Doc<"users">) {
+export function publicAutomation(row: Doc<"crm_automations">, viewer: Doc<"users">) {
   const { captureSecret: _secret, routeToken: _token, ...rest } = row;
   const isOwner = row.ownerUserId === viewer._id;
   const approver = canApproveAutomations(viewer);
@@ -100,43 +100,56 @@ export const listPostsForAccount = query({
 
 export const submitForApproval = mutation({
   args: { automationId: v.id("crm_automations") },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const row = await ctx.db.get(args.automationId);
-    if (!row || row.ownerUserId !== user._id)
-      throw new ConvexError("That automation no longer exists.");
-    if (row.status !== "draft" && row.status !== "paused")
-      throw new ConvexError("Only drafts and paused automations can be sent for approval.");
-    await ctx.db.patch(row._id, {
-      status: "pending_approval",
-      reviewNote: undefined,
-      updatedAt: new Date().toISOString(),
-    });
-    await notifyAutomationApprovers(ctx, row, AUTOMATION_TEMPLATE_INFO[row.template].title);
-    return null;
-  },
+  handler: async (ctx, args) => submitForApprovalAsActor(ctx, await requireUser(ctx), args.automationId),
 });
+
+/** Owner sends a draft or paused automation for approval. Also used by the AI assistant. */
+export async function submitForApprovalAsActor(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  automationId: Id<"crm_automations">,
+): Promise<null> {
+  const row = await ctx.db.get(automationId);
+  if (!row || row.ownerUserId !== user._id)
+    throw new ConvexError("That automation no longer exists.");
+  if (row.status !== "draft" && row.status !== "paused")
+    throw new ConvexError("Only drafts and paused automations can be sent for approval.");
+  await ctx.db.patch(row._id, {
+    status: "pending_approval",
+    reviewNote: undefined,
+    updatedAt: new Date().toISOString(),
+  });
+  await notifyAutomationApprovers(ctx, row, AUTOMATION_TEMPLATE_INFO[row.template].title);
+  return null;
+}
 
 export const sendBackToDraft = mutation({
   args: { automationId: v.id("crm_automations"), note: v.string() },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    if (!canApproveAutomations(user))
-      throw new ConvexError("Only admins and sales managers can review automations.");
-    const row = await ctx.db.get(args.automationId);
-    if (!row) throw new ConvexError("That automation no longer exists.");
-    if (row.status !== "pending_approval")
-      throw new ConvexError("Only automations waiting for approval can be sent back.");
-    const note = args.note.trim().slice(0, 500);
-    await ctx.db.patch(row._id, {
-      status: "draft",
-      reviewNote: note || undefined,
-      updatedAt: new Date().toISOString(),
-    });
-    await notifyAutomationDecision(ctx, { automation: row, decision: "sent_back", reviewer: user, note });
-    return null;
-  },
+  handler: async (ctx, args) => sendBackToDraftAsActor(ctx, await requireUser(ctx), args.automationId, args.note),
 });
+
+/** Approver sends an automation waiting for approval back to draft, with a note. Also used by the AI assistant. */
+export async function sendBackToDraftAsActor(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  automationId: Id<"crm_automations">,
+  noteText: string,
+): Promise<null> {
+  if (!canApproveAutomations(user))
+    throw new ConvexError("Only admins and sales managers can review automations.");
+  const row = await ctx.db.get(automationId);
+  if (!row) throw new ConvexError("That automation no longer exists.");
+  if (row.status !== "pending_approval")
+    throw new ConvexError("Only automations waiting for approval can be sent back.");
+  const note = noteText.trim().slice(0, 500);
+  await ctx.db.patch(row._id, {
+    status: "draft",
+    reviewNote: note || undefined,
+    updatedAt: new Date().toISOString(),
+  });
+  await notifyAutomationDecision(ctx, { automation: row, decision: "sent_back", reviewer: user, note });
+  return null;
+}
 
 // ---------------------------------------------------------------------------------------------------
 // Internal (automationActions.ts and the lead-capture webhook)

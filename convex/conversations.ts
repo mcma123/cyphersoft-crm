@@ -34,8 +34,9 @@ import { logMeetingOnRecord, resolveMeetingRecord, type ResolvedMeetingRecord } 
 // ---------------------------------------------------------------------------------------------------
 // Access
 
-async function requireConversationUser(ctx: QueryCtx | MutationCtx) {
-  const userId = await getAuthUserId(ctx);
+/** The signed-in user, or (for the AI assistant) the given server-derived user, if active. */
+export async function requireConversationUser(ctx: QueryCtx | MutationCtx, forUserId?: Id<"users">) {
+  const userId = forUserId ?? (await getAuthUserId(ctx));
   if (!userId) throw new ConvexError("You must be signed in.");
   const user = await ctx.db.get(userId);
   if (!user || user.status !== "active") throw new ConvexError("Your account is not active.");
@@ -46,7 +47,7 @@ export function canSeeAllConversations(user: Doc<"users">) {
   return user.profileKey === "admin" || user.profileKey === "sales_manager";
 }
 
-function canViewConversation(user: Doc<"users">, conversation: Doc<"crm_conversations">) {
+export function canViewConversation(user: Doc<"users">, conversation: Doc<"crm_conversations">) {
   return canSeeAllConversations(user) || conversation.ownerUserId === user._id;
 }
 
@@ -54,8 +55,12 @@ function canEditPlaybook(user: Doc<"users">) {
   return user.profileKey === "admin" || user.profileKey === "sales_manager";
 }
 
-async function requireVisibleConversation(ctx: QueryCtx | MutationCtx, conversationId: Id<"crm_conversations">) {
-  const user = await requireConversationUser(ctx);
+export async function requireVisibleConversation(
+  ctx: QueryCtx | MutationCtx,
+  conversationId: Id<"crm_conversations">,
+  forUserId?: Id<"users">,
+) {
+  const user = await requireConversationUser(ctx, forUserId);
   const conversation = await ctx.db.get(conversationId);
   if (!conversation || !canViewConversation(user, conversation)) {
     throw new ConvexError("That conversation no longer exists or you can't see it.");
@@ -90,10 +95,12 @@ export const getConversationViewer = query({
 });
 
 export const getConversation = query({
-  args: { conversationId: v.id("crm_conversations") },
+  // A string, not v.id: the id can come from a ?conversation= link and a bad one just shows "not found".
+  args: { conversationId: v.string() },
   handler: async (ctx, args) => {
     const user = await requireConversationUser(ctx);
-    const conversation = await ctx.db.get(args.conversationId);
+    const conversationId = ctx.db.normalizeId("crm_conversations", args.conversationId);
+    const conversation = conversationId ? await ctx.db.get(conversationId) : null;
     if (!conversation || !canViewConversation(user, conversation)) return null;
     const transcript = await ctx.db
       .query("crm_conversation_transcripts")
@@ -211,36 +218,48 @@ async function logToLinkedRecord(ctx: MutationCtx, conversationId: Id<"crm_conve
   await ctx.db.patch(conversation._id, { loggedToRecordAt: new Date().toISOString() });
 }
 
+const linkRecordValidator = v.union(
+  v.null(),
+  v.object({ kind: v.union(v.literal("lead"), v.literal("contact")), id: v.string() }),
+);
+
 export const linkConversation = mutation({
-  args: {
-    conversationId: v.id("crm_conversations"),
-    record: v.union(v.null(), v.object({ kind: v.union(v.literal("lead"), v.literal("contact")), id: v.string() })),
-  },
+  args: { conversationId: v.id("crm_conversations"), record: linkRecordValidator },
   handler: async (ctx, args) => {
     const { user, conversation } = await requireVisibleConversation(ctx, args.conversationId);
-    if (!args.record) {
-      await ctx.db.patch(conversation._id, {
-        leadId: undefined,
-        contactId: undefined,
-        linkedLabel: undefined,
-        updatedAt: new Date().toISOString(),
-      });
-      return null;
-    }
-    const record = await resolveMeetingRecord(ctx, user, args.record);
-    if (record.kind === "deal") throw new ConvexError("Link the conversation to a lead or contact.");
-    await ctx.db.patch(conversation._id, {
-      leadId: record.kind === "lead" ? record.id : undefined,
-      contactId: record.kind === "contact" ? record.id : undefined,
-      linkedLabel: record.label,
-      // A newly linked record gets the summary on its activity history too.
-      loggedToRecordAt: undefined,
-      updatedAt: new Date().toISOString(),
-    });
-    await logToLinkedRecord(ctx, conversation._id);
-    return null;
+    return linkConversationAsActor(ctx, user, conversation, args.record);
   },
 });
+
+/** Link (or unlink, with null) a conversation the user can see. Also used by the AI assistant. */
+export async function linkConversationAsActor(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  conversation: Doc<"crm_conversations">,
+  recordRef: { kind: "lead" | "contact"; id: string } | null,
+): Promise<null> {
+  if (!recordRef) {
+    await ctx.db.patch(conversation._id, {
+      leadId: undefined,
+      contactId: undefined,
+      linkedLabel: undefined,
+      updatedAt: new Date().toISOString(),
+    });
+    return null;
+  }
+  const record = await resolveMeetingRecord(ctx, user, recordRef);
+  if (record.kind === "deal") throw new ConvexError("Link the conversation to a lead or contact.");
+  await ctx.db.patch(conversation._id, {
+    leadId: record.kind === "lead" ? record.id : undefined,
+    contactId: record.kind === "contact" ? record.id : undefined,
+    linkedLabel: record.label,
+    // A newly linked record gets the summary on its activity history too.
+    loggedToRecordAt: undefined,
+    updatedAt: new Date().toISOString(),
+  });
+  await logToLinkedRecord(ctx, conversation._id);
+  return null;
+}
 
 // ---------------------------------------------------------------------------------------------------
 // Processing (AI summary and playbook scoring through the workpool)
@@ -258,18 +277,23 @@ export const reprocessConversation = mutation({
   args: { conversationId: v.id("crm_conversations") },
   handler: async (ctx, args) => {
     const { conversation } = await requireVisibleConversation(ctx, args.conversationId);
-    if (conversation.status === "pending" || conversation.status === "processing") {
-      throw new ConvexError("This conversation is already being processed.");
-    }
-    await ctx.db.patch(conversation._id, {
-      status: "pending",
-      errorMessage: undefined,
-      updatedAt: new Date().toISOString(),
-    });
-    await enqueueProcessing(ctx, conversation._id);
-    return null;
+    return reprocessConversationAsActor(ctx, conversation);
   },
 });
+
+/** Queue the AI summary and playbook score again. Also used by the AI assistant. */
+export async function reprocessConversationAsActor(ctx: MutationCtx, conversation: Doc<"crm_conversations">): Promise<null> {
+  if (conversation.status === "pending" || conversation.status === "processing") {
+    throw new ConvexError("This conversation is already being processed.");
+  }
+  await ctx.db.patch(conversation._id, {
+    status: "pending",
+    errorMessage: undefined,
+    updatedAt: new Date().toISOString(),
+  });
+  await enqueueProcessing(ctx, conversation._id);
+  return null;
+}
 
 export const deleteConversation = mutation({
   args: { conversationId: v.id("crm_conversations") },

@@ -18,6 +18,8 @@ import type { ChartSpec } from "../../../../convex/ai/charts.lib";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AssistantChart } from "./assistant-chart";
+import { CardShell, OpenLink, Rows, asObj, str, type Obj, type Row } from "./card-parts";
+import { MODULE_TOOL_LABELS, ModuleResultCard, moduleConfirmationNote, moduleConfirmationRows } from "./module-tool-cards";
 import { highlightAssistantTarget } from "./highlight-target";
 
 /** The fields of an AI SDK tool UI part that the cards use (the part's type is `tool-<name>`). */
@@ -56,20 +58,8 @@ const TOOL_LABELS: Record<string, { working: string; confirm: string; icon: type
   show_chart: { working: "Building the chart", confirm: "", icon: Search },
   get_help_article: { working: "Looking up the steps", confirm: "", icon: Search },
   show_me: { working: "Finding it on screen", confirm: "", icon: Search },
+  ...MODULE_TOOL_LABELS,
 };
-
-type Row = [label: string, value: unknown];
-type Obj = Record<string, unknown>;
-
-function asObj(value: unknown): Obj {
-  return value && typeof value === "object" ? (value as Obj) : {};
-}
-
-function str(value: unknown) {
-  if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) return value.join(", ");
-  return String(value);
-}
 
 function confirmationRows(toolName: string, input: Obj): Row[] {
   switch (toolName) {
@@ -131,72 +121,8 @@ function confirmationRows(toolName: string, input: Obj): Row[] {
         ["Lead Owner", input.leadOwner],
       ];
     default:
-      return Object.entries(input);
+      return moduleConfirmationRows(toolName, input) ?? Object.entries(input);
   }
-}
-
-function Rows({ rows }: { rows: Row[] }) {
-  const visible = rows.filter(([, value]) => str(value).trim());
-  return (
-    <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-1 text-xs">
-      {visible.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="break-words font-medium text-foreground">{str(value)}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function CardShell({
-  tone = "default",
-  icon: Icon,
-  title,
-  children,
-}: {
-  tone?: "default" | "success" | "danger" | "muted";
-  icon: typeof Search;
-  title: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "space-y-2 rounded-lg border p-3",
-        tone === "default" && "border-primary/25 bg-primary/5",
-        tone === "success" && "border-emerald-200 bg-emerald-50/70",
-        tone === "danger" && "border-destructive/30 bg-destructive/5",
-        tone === "muted" && "border-border bg-muted/40",
-      )}
-    >
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <Icon
-          className={cn(
-            "h-4 w-4",
-            tone === "success" && "text-emerald-600",
-            tone === "danger" && "text-destructive",
-            tone === "default" && "text-primary",
-            tone === "muted" && "text-muted-foreground",
-          )}
-        />
-        {title}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function OpenLink({ to, label = "Open" }: { to: unknown; label?: string }) {
-  const href = str(to);
-  if (!href.startsWith("/")) return null;
-  return (
-    <Button asChild size="sm" variant="outline" className="h-7 gap-1 text-xs">
-      <Link to={href as never}>
-        {label} <ExternalLink className="h-3 w-3" />
-      </Link>
-    </Button>
-  );
 }
 
 function ConfirmationCard({
@@ -234,7 +160,9 @@ function ConfirmationCard({
           Cancel
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">Nothing is saved until you approve.</p>
+      <p className="text-[11px] text-muted-foreground">
+        {moduleConfirmationNote(toolName) ?? "Nothing is saved until you approve."}
+      </p>
     </CardShell>
   );
 }
@@ -407,7 +335,7 @@ function ResultCard({ toolName, output }: { toolName: string; output: Obj }) {
       </div>
     );
   }
-  return null;
+  return <ModuleResultCard toolName={toolName} output={output} />;
 }
 
 /** One tool step in a reply: progress, a confirmation card, or the result. */

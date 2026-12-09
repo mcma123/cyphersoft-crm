@@ -21,9 +21,13 @@ const everything: HelpAccess = {
   quotes_view: true,
   deals_view: true,
   demos_edit: true,
+  lead_hunter: true,
+  conversations: true,
+  social: true,
+  automations: true,
   admin: true,
 };
-const salesperson: HelpAccess = { ...everything, admin: false };
+const salesperson: HelpAccess = { ...everything, social: false, admin: false };
 const stockManager: HelpAccess = {
   any: true,
   leads_view: true,
@@ -35,6 +39,10 @@ const stockManager: HelpAccess = {
   quotes_view: true,
   deals_view: false,
   demos_edit: false,
+  lead_hunter: true,
+  conversations: false,
+  social: false,
+  automations: true,
   admin: false,
 };
 
@@ -44,6 +52,20 @@ test("questions find the right article", () => {
   assert.equal(findHelpArticles("import leads from excel", everything)[0]?.id, "import-leads");
   assert.equal(findHelpArticles("change my password", everything)[0]?.id, "change-password");
   assert.deepEqual(findHelpArticles("xyzzy plugh", everything), []);
+  assert.equal(findHelpArticles("how do I connect fathom", everything)[0]?.id, "connect-fathom");
+  assert.equal(findHelpArticles("find leads with lead hunter", everything)[0]?.id, "lead-hunter-b2b");
+  assert.equal(findHelpArticles("scrape businesses from google maps", everything)[0]?.id, "lead-hunter-maps");
+  assert.equal(findHelpArticles("schedule a linkedin post", everything)[0]?.id, "social-post");
+  assert.equal(findHelpArticles("set up a whatsapp auto reply automation", everything)[0]?.id, "build-automation");
+  assert.equal(findHelpArticles("turn off notification emails", everything)[0]?.id, "notification-emails");
+});
+
+test("new module articles follow the module's access", () => {
+  assert.equal(findHelpArticles("schedule a linkedin post", salesperson).some((a) => a.id === "social-post"), false);
+  assert.equal(findHelpArticles("connect fathom", stockManager).some((a) => a.id === "connect-fathom"), false);
+  assert.equal(findHelpArticles("find leads with lead hunter", stockManager)[0]?.id, "lead-hunter-b2b");
+  assert.equal(resolveHelpTarget("social-create", salesperson), null);
+  assert.equal(resolveHelpTarget("social-create", everything)?.route, "/social");
 });
 
 test("articles are filtered by role", () => {

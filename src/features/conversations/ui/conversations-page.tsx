@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { AudioLines, LoaderCircle, Settings2, Target } from "lucide-react";
@@ -18,13 +18,18 @@ import { ConversationDetailSheet } from "./conversation-detail-sheet";
 import { ConversationStatusBadge } from "./conversation-status-badge";
 import { useConversationList, useConversationsAccess } from "./use-conversations";
 
-export function ConversationsPage() {
+export function ConversationsPage({ initialConversationId = null }: { initialConversationId?: string | null }) {
   const { canView, sessionLoading } = useConversationsAccess();
   const viewer = useQuery(api.conversations.getConversationViewer, canView ? {} : "skip");
   const fathom = useQuery(api.conversations.getFathomConnection, canView ? {} : "skip");
   const playbook = useQuery(api.conversations.getActivePlaybook, canView ? {} : "skip");
   const [scope, setScope] = useState<"mine" | "all">("mine");
-  const [openId, setOpenId] = useState<Id<"crm_conversations"> | null>(null);
+  const [openId, setOpenId] = useState<Id<"crm_conversations"> | null>(
+    initialConversationId as Id<"crm_conversations"> | null,
+  );
+  useEffect(() => {
+    if (initialConversationId) setOpenId(initialConversationId as Id<"crm_conversations">);
+  }, [initialConversationId]);
   const effectiveScope = viewer?.canSeeAll ? scope : "mine";
   const list = useConversationList(effectiveScope, canView);
 
@@ -46,7 +51,7 @@ export function ConversationsPage() {
               </p>
             </div>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" data-assistant-target="conversations-settings">
             <Link to="/settings" search={{ section: "conversations" }}>
               <Settings2 className="mr-1.5 h-4 w-4" /> Fathom &amp; playbook settings
             </Link>

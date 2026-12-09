@@ -351,7 +351,7 @@ export function GoogleMapsScraperPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <Button disabled={!canRun || !page.canSearch || page.starting} onClick={() => setConfirmOpen(true)}>
+                <Button disabled={!canRun || !page.canSearch || page.starting} onClick={() => setConfirmOpen(true)} data-assistant-target="lead-hunter-maps-find">
                   {page.starting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
                   Find businesses
                 </Button>

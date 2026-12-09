@@ -58,9 +58,9 @@ export function SocialPage({ tab, editPostId }: { tab: SocialTab; editPostId: st
 
         <Tabs value={tab} onValueChange={(value) => go(value as SocialTab)}>
           <TabsList>
-            <TabsTrigger value="compose">{editPostId ? "Edit post" : "Create"}</TabsTrigger>
+            <TabsTrigger value="compose" data-assistant-target="social-create">{editPostId ? "Edit post" : "Create"}</TabsTrigger>
             <TabsTrigger value="posts">Posts &amp; calendar</TabsTrigger>
-            <TabsTrigger value="accounts">Accounts</TabsTrigger>
+            <TabsTrigger value="accounts" data-assistant-target="social-accounts">Accounts</TabsTrigger>
           </TabsList>
           <TabsContent value="compose" className="mt-4">
             {overview ? (

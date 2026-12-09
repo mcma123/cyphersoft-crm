@@ -14,6 +14,10 @@ export type HelpRequirement =
   | "quotes_view"
   | "deals_view"
   | "demos_edit"
+  | "lead_hunter"
+  | "conversations"
+  | "social"
+  | "automations"
   | "admin";
 
 export type HelpTarget = {
@@ -36,6 +40,15 @@ export const HELP_TARGETS: readonly HelpTarget[] = [
   { id: "settings-users", route: "/settings", label: "User management", requires: "admin" },
   { id: "global-search", route: "/", label: "Search the CRM", requires: "any" },
   { id: "ask-ai", route: "/", label: "Ask AI", requires: "any" },
+  { id: "lead-hunter-count", route: "/lead-hunter/b2b-lead-finder", label: "Count matches (free)", requires: "lead_hunter" },
+  { id: "lead-hunter-find", route: "/lead-hunter/b2b-lead-finder", label: "Find leads", requires: "lead_hunter" },
+  { id: "lead-hunter-maps-find", route: "/lead-hunter/google-maps", label: "Find businesses", requires: "lead_hunter" },
+  { id: "conversations-settings", route: "/conversations", label: "Fathom & playbook settings", requires: "conversations" },
+  { id: "settings-conversations", route: "/settings", label: "Conversations", requires: "conversations" },
+  { id: "settings-notifications", route: "/settings", label: "Notifications", requires: "any" },
+  { id: "social-create", route: "/social", label: "Create", requires: "social" },
+  { id: "social-accounts", route: "/social", label: "Accounts", requires: "social" },
+  { id: "automations-new", route: "/automations", label: "Automation templates", requires: "automations" },
 ];
 
 export type HelpArticle = {
@@ -229,6 +242,125 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       "Click the search box at the top of any page (\"Search the CRM…\").",
       "Type at least 2 characters of a name, company, email, phone or number.",
       "Use the arrow keys and Enter, or click, to open a result.",
+    ],
+  },
+  {
+    id: "lead-hunter-b2b",
+    title: "Find new leads with Lead Hunter (B2B Lead Finder)",
+    keywords: ["lead hunter", "find leads", "prospects", "b2b", "decision makers", "apify", "scrape", "new leads"],
+    requires: "lead_hunter",
+    target: "lead-hunter-find",
+    steps: [
+      "Open **Lead Hunter** in the sidebar (it opens the B2B Lead Finder).",
+      "Fill in the filters: job titles, seniority, departments, where the people or companies are, industries and company size.",
+      "Click **Count matches (free)** to see how many people match. Nothing is charged.",
+      "Set the maximum results, then click **Find leads** and confirm the cost in **Run a paid search?**.",
+      "When the search finishes, pick it under **Searches**, tick the people you want and click **Add to Leads**.",
+    ],
+    tip: "Each verified email costs about $0.004. The search stops at the cost shown, so it never costs more.",
+  },
+  {
+    id: "lead-hunter-maps",
+    title: "Find businesses on Google Maps (Lead Hunter)",
+    keywords: ["google maps", "maps scraper", "businesses", "local businesses", "places", "lead hunter"],
+    requires: "lead_hunter",
+    target: "lead-hunter-maps-find",
+    steps: [
+      "Open **Lead Hunter** in the sidebar, then **Google Maps Scraper**.",
+      "Enter what to search for (e.g. dentist) and the area (e.g. Durban, South Africa), and how many places per term.",
+      "Optionally filter by rating, website or category, or switch on emails and social links.",
+      "Click **Find businesses** and confirm the cost in **Run a paid Google Maps search?**.",
+      "When it finishes, tick the businesses you want and click **Add to Leads**.",
+    ],
+    tip: "Businesses already in the CRM (same email or phone number) are linked instead of duplicated.",
+  },
+  {
+    id: "review-conversation",
+    title: "Review a recorded meeting or call (Conversations)",
+    keywords: ["conversation", "recording", "transcript", "call summary", "meeting summary", "playbook score", "fathom"],
+    requires: "conversations",
+    steps: [
+      "Open **Conversations** in the sidebar. Use **My conversations** or, as a manager, **Everyone's**.",
+      "Click a conversation to see the AI summary, action items, next steps, sentiment and playbook score.",
+      "Click **Link to a lead or contact** to log the summary on that record, or **Summarise again** to redo the summary.",
+      "Click **Open recording** to watch it in Fathom.",
+    ],
+  },
+  {
+    id: "connect-fathom",
+    title: "Connect Fathom so meetings appear in Conversations",
+    keywords: ["fathom", "connect fathom", "fathom api key", "record meetings", "meeting recorder", "notetaker"],
+    requires: "conversations",
+    target: "conversations-settings",
+    steps: [
+      "Each person needs their own Fathom account (the free plan works). Fathom only records the meetings of the account it belongs to.",
+      "In Fathom, open **Settings > API Access** and copy your API key.",
+      "In the CRM, open **Conversations** and click **Fathom & playbook settings** (or Settings > Conversations).",
+      "Paste the key and click **Connect**. Finished meetings then appear in Conversations within a few minutes.",
+    ],
+    tip: "Never paste the key into this chat. Paste it only on the settings page, where it is stored encrypted.",
+  },
+  {
+    id: "sales-playbook",
+    title: "Set up the sales playbook calls are scored against",
+    keywords: ["playbook", "scorecard", "score calls", "criteria", "sales playbook"],
+    requires: "conversations",
+    target: "settings-conversations",
+    steps: [
+      "Open **Settings > Conversations** (admins and sales managers can edit the playbook).",
+      "Write the instructions and add criteria with a short description and a weight.",
+      "Click **Save playbook**. New conversations are scored against it; use **Summarise again** to rescore an older one.",
+    ],
+  },
+  {
+    id: "social-post",
+    title: "Create, schedule or publish a social media post",
+    keywords: ["social", "social media", "post", "linkedin", "facebook", "instagram", "tiktok", "schedule post", "publish"],
+    requires: "social",
+    target: "social-create",
+    steps: [
+      "Open **Social Media** in the sidebar and go to the **Create** tab.",
+      "Write the post, add images or videos, and tick the accounts to post to.",
+      "Choose **Publish now** or **Schedule post** (pick the date and time), or **Save as draft**.",
+      "Follow it under **Posts & calendar**: **Retry failed** for a failed platform, **Performance** for likes and views.",
+    ],
+    tip: "Instagram, TikTok and YouTube posts need an image or video.",
+  },
+  {
+    id: "social-accounts",
+    title: "Connect a social media account",
+    keywords: ["connect account", "social account", "connect linkedin", "connect facebook", "connect instagram", "zernio"],
+    requires: "social",
+    target: "social-accounts",
+    steps: [
+      "Open **Social Media** and go to the **Accounts** tab (only admins can connect accounts).",
+      "Click **Connect an account**, pick the platform and sign in to it.",
+      "For Facebook or LinkedIn pages, tick the pages and click **Connect**.",
+    ],
+  },
+  {
+    id: "build-automation",
+    title: "Build an automation and get it switched on",
+    keywords: ["automation", "auto reply", "auto-reply", "comment reply", "capture lead", "chatbot", "workflow", "whatsapp bot"],
+    requires: "automations",
+    target: "automations-new",
+    steps: [
+      "Open **Automations** in the sidebar and pick a template: **Reply to comments**, **Auto-reply to messages**, **Capture a lead** or **Build your own steps**.",
+      "Choose the account, fill in the messages or questions, and click **Save**. It is saved switched off.",
+      "Click **Send for approval**. An admin or sales manager reviews it and clicks **Switch on** or **Send back** with a note.",
+      "Use **Activity** to see what it did and **Pause** to stop it.",
+    ],
+  },
+  {
+    id: "notification-emails",
+    title: "Turn notification emails on or off",
+    keywords: ["notification", "emails", "email notifications", "digest", "unsubscribe", "reminder emails"],
+    requires: "any",
+    target: "settings-notifications",
+    steps: [
+      "Open **Settings > Notifications**.",
+      "Switch each email on or off: lead assigned, daily task digest, reminders, approvals, social failures, weekly pipeline.",
+      "Click **Send me a test email** to check delivery.",
     ],
   },
   {

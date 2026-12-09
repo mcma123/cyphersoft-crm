@@ -253,83 +253,95 @@ export const submitPost = action({
   args: { postId: v.id("social_posts") },
   handler: async (ctx, args): Promise<{ status: string }> => {
     await requireActor(ctx);
-    const post = await ctx.runQuery(internal.social.getPostForAction, args);
-    if (!post) throw new ConvexError("That post no longer exists.");
-    if (post.mode === "draft") throw new ConvexError("Choose Post now or Schedule.");
-    const draft = {
-      content: post.content,
-      media: post.media,
-      destinations: post.destinations,
-      mode: post.mode,
-      scheduledFor: post.scheduledFor,
-      timezone: post.timezone,
-    };
-    const problems = validateSocialDraft(draft, Date.now());
-    if (problems.length) {
-      await ctx.runMutation(internal.social.setPostError, { postId: post._id, message: problems.join(" ") });
-      throw new ConvexError(problems.join(" "));
-    }
-    const profileId = await ensureProfileId(ctx);
-    const body = buildZernioPost(draft, { profileId, externalId: post._id });
-    try {
-      const validation = await zernioV2("/posts/validations", { method: "POST", body });
-      const zernioProblems = validationProblems(validation);
-      if (zernioProblems.length) throw new ConvexError(zernioProblems.join(" "));
-      // An edited scheduled post: remove the old version in Zernio before creating the new one.
-      if (post.zernioPostId && post.status === "scheduled") {
-        try {
-          await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}`, { method: "DELETE" });
-        } catch (error) {
-          console.warn("Could not remove the earlier scheduled version", { error: String(error) });
-        }
-      }
-      const created = await zernioV2("/posts", {
-        method: "POST",
-        body,
-        idempotencyKey: `crm-social-${post._id}-v${post.submitVersion}`,
-      });
-      const mapped = mapZernioPost(created);
-      if (!mapped) throw new ConvexError("Zernio didn't return the post.");
-      await ctx.runMutation(internal.social.applyZernioResult, { postId: post._id, ...mapped });
-      return { status: mapped.status };
-    } catch (error) {
-      const message = error instanceof ConvexError ? String(error.data) : "Couldn't send the post to Zernio.";
-      await ctx.runMutation(internal.social.setPostError, { postId: post._id, message });
-      throw error instanceof ConvexError ? error : new ConvexError(message);
-    }
+    return submitPostCore(ctx, args.postId);
   },
 });
+
+async function submitPostCore(ctx: ActionCtx, postId: Id<"social_posts">): Promise<{ status: string }> {
+  const post = await ctx.runQuery(internal.social.getPostForAction, { postId });
+  if (!post) throw new ConvexError("That post no longer exists.");
+  if (post.mode === "draft") throw new ConvexError("Choose Post now or Schedule.");
+  const draft = {
+    content: post.content,
+    media: post.media,
+    destinations: post.destinations,
+    mode: post.mode,
+    scheduledFor: post.scheduledFor,
+    timezone: post.timezone,
+  };
+  const problems = validateSocialDraft(draft, Date.now());
+  if (problems.length) {
+    await ctx.runMutation(internal.social.setPostError, { postId: post._id, message: problems.join(" ") });
+    throw new ConvexError(problems.join(" "));
+  }
+  const profileId = await ensureProfileId(ctx);
+  const body = buildZernioPost(draft, { profileId, externalId: post._id });
+  try {
+    const validation = await zernioV2("/posts/validations", { method: "POST", body });
+    const zernioProblems = validationProblems(validation);
+    if (zernioProblems.length) throw new ConvexError(zernioProblems.join(" "));
+    // An edited scheduled post: remove the old version in Zernio before creating the new one.
+    if (post.zernioPostId && post.status === "scheduled") {
+      try {
+        await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}`, { method: "DELETE" });
+      } catch (error) {
+        console.warn("Could not remove the earlier scheduled version", { error: String(error) });
+      }
+    }
+    const created = await zernioV2("/posts", {
+      method: "POST",
+      body,
+      idempotencyKey: `crm-social-${post._id}-v${post.submitVersion}`,
+    });
+    const mapped = mapZernioPost(created);
+    if (!mapped) throw new ConvexError("Zernio didn't return the post.");
+    await ctx.runMutation(internal.social.applyZernioResult, { postId: post._id, ...mapped });
+    return { status: mapped.status };
+  } catch (error) {
+    const message = error instanceof ConvexError ? String(error.data) : "Couldn't send the post to Zernio.";
+    await ctx.runMutation(internal.social.setPostError, { postId: post._id, message });
+    throw error instanceof ConvexError ? error : new ConvexError(message);
+  }
+}
 
 export const cancelPost = action({
   args: { postId: v.id("social_posts") },
   handler: async (ctx, args): Promise<null> => {
     await requireActor(ctx);
-    const post = await ctx.runQuery(internal.social.getPostForAction, args);
-    if (!post) throw new ConvexError("That post no longer exists.");
-    if (post.status !== "scheduled" || !post.zernioPostId) throw new ConvexError("Only scheduled posts can be cancelled.");
-    await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}`, { method: "DELETE" });
-    await ctx.runMutation(internal.social.markCancelled, { postId: post._id });
-    return null;
+    return cancelPostCore(ctx, args.postId);
   },
 });
+
+async function cancelPostCore(ctx: ActionCtx, postId: Id<"social_posts">): Promise<null> {
+  const post = await ctx.runQuery(internal.social.getPostForAction, { postId });
+  if (!post) throw new ConvexError("That post no longer exists.");
+  if (post.status !== "scheduled" || !post.zernioPostId) throw new ConvexError("Only scheduled posts can be cancelled.");
+  await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}`, { method: "DELETE" });
+  await ctx.runMutation(internal.social.markCancelled, { postId: post._id });
+  return null;
+}
 
 /** Retries only the platforms that failed. */
 export const retryPost = action({
   args: { postId: v.id("social_posts") },
   handler: async (ctx, args): Promise<null> => {
     await requireActor(ctx);
-    const post = await ctx.runQuery(internal.social.getPostForAction, args);
-    if (!post?.zernioPostId) throw new ConvexError("This post hasn't been sent yet.");
-    if (post.status !== "failed" && post.status !== "partial") throw new ConvexError("Only failed posts can be retried.");
-    await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}/retries`, {
-      method: "POST",
-      body: {},
-      idempotencyKey: `crm-social-retry-${post._id}-${Date.now()}`,
-    });
-    await ctx.runMutation(internal.social.setPostError, { postId: post._id, message: "", status: "publishing" });
-    return null;
+    return retryPostCore(ctx, args.postId);
   },
 });
+
+async function retryPostCore(ctx: ActionCtx, postId: Id<"social_posts">): Promise<null> {
+  const post = await ctx.runQuery(internal.social.getPostForAction, { postId });
+  if (!post?.zernioPostId) throw new ConvexError("This post hasn't been sent yet.");
+  if (post.status !== "failed" && post.status !== "partial") throw new ConvexError("Only failed posts can be retried.");
+  await zernioV2(`/posts/${encodeURIComponent(post.zernioPostId)}/retries`, {
+    method: "POST",
+    body: {},
+    idempotencyKey: `crm-social-retry-${post._id}-${Date.now()}`,
+  });
+  await ctx.runMutation(internal.social.setPostError, { postId: post._id, message: "", status: "publishing" });
+  return null;
+}
 
 async function refresh(ctx: ActionCtx, postId: Id<"social_posts">) {
   const post = await ctx.runQuery(internal.social.getPostForAction, { postId });
@@ -398,21 +410,63 @@ export const fetchPostMetrics = action({
   args: { postId: v.id("social_posts") },
   handler: async (ctx, args): Promise<Array<{ label: string; value: number }>> => {
     await requireActor(ctx);
-    const post = await ctx.runQuery(internal.social.getPostForAction, args);
-    if (!post?.zernioPostId) throw new ConvexError("This post hasn't been published yet.");
-    const raw = await zernioV2<{ data?: unknown[] }>("/metrics/posts", { query: { postId: post.zernioPostId } });
-    const totals = new Map<string, number>();
-    const add = (record: Record<string, unknown>, prefix = "") => {
-      for (const [key, value] of Object.entries(record)) {
-        if (typeof value === "number" && Number.isFinite(value) && !/id$|At$|duration/i.test(key)) {
-          const label = `${prefix}${key}`;
-          totals.set(label, (totals.get(label) ?? 0) + value);
-        } else if (value && typeof value === "object" && !Array.isArray(value) && key === "metrics") {
-          add(value as Record<string, unknown>);
-        }
+    return postMetricsCore(ctx, args.postId);
+  },
+});
+
+async function postMetricsCore(ctx: ActionCtx, postId: Id<"social_posts">): Promise<Array<{ label: string; value: number }>> {
+  const post = await ctx.runQuery(internal.social.getPostForAction, { postId });
+  if (!post?.zernioPostId) throw new ConvexError("This post hasn't been published yet.");
+  const raw = await zernioV2<{ data?: unknown[] }>("/metrics/posts", { query: { postId: post.zernioPostId } });
+  const totals = new Map<string, number>();
+  const add = (record: Record<string, unknown>, prefix = "") => {
+    for (const [key, value] of Object.entries(record)) {
+      if (typeof value === "number" && Number.isFinite(value) && !/id$|At$|duration/i.test(key)) {
+        const label = `${prefix}${key}`;
+        totals.set(label, (totals.get(label) ?? 0) + value);
+      } else if (value && typeof value === "object" && !Array.isArray(value) && key === "metrics") {
+        add(value as Record<string, unknown>);
       }
-    };
-    for (const row of raw.data ?? []) if (row && typeof row === "object") add(row as Record<string, unknown>);
-    return [...totals.entries()].slice(0, 16).map(([label, value]) => ({ label, value }));
+    }
+  };
+  for (const row of raw.data ?? []) if (row && typeof row === "object") add(row as Record<string, unknown>);
+  return [...totals.entries()].slice(0, 16).map(([label, value]) => ({ label, value }));
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The same publishing steps for the AI assistant: it passes the server-derived user id (never one from
+// the model or the browser) and the user has already approved the change in the chat.
+
+async function requireActorById(ctx: ActionCtx, userId: Id<"users">) {
+  const actor = await ctx.runQuery(internal.social.getSocialActor, { userId });
+  if (!actor) throw new ConvexError("Only admins and sales managers can use Social Media.");
+  return actor;
+}
+
+export const publishPostForUser = internalAction({
+  args: {
+    userId: v.id("users"),
+    postId: v.id("social_posts"),
+    action: v.union(v.literal("submit"), v.literal("cancel"), v.literal("retry")),
+  },
+  handler: async (ctx, args): Promise<{ status: string }> => {
+    await requireActorById(ctx, args.userId);
+    if (args.action === "cancel") {
+      await cancelPostCore(ctx, args.postId);
+      return { status: "cancelled" };
+    }
+    if (args.action === "retry") {
+      await retryPostCore(ctx, args.postId);
+      return { status: "publishing" };
+    }
+    return await submitPostCore(ctx, args.postId);
+  },
+});
+
+export const postMetricsForUser = internalAction({
+  args: { userId: v.id("users"), postId: v.id("social_posts") },
+  handler: async (ctx, args): Promise<Array<{ label: string; value: number }>> => {
+    await requireActorById(ctx, args.userId);
+    return await postMetricsCore(ctx, args.postId);
   },
 });

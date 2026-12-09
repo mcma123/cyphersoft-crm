@@ -330,11 +330,11 @@ export function B2bLeadFinderPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <Button variant="outline" disabled={!hasFilter || page.counting} onClick={() => void page.count(filters)}>
+                <Button variant="outline" disabled={!hasFilter || page.counting} onClick={() => void page.count(filters)} data-assistant-target="lead-hunter-count">
                   {page.counting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Hash className="mr-2 h-4 w-4" />}
                   Count matches (free)
                 </Button>
-                <Button disabled={!hasFilter || !page.canSearch || page.starting} onClick={() => setConfirmOpen(true)}>
+                <Button disabled={!hasFilter || !page.canSearch || page.starting} onClick={() => setConfirmOpen(true)} data-assistant-target="lead-hunter-find">
                   {page.starting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
                   Find leads
                 </Button>

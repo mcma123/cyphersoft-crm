@@ -18,6 +18,7 @@ import {
   mapApifyItemToProspect,
   nextPollDelayMs,
   readCountTotal,
+  type B2bFilters,
   type B2bProspect,
 } from "./leadHunter.lib.ts";
 import { apifyFetch, readRun, requireActor, requireApifyToken, type ApifyRun } from "./leadHunterApify";
@@ -29,68 +30,88 @@ const INSERT_BATCH_SIZE = 100;
 /** Free: asks the actor how many people match, without returning or charging leads. */
 export const countB2bLeads = action({
   args: { filters: b2bFiltersValidator },
-  handler: async (ctx, args): Promise<{ total: number }> => {
-    const actorUserId = await requireActor(ctx);
-    await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
-    if (!hasAnyFilter(args.filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
-    const industryError = industryFilterError(args.filters);
-    if (industryError) throw new ConvexError(industryError);
-    const input = buildB2bActorInput(args.filters, { countOnly: true });
-    const items = await apifyFetch(`/acts/${B2B_ACTOR_ID}/run-sync-get-dataset-items?timeout=240`, {
-      method: "POST",
-      body: input,
-    });
-    const total = readCountTotal(items);
-    if (total === null) throw new ConvexError("Apify did not return a count. Try again.");
-    return { total };
-  },
+  handler: async (ctx, args): Promise<{ total: number }> => countB2bForUser(ctx, await requireActor(ctx), args.filters),
 });
+
+/** Same as countB2bLeads, for a server-derived user (the AI assistant). */
+export const countB2bLeadsForUser = internalAction({
+  args: { userId: v.id("users"), filters: b2bFiltersValidator },
+  handler: async (ctx, args): Promise<{ total: number }> => countB2bForUser(ctx, args.userId, args.filters),
+});
+
+async function countB2bForUser(ctx: ActionCtx, actorUserId: Id<"users">, filters: B2bFilters): Promise<{ total: number }> {
+  await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
+  if (!hasAnyFilter(filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
+  const industryError = industryFilterError(filters);
+  if (industryError) throw new ConvexError(industryError);
+  const input = buildB2bActorInput(filters, { countOnly: true });
+  const items = await apifyFetch(`/acts/${B2B_ACTOR_ID}/run-sync-get-dataset-items?timeout=240`, {
+    method: "POST",
+    body: input,
+  });
+  const total = readCountTotal(items);
+  if (total === null) throw new ConvexError("Apify did not return a count. Try again.");
+  return { total };
+}
 
 /** Starts a paid search in the background; results appear as the run finishes. */
 export const startB2bSearch = action({
   args: { filters: b2bFiltersValidator },
-  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_searches"> }> => {
-    const actorUserId = await requireActor(ctx);
-    await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
-    if (!hasAnyFilter(args.filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
-    const industryError = industryFilterError(args.filters);
-    if (industryError) throw new ConvexError(industryError);
-    requireApifyToken();
-
-    const input = buildB2bActorInput(args.filters);
-    const estimatedCostUsd = estimateCostUsd(input.maxResults, input.emailMode);
-    const { countOnly, ...stored } = input;
-    void countOnly;
-    const searchId: Id<"lead_hunter_searches"> = await ctx.runMutation(internal.leadHunter.createSearch, {
-      actorUserId,
-      input: stored,
-      estimatedCostUsd,
-    });
-
-    try {
-      // maxTotalChargeUsd makes Apify stop the run at the estimate, so a search never costs more.
-      const chargeCap = Math.max(0.01, estimatedCostUsd).toFixed(4);
-      const run = readRun(
-        await apifyFetch(`/acts/${B2B_ACTOR_ID}/runs?maxTotalChargeUsd=${chargeCap}`, { method: "POST", body: input }),
-      );
-      await ctx.runMutation(internal.leadHunter.patchSearch, {
-        searchId,
-        apifyRunId: run.id,
-        datasetId: run.defaultDatasetId,
-      });
-      await ctx.scheduler.runAfter(nextPollDelayMs(0), internal.leadHunterActions.pollB2bRun, { searchId });
-    } catch (error) {
-      await ctx.runMutation(internal.leadHunter.patchSearch, {
-        searchId,
-        status: "failed",
-        errorMessage: error instanceof ConvexError ? String(error.data) : "Could not start the Apify run.",
-        finished: true,
-      });
-      throw error;
-    }
-    return { searchId };
-  },
+  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_searches"> }> =>
+    startB2bSearchForActor(ctx, await requireActor(ctx), args.filters),
 });
+
+/** Same as startB2bSearch, for a server-derived user (the AI assistant, after the user approved). */
+export const startB2bSearchForUser = internalAction({
+  args: { userId: v.id("users"), filters: b2bFiltersValidator },
+  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_searches">; estimatedCostUsd: number }> =>
+    startB2bSearchForActor(ctx, args.userId, args.filters),
+});
+
+async function startB2bSearchForActor(
+  ctx: ActionCtx,
+  actorUserId: Id<"users">,
+  filters: B2bFilters,
+): Promise<{ searchId: Id<"lead_hunter_searches">; estimatedCostUsd: number }> {
+  await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
+  if (!hasAnyFilter(filters)) throw new ConvexError("Add at least one filter (e.g. a job title or location).");
+  const industryError = industryFilterError(filters);
+  if (industryError) throw new ConvexError(industryError);
+  requireApifyToken();
+
+  const input = buildB2bActorInput(filters);
+  const estimatedCostUsd = estimateCostUsd(input.maxResults, input.emailMode);
+  const { countOnly, ...stored } = input;
+  void countOnly;
+  const searchId: Id<"lead_hunter_searches"> = await ctx.runMutation(internal.leadHunter.createSearch, {
+    actorUserId,
+    input: stored,
+    estimatedCostUsd,
+  });
+
+  try {
+    // maxTotalChargeUsd makes Apify stop the run at the estimate, so a search never costs more.
+    const chargeCap = Math.max(0.01, estimatedCostUsd).toFixed(4);
+    const run = readRun(
+      await apifyFetch(`/acts/${B2B_ACTOR_ID}/runs?maxTotalChargeUsd=${chargeCap}`, { method: "POST", body: input }),
+    );
+    await ctx.runMutation(internal.leadHunter.patchSearch, {
+      searchId,
+      apifyRunId: run.id,
+      datasetId: run.defaultDatasetId,
+    });
+    await ctx.scheduler.runAfter(nextPollDelayMs(0), internal.leadHunterActions.pollB2bRun, { searchId });
+  } catch (error) {
+    await ctx.runMutation(internal.leadHunter.patchSearch, {
+      searchId,
+      status: "failed",
+      errorMessage: error instanceof ConvexError ? String(error.data) : "Could not start the Apify run.",
+      finished: true,
+    });
+    throw error;
+  }
+  return { searchId, estimatedCostUsd };
+}
 
 async function storeDataset(
   ctx: ActionCtx,

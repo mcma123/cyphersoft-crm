@@ -14,6 +14,7 @@ Backend for the Cyphersoft CRM AI assistant, built on the Convex agent component
 ## Work Guidance
 
 - **Tools:** each tool is defined in `toolDefs.ts` (typed `: Tool` to break the generated-API type cycle), registered in `tools.ts`, gated by `toolPolicy.lib.ts`, and backed by an internal function that calls `requireAssistantTool` plus the module's own by-user-id check. Writes reuse `createLeadAsActor`, `createTaskAsActor`, `addLeadNoteAsActor` and `createProviderMeetingForUser`, and add an `assistant.action` audit entry.
+- **Module tools** (Lead Hunter, Conversations, Social Media, Automations) are defined in `moduleToolDefs.ts`, with server functions in `leadHunterTools.ts`, `conversationTools.ts`, `socialTools.ts` and `automationTools.ts`. When the work runs in an action (Apify, Zernio), the tool calls `moduleAccess.checkTool` first and `moduleAccess.recordAction` afterwards, and the module's `…ForUser` internal action re-checks the user. Never add a tool that takes an API key or secret.
 - **Meetings:** `meetingActions.ts` is a `"use node"` file because `calendarIntegrations.ts` is; tools reach it through `ctx.runAction`.
 - **Charts:** charts use the dashboard's visibility (`dashboard.ts` `scopeRecords`).
 - **Help:** articles live in `helpArticles.lib.ts`, with labels checked against the UI.

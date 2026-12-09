@@ -142,7 +142,11 @@ export type AdminAuditAggregateType =
   | "invoice"
   | "delivery_note"
   | "forecast"
-  | "product";
+  | "product"
+  | "lead_hunter"
+  | "conversation"
+  | "social"
+  | "automation";
 
 export const adminAuditEventTypeValidator = v.union(
   v.literal("auth.signin"),

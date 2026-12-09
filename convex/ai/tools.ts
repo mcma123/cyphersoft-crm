@@ -18,6 +18,23 @@ import {
   updateLeadTool,
   updateTaskTool,
 } from "./toolDefs";
+import {
+  changeAutomationStatusTool,
+  getAutomationTool,
+  getConversationTool,
+  getSocialPostTool,
+  leadHunterCountTool,
+  leadHunterImportTool,
+  leadHunterSearchTool,
+  leadHunterSearchesTool,
+  listAutomationsTool,
+  listSocialTool,
+  publishSocialPostTool,
+  saveAutomationTool,
+  saveSocialPostTool,
+  searchConversationsTool,
+  updateConversationTool,
+} from "./moduleToolDefs";
 import { allowedAssistantTools, type AssistantToolName } from "./toolPolicy.lib";
 
 /**
@@ -42,6 +59,21 @@ const TOOL_REGISTRY: Partial<Record<AssistantToolName, Tool>> = {
   show_chart: showChartTool,
   get_help_article: getHelpArticleTool,
   show_me: showMeTool,
+  lead_hunter_searches: leadHunterSearchesTool,
+  lead_hunter_count: leadHunterCountTool,
+  lead_hunter_search: leadHunterSearchTool,
+  lead_hunter_import: leadHunterImportTool,
+  search_conversations: searchConversationsTool,
+  get_conversation: getConversationTool,
+  update_conversation: updateConversationTool,
+  list_social: listSocialTool,
+  get_social_post: getSocialPostTool,
+  save_social_post: saveSocialPostTool,
+  publish_social_post: publishSocialPostTool,
+  list_automations: listAutomationsTool,
+  get_automation: getAutomationTool,
+  save_automation: saveAutomationTool,
+  change_automation_status: changeAutomationStatusTool,
 };
 
 /** The tools for one reply, filtered to the caller's role. */

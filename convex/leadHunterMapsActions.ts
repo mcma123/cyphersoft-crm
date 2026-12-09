@@ -18,6 +18,7 @@ import {
   mapsInputError,
   normalizeMapsInput,
   type MapsPlace,
+  type MapsSearchInput,
 } from "./leadHunterMaps.lib.ts";
 import { mapsSearchInputValidator } from "./leadHunterValidators";
 
@@ -27,47 +28,60 @@ const INSERT_BATCH_SIZE = 100;
 /** Starts a paid Google Maps search in the background; places appear as the run finishes. */
 export const startMapsSearch = action({
   args: { input: mapsSearchInputValidator },
-  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_place_searches"> }> => {
-    const actorUserId = await requireActor(ctx);
-    await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
-    const inputError = mapsInputError(args.input);
-    if (inputError) throw new ConvexError(inputError);
-    requireApifyToken();
-
-    const stored = normalizeMapsInput(args.input);
-    const estimatedCostUsd = estimateMapsCostUsd(stored);
-    const searchId: Id<"lead_hunter_place_searches"> = await ctx.runMutation(
-      internal.leadHunterMaps.createPlaceSearch,
-      { actorUserId, input: stored, estimatedCostUsd },
-    );
-
-    try {
-      // maxTotalChargeUsd makes Apify stop the run at the cap (the actor's minimum cap is $0.50).
-      const chargeCap = mapsChargeCapUsd(estimatedCostUsd).toFixed(4);
-      const run = readRun(
-        await apifyFetch(`/acts/${MAPS_ACTOR_ID}/runs?maxTotalChargeUsd=${chargeCap}`, {
-          method: "POST",
-          body: buildMapsActorInput(stored),
-        }),
-      );
-      await ctx.runMutation(internal.leadHunterMaps.patchPlaceSearch, {
-        searchId,
-        apifyRunId: run.id,
-        datasetId: run.defaultDatasetId,
-      });
-      await ctx.scheduler.runAfter(nextPollDelayMs(0), internal.leadHunterMapsActions.pollMapsRun, { searchId });
-    } catch (error) {
-      await ctx.runMutation(internal.leadHunterMaps.patchPlaceSearch, {
-        searchId,
-        status: "failed",
-        errorMessage: errorText(error, "Could not start the Apify run."),
-        finished: true,
-      });
-      throw error;
-    }
-    return { searchId };
-  },
+  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_place_searches"> }> =>
+    startMapsSearchForActor(ctx, await requireActor(ctx), args.input),
 });
+
+/** Same as startMapsSearch, for a server-derived user (the AI assistant, after the user approved). */
+export const startMapsSearchForUser = internalAction({
+  args: { userId: v.id("users"), input: mapsSearchInputValidator },
+  handler: async (ctx, args): Promise<{ searchId: Id<"lead_hunter_place_searches">; estimatedCostUsd: number }> =>
+    startMapsSearchForActor(ctx, args.userId, args.input),
+});
+
+async function startMapsSearchForActor(
+  ctx: ActionCtx,
+  actorUserId: Id<"users">,
+  searchInput: MapsSearchInput,
+): Promise<{ searchId: Id<"lead_hunter_place_searches">; estimatedCostUsd: number }> {
+  await ctx.runQuery(internal.leadHunter.getActorForAction, { actorUserId });
+  const inputError = mapsInputError(searchInput);
+  if (inputError) throw new ConvexError(inputError);
+  requireApifyToken();
+
+  const stored = normalizeMapsInput(searchInput);
+  const estimatedCostUsd = estimateMapsCostUsd(stored);
+  const searchId: Id<"lead_hunter_place_searches"> = await ctx.runMutation(
+    internal.leadHunterMaps.createPlaceSearch,
+    { actorUserId, input: stored, estimatedCostUsd },
+  );
+
+  try {
+    // maxTotalChargeUsd makes Apify stop the run at the cap (the actor's minimum cap is $0.50).
+    const chargeCap = mapsChargeCapUsd(estimatedCostUsd).toFixed(4);
+    const run = readRun(
+      await apifyFetch(`/acts/${MAPS_ACTOR_ID}/runs?maxTotalChargeUsd=${chargeCap}`, {
+        method: "POST",
+        body: buildMapsActorInput(stored),
+      }),
+    );
+    await ctx.runMutation(internal.leadHunterMaps.patchPlaceSearch, {
+      searchId,
+      apifyRunId: run.id,
+      datasetId: run.defaultDatasetId,
+    });
+    await ctx.scheduler.runAfter(nextPollDelayMs(0), internal.leadHunterMapsActions.pollMapsRun, { searchId });
+  } catch (error) {
+    await ctx.runMutation(internal.leadHunterMaps.patchPlaceSearch, {
+      searchId,
+      status: "failed",
+      errorMessage: errorText(error, "Could not start the Apify run."),
+      finished: true,
+    });
+    throw error;
+  }
+  return { searchId, estimatedCostUsd };
+}
 
 async function storeDataset(ctx: ActionCtx, searchId: Id<"lead_hunter_place_searches">, datasetId: string) {
   for (let offset = 0; ; offset += DATASET_PAGE_SIZE) {
