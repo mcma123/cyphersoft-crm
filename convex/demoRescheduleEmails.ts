@@ -20,7 +20,7 @@ import {
   demoRescheduledSourceRef,
   rescheduleRecipients,
 } from "./demoReschedule.lib";
-import { loadSystemSenderName } from "./companyProfileActions";
+import { loadEmailBrand, loadSystemSenderName } from "./companyProfileActions";
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -54,6 +54,7 @@ export const sendRescheduled = internalAction({
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
     // Company Profile system sender name (logged sender and invite organizer).
     const systemSenderName = await loadSystemSenderName(ctx);
+    const { brand } = await loadEmailBrand(ctx);
     const result = { sent: 0, failed: 0 };
     const context = await ctx.runQuery(internal.demos.getRescheduleNoticeContext, {
       demoId: args.demoId,
@@ -102,6 +103,7 @@ export const sendRescheduled = internalAction({
       const calendarAttached = Boolean(from && recipient.email);
       const email = withCalendarLinks(
         demoRescheduledEmail({
+          brand,
           purpose: args.purpose,
           recipientName: recipient.name,
           organization: context.organization,

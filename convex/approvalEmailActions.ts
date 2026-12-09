@@ -9,6 +9,8 @@ import { crmAppOrigin } from "./appUrl";
 import { approvalSourceRef, buildApprovalEmail } from "./approvalEmails.lib";
 import { approvalEventValidator } from "./approvalEmails";
 import { toResendSendError } from "./emailLog.lib";
+import { loadEmailBrand } from "./companyProfileActions";
+import { notificationSettingsUrl } from "./emailLayout.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
@@ -48,6 +50,8 @@ export const send = internalAction({
       quotes: payload.quotes,
       note: args.note,
       appUrl: crmAppOrigin(),
+      brand: (await loadEmailBrand(ctx)).brand,
+      settingsUrl: notificationSettingsUrl(crmAppOrigin()),
     });
     const first = payload.quotes[0];
     const apiKey = process.env.RESEND_API_KEY?.trim();

@@ -27,6 +27,7 @@ import {
 } from "./leadOpportunity.lib";
 import { activeOpportunityLeadStatuses } from "./leadOpportunityRules.lib";
 import { isRecordArchived } from "./recordArchive.lib";
+import { notifyAssignment } from "./notificationEmails";
 import { getUserEmailSender } from "./emailSenderSettingsData";
 import { loadCompanyProfile } from "./companyProfile";
 import { REMINDER_LEAD_MS, dueReminderStage } from "./bookingReminders.lib";
@@ -1334,7 +1335,15 @@ export const assignNextSalesperson = internalMutation({
       return { ok: false as const, reason };
     }
     const owner = ready.get(pick.member)!;
-    await reassignLeadOwner(ctx, owner, lead, owner, now);
+    if (await reassignLeadOwner(ctx, owner, lead, owner, now)) {
+      // A new form lead went to this salesperson by round robin: tell them (actor null = the system).
+      await notifyAssignment(ctx, {
+        owner,
+        actor: null,
+        kind: "lead",
+        records: [{ id: lead._id, label: lead.name || lead.company || "New lead", detail: [lead.company, lead.leadSource].filter(Boolean).join(" · ") || null }],
+      });
+    }
     await ctx.db.patch(settings._id, { nextIndex: pick.nextIndex });
     return {
       ok: true as const,

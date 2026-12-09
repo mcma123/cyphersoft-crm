@@ -15,7 +15,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { bookingInviteIcs } from "./bookingSlots.lib";
 import { addedToMeetingEmail, addedToMeetingSourceRef } from "./meetingAttendees.lib";
-import { loadSystemSenderName } from "./companyProfileActions";
+import { loadEmailBrand, loadSystemSenderName } from "./companyProfileActions";
 
 /** "Name <email>" or "email" -> the address. */
 function senderAddress(from: string) {
@@ -46,6 +46,7 @@ export const sendAdded = internalAction({
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
     // Company Profile system sender name (logged sender and invite organizer).
     const systemSenderName = await loadSystemSenderName(ctx);
+    const { brand } = await loadEmailBrand(ctx);
     const context = await ctx.runQuery(internal.calendar.getAttendeeNoticeContext, {
       meetingId: args.meetingId,
       userIds: args.userIds,
@@ -84,6 +85,7 @@ export const sendAdded = internalAction({
       const attachInvite = Boolean(context.endAt && from && recipient.email);
       const email = withCalendarLinks(
         addedToMeetingEmail({
+          brand,
           recipientName: recipient.name,
           addedByName: args.addedByName,
           title: context.title,

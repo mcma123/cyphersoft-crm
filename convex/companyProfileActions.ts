@@ -5,10 +5,18 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import type { CompanyProfile } from "./brand.lib";
+import type { EmailBrand } from "./emailLayout.lib";
+import { brandFromProfile } from "./notificationEmails.lib";
 
 /** The live Company Profile (defaults when nothing is saved). */
 export async function loadCompanyProfileForAction(ctx: ActionCtx): Promise<CompanyProfile> {
   return await ctx.runQuery(internal.companyProfile.getForActions, {});
+}
+
+/** Brand and sender name for the automated email layout (emailLayout.lib.ts). */
+export async function loadEmailBrand(ctx: ActionCtx): Promise<{ brand: EmailBrand; senderName: string }> {
+  const profile = await loadCompanyProfileForAction(ctx);
+  return { brand: brandFromProfile(profile), senderName: profile.systemSenderName || "Cyphersoft CRM" };
 }
 
 /** Display name for automated CRM email (reminders, alerts, notices) and the Zernio webhook. */

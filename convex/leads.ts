@@ -119,6 +119,7 @@ import { incrementDailyActivity, requirePastOrTodayDate } from "./activityCounte
 import { insertCompletedDemo } from "./demos";
 import { isValidLeadContactEmail, normalizeLeadBulkUpdate, type LeadBulkUpdate } from "./leadBulkUpdate.lib";
 import { resolveAddedRange } from "./addedPeriod";
+import { notifyAssignment } from "./notificationEmails";
 import { periodFieldForSort, type AddedRange, type PeriodField } from "./addedPeriod.lib";
 import { canonicalOption, normalizeListedOption, normalizeOptionName } from "./dropdownOptions.lib";
 import { ensureOption, loadOptions, loadProductInterestOptions } from "./dropdownOptions";
@@ -2587,12 +2588,16 @@ export const reassignLeads = mutation({
     const now = new Date().toISOString();
     let reassigned = 0;
     let unchanged = 0;
+    const changed: Doc<"crm_leads">[] = [];
     for (const leadId of leadIds) {
       const lead = await ctx.db.get(leadId);
       if (!lead) continue;
-      if (await reassignLeadOwner(ctx, viewer, lead, owner, now)) reassigned += 1;
-      else unchanged += 1;
+      if (await reassignLeadOwner(ctx, viewer, lead, owner, now)) {
+        reassigned += 1;
+        changed.push(lead);
+      } else unchanged += 1;
     }
+    await notifyAssignment(ctx, { owner, actor: viewer, kind: "lead", records: changed.map(leadNotificationRecord) });
 
     return { reassigned, unchanged };
   },
@@ -3132,6 +3137,7 @@ async function applyLeadFieldUpdate(
   const outcomes = new BulkOutcomes();
   let noteTimeZone: string | undefined;
   let owner: Doc<"users"> | null = null;
+  const assignedLeads: Doc<"crm_leads">[] = [];
   if (update.field === "owner") {
     const ownerId = ctx.db.normalizeId("users", update.value ?? "");
     owner = ownerId ? await ctx.db.get(ownerId) : null;
@@ -3154,7 +3160,9 @@ async function applyLeadFieldUpdate(
       continue;
     }
     if (update.field === "owner") {
-      outcomes.mark(lead._id, (await reassignLeadOwner(ctx, viewer, lead, owner!, now)) ? "changed" : "unchanged");
+      const moved = await reassignLeadOwner(ctx, viewer, lead, owner!, now);
+      if (moved) assignedLeads.push(lead);
+      outcomes.mark(lead._id, moved ? "changed" : "unchanged");
       continue;
     }
     if (update.field === "note") {
@@ -3281,7 +3289,15 @@ async function applyLeadFieldUpdate(
     }
     outcomes.mark(lead._id, "changed");
   }
+  if (owner && assignedLeads.length) {
+    await notifyAssignment(ctx, { owner, actor: viewer, kind: "lead", records: assignedLeads.map(leadNotificationRecord) });
+  }
   return outcomes;
+}
+
+/** How a lead is listed in the "assigned to you" email. */
+function leadNotificationRecord(lead: Doc<"crm_leads">) {
+  return { id: lead._id, label: lead.name || lead.company || "Lead", detail: [lead.company, lead.status].filter(Boolean).join(" · ") || null };
 }
 
 // Lead bulk fields that re-run syncLeadDealDetails (sharedDealProjection) on linked Deals, as before.

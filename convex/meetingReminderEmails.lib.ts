@@ -1,6 +1,7 @@
 // Salesperson reminder emails: 24 hours and 30 minutes before each of their meetings and demos
-// (the same meetings the CRM pop-ups show). Import-free so Node tests can load it; the stage rule
-// mirrors `dueReminderStage` in bookingReminders.lib.ts.
+// (the same meetings the CRM pop-ups show). Imports only the pure email layout, so Node tests can
+// load it; the stage rule mirrors `dueReminderStage` in bookingReminders.lib.ts.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export type ReminderStage = "24h" | "30m";
 
@@ -36,15 +37,6 @@ export function meetingReminderSourceRef(userId: string, meetingId: string, stag
   return `meeting_reminder:${userId}:${meetingId}:${stage}:${startMs}`;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 /** Subject and body of a salesperson's reminder. `when` is the formatted local date and time, `zone` the time zone label. */
 export function salespersonReminderEmail(input: {
   stage: ReminderStage;
@@ -54,6 +46,8 @@ export function salespersonReminderEmail(input: {
   zone: string;
   joinUrl?: string | null;
   calendarUrl?: string | null;
+  brand?: EmailBrand;
+  settingsUrl?: string | null;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
@@ -64,20 +58,27 @@ export function salespersonReminderEmail(input: {
     input.stage === "24h"
       ? `this is a reminder that you have ${title} on ${input.when} (${input.zone} time).`
       : `${title} starts soon, on ${input.when} (${input.zone} time).`;
-  const text = [
-    greeting,
-    line,
-    input.joinUrl ? `Join the meeting: ${input.joinUrl}` : "",
-    input.calendarUrl ? `Open your CRM calendar: ${input.calendarUrl}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  const link = (href: string, label: string) =>
-    `<p style="margin:0 0 12px"><a href="${escapeHtml(href)}" style="color:#2563eb">${escapeHtml(label)}</a></p>`;
-  const html =
-    `<p style="margin:0 0 12px">${escapeHtml(greeting)}</p>` +
-    `<p style="margin:0 0 12px">${escapeHtml(line)}</p>` +
-    (input.joinUrl ? link(input.joinUrl, "Join the meeting") : "") +
-    (input.calendarUrl ? link(input.calendarUrl, "Open your CRM calendar") : "");
-  return { subject, text, html };
+  return renderNotificationEmail(
+    {
+      subject,
+      preheader: `${title}, ${input.when}`,
+      heading: input.stage === "24h" ? `Tomorrow: ${title}` : `Starting soon: ${title}`,
+      intro: [greeting, line],
+      rows: [
+        { label: "When", value: `${input.when} (${input.zone})` },
+        ...(input.joinUrl ? [{ label: "Join the meeting", value: input.joinUrl, href: input.joinUrl }] : []),
+      ],
+      button: input.joinUrl
+        ? { label: "Join the meeting", href: input.joinUrl }
+        : input.calendarUrl
+          ? { label: "Open your CRM calendar", href: input.calendarUrl }
+          : null,
+      ...(input.joinUrl && input.calendarUrl
+        ? { sections: [{ rows: [{ label: "CRM calendar", value: "Open your CRM calendar", href: input.calendarUrl }] }] }
+        : {}),
+      footerNote: "Reminders for your meetings and demos in the CRM.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+    { settingsUrl: input.settingsUrl },
+  );
 }

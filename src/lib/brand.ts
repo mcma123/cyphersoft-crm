@@ -5,4 +5,4 @@ export const PRODUCT_NAME = "Cyphersoft CRM";
 export const COMPANY_NAME = "Cyphersoft";
 
 /** Contact address on the legal pages. */
-export const CONTACT_EMAIL = "info@cyphersoft.co.za";
+export const CONTACT_EMAIL = "info@cypher-soft.co.za";

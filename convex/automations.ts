@@ -16,7 +16,8 @@ import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { ensurePrimaryLeadOpportunity } from "./leadOpportunity.lib";
 import { activeOpportunityLeadStatuses } from "./leadOpportunityRules.lib";
 import { canonicalizeLeadInput } from "./leads";
-import { captureFields, captureKeysFor, leadMapping, stepsCreateLeads } from "./automations.lib";
+import { AUTOMATION_TEMPLATE_INFO, captureFields, captureKeysFor, leadMapping, stepsCreateLeads } from "./automations.lib";
+import { notifyAutomationApprovers, notifyAutomationDecision } from "./notificationEmails";
 import {
   automationConfigValidator,
   automationStatusValidator,
@@ -111,6 +112,7 @@ export const submitForApproval = mutation({
       reviewNote: undefined,
       updatedAt: new Date().toISOString(),
     });
+    await notifyAutomationApprovers(ctx, row, AUTOMATION_TEMPLATE_INFO[row.template].title);
     return null;
   },
 });
@@ -125,11 +127,13 @@ export const sendBackToDraft = mutation({
     if (!row) throw new ConvexError("That automation no longer exists.");
     if (row.status !== "pending_approval")
       throw new ConvexError("Only automations waiting for approval can be sent back.");
+    const note = args.note.trim().slice(0, 500);
     await ctx.db.patch(row._id, {
       status: "draft",
-      reviewNote: args.note.trim().slice(0, 500) || undefined,
+      reviewNote: note || undefined,
       updatedAt: new Date().toISOString(),
     });
+    await notifyAutomationDecision(ctx, { automation: row, decision: "sent_back", reviewer: user, note });
     return null;
   },
 });
@@ -199,9 +203,11 @@ export const setStatus = internalMutation({
     automationId: v.id("crm_automations"),
     status: automationStatusValidator,
     approvedByName: v.optional(v.string()),
+    approvedByUserId: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
     const now = new Date().toISOString();
+    const before = await ctx.db.get(args.automationId);
     await ctx.db.patch(args.automationId, {
       status: args.status,
       lastError: undefined,
@@ -210,6 +216,13 @@ export const setStatus = internalMutation({
         : {}),
       updatedAt: now,
     });
+    if (before && args.status === "active" && before.status !== "active" && args.approvedByUserId && args.approvedByName) {
+      await notifyAutomationDecision(ctx, {
+        automation: before,
+        decision: "approved",
+        reviewer: { _id: args.approvedByUserId, fullName: args.approvedByName },
+      });
+    }
     return null;
   },
 });

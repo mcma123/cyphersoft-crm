@@ -245,6 +245,7 @@ export const activateAutomation = action({
       automationId: row._id,
       status: "active",
       approvedByName: actor.fullName,
+      approvedByUserId: actor._id,
     });
     return null;
   },

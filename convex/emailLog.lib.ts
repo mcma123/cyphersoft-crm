@@ -20,6 +20,15 @@ export const EMAIL_LOG_KINDS = [
   "meeting_reminder",
   // Task owner's own reminder at the task's reminder time (taskReminderEmailActions.ts).
   "task_reminder",
+  // Automated notifications (notificationEmailActions.ts).
+  "lead_assigned",
+  "task_digest",
+  "automation_approval",
+  "automation_status",
+  "social_failure",
+  "weekly_pipeline",
+  "welcome",
+  "test_email",
 ] as const;
 export type EmailLogKind = (typeof EMAIL_LOG_KINDS)[number];
 
@@ -38,6 +47,14 @@ export const EMAIL_LOG_KIND_LABELS: Record<EmailLogKind, string> = {
   bucket_alert: "Bucket alert",
   meeting_reminder: "Meeting reminder",
   task_reminder: "Task reminder",
+  lead_assigned: "Assigned to you",
+  task_digest: "Daily task digest",
+  automation_approval: "Automation approval",
+  automation_status: "Automation decision",
+  social_failure: "Social post problem",
+  weekly_pipeline: "Weekly pipeline",
+  welcome: "Welcome",
+  test_email: "Test email",
 };
 
 export type EmailLogStatus = "sent" | "failed";

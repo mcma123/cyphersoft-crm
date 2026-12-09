@@ -14,6 +14,7 @@ import {
   replyWindowEndsAt,
 } from "./whatsapp.lib";
 import { canManageWhatsApp, requireViewer } from "./whatsappSends";
+import { notifyAssignment } from "./notificationEmails";
 
 const LIST_LIMIT = 50;
 const SCAN_LIMIT = 300;
@@ -201,7 +202,16 @@ export const reassignThread = mutation({
     const thread = await requireThread(ctx, viewer, args.threadId);
     const owner = await ctx.db.get(args.ownerUserId);
     if (!owner || owner.status !== "active") throw new ConvexError("Choose an active user.");
+    const changedOwner = thread.ownerUserId !== owner._id;
     await ctx.db.patch(thread._id, { ownerUserId: owner._id });
+    if (changedOwner) {
+      await notifyAssignment(ctx, {
+        owner,
+        actor: viewer,
+        kind: "whatsapp",
+        records: [{ id: thread._id, label: thread.displayName || thread.phone, detail: [thread.company, thread.phone].filter(Boolean).join(" · ") || null }],
+      });
+    }
     return { ownerName: owner.fullName };
   },
 });

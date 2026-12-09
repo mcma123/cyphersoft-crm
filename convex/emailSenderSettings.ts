@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { appendAdminAuditEvent } from "./adminAudit.lib";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { loadCompanyProfile } from "./companyProfile";
@@ -97,6 +98,8 @@ export const updateMyEmailSettings = mutation({
         updatedAt: now,
         updatedByUserId: viewer._id,
       });
+      // First time this user's email is set up: send the welcome email (never contains a password).
+      await ctx.scheduler.runAfter(0, internal.notificationEmailActions.sendWelcome, { userId: viewer._id });
     }
     await appendAdminAuditEvent(ctx, {
       occurredAt: now,

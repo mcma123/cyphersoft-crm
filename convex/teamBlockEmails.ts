@@ -15,7 +15,7 @@ import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { bookingInviteIcs } from "./bookingSlots.lib";
 import { teamBlockEmail, teamBlockSourceRef } from "./teamBlock.lib";
-import { loadSystemSenderName } from "./companyProfileActions";
+import { loadEmailBrand, loadSystemSenderName } from "./companyProfileActions";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
@@ -35,6 +35,7 @@ export const sendTeamBlock = internalAction({
   handler: async (ctx, args): Promise<{ sent: number; failed: number }> => {
     // Company Profile system sender name (logged sender and invite organizer).
     const systemSenderName = await loadSystemSenderName(ctx);
+    const { brand } = await loadEmailBrand(ctx);
     const result = { sent: 0, failed: 0 };
     const context = await ctx.runQuery(internal.calendar.getTeamBlockNoticeContext, {
       eventId: args.eventId,
@@ -61,6 +62,7 @@ export const sendTeamBlock = internalAction({
       const sourceRef = teamBlockSourceRef(String(args.eventId), args.kind, String(recipient.userId));
       const calendarAttached = args.kind === "blocked" && Boolean(from && recipient.email);
       const built = teamBlockEmail({
+          brand,
         kind: args.kind,
         recipientName: recipient.name,
         blockedByName: context.blockedByName,

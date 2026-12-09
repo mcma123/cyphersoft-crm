@@ -1,5 +1,6 @@
 // "Demo rescheduled" notices (demoRescheduleEmails.sendRescheduled): who gets one and what it says.
-// Import-free so Convex functions, the node action and tests share it.
+// Imports only the pure email layout, so Convex functions, the node action and tests share it.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export type RescheduleRecipient = {
   role: "customer" | "team" | "guest";
@@ -49,15 +50,6 @@ export function rescheduleRecipients(input: {
   return recipients;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 export function demoRescheduledEmail(input: {
   /** "meeting_link": the demo didn't move; this sends its (new) online meeting link. */
   purpose?: "rescheduled" | "meeting_link";
@@ -77,6 +69,7 @@ export function demoRescheduledEmail(input: {
   crmUrl?: string | null;
   /** Live Company Profile sign-off. */
   emailSignOff: string;
+  brand?: EmailBrand;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hello,";
@@ -113,28 +106,37 @@ export function demoRescheduledEmail(input: {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const paragraph = (value: string) =>
-    `<p style="margin:0 0 12px">${escapeHtml(value).replace(/\n/g, "<br>")}</p>`;
-  const html =
-    paragraph(greeting) +
-    paragraph(moved) +
-    (details.length ? paragraph(details.join("\n")) : "") +
-    notes
-      .map((note) =>
-        input.joinUrl && note.endsWith(input.joinUrl)
-          ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.joinUrl)}" style="color:#2563eb">Join the meeting</a></p>`
-          : paragraph(note),
-      )
-      .join("") +
-    (input.crmUrl
-      ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.crmUrl)}" style="color:#2563eb">View it in the CRM</a></p>`
-      : "") +
-    paragraph(`Kind regards\n${input.emailSignOff}`);
-  return {
-    subject,
-    text,
-    html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827">${html}</div>`,
-  };
+  const { html } = renderNotificationEmail(
+    {
+      subject,
+      preheader: moved,
+      heading: linkOnly ? `Online meeting link: ${organization}` : `Demo rescheduled: ${organization}`,
+      intro: [greeting, moved],
+      rows: [
+        { label: "When", value: `${input.when} (${input.zone})` },
+        ...(input.previousWhen && !linkOnly ? [{ label: "Was", value: input.previousWhen }] : []),
+        ...(input.productLabel.trim() ? [{ label: "Product", value: input.productLabel.trim() }] : []),
+        ...(input.demoType.trim() ? [{ label: "Demo type", value: input.demoType.trim() }] : []),
+        ...(input.changedByName.trim() ? [{ label: "Changed by", value: input.changedByName.trim() }] : []),
+        ...(input.joinUrl ? [{ label: "Join the meeting", value: input.joinUrl, href: input.joinUrl }] : []),
+      ],
+      sections: [
+        {
+          paragraphs: [
+            ...notes.filter((note) => !(input.joinUrl && note.endsWith(input.joinUrl))),
+            `Kind regards\n${input.emailSignOff}`,
+          ],
+        },
+      ],
+      button: input.joinUrl
+        ? { label: "Join the meeting", href: input.joinUrl }
+        : input.crmUrl
+          ? { label: "View it in the CRM", href: input.crmUrl }
+          : null,
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+  );
+  return { subject, text, html };
 }
 
 /** Log sourceRef and Resend idempotency key: one notice per person per reschedule. */

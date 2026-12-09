@@ -27,6 +27,7 @@
     "test:call-log": "node --test --experimental-strip-types tests/call-log.test.ts",
     "test:meet-transcripts": "node --test --experimental-strip-types tests/meet-transcripts.test.ts",
     "test:social": "node --test --experimental-strip-types tests/social-lib.test.ts",
+    "test:notifications": "node --test --experimental-strip-types tests/notification-emails.test.ts",
     "test:automations": "node --test --experimental-strip-types tests/automations-lib.test.ts",
     "test:ai-tool-policy": "node --test --experimental-strip-types tests/ai-tool-policy.test.ts",
     "test:ai-tool-results": "node --test --experimental-strip-types tests/ai-tool-results.test.ts",

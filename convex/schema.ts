@@ -208,6 +208,21 @@ export default defineSchema({
     updatedByUserId: v.id("users"),
   }).index("by_userId", ["userId"]),
 
+  // Which automated notification emails each user wants (notificationEmails.ts). A missing key means on.
+  user_notification_settings: defineTable({
+    userId: v.id("users"),
+    prefs: v.object({
+      leadAssigned: v.optional(v.boolean()),
+      taskDigest: v.optional(v.boolean()),
+      taskReminders: v.optional(v.boolean()),
+      meetingReminders: v.optional(v.boolean()),
+      approvals: v.optional(v.boolean()),
+      socialFailures: v.optional(v.boolean()),
+      weeklyPipeline: v.optional(v.boolean()),
+    }),
+    updatedAt: v.string(),
+  }).index("by_userId", ["userId"]),
+
   user_email_settings: defineTable({
     userId: v.id("users"),
     localPart: v.string(),
@@ -448,6 +463,14 @@ export default defineSchema({
       v.literal("bucket_alert"),
       v.literal("task_reminder"),
       v.literal("meeting_reminder"),
+      v.literal("lead_assigned"),
+      v.literal("task_digest"),
+      v.literal("automation_approval"),
+      v.literal("automation_status"),
+      v.literal("social_failure"),
+      v.literal("weekly_pipeline"),
+      v.literal("welcome"),
+      v.literal("test_email"),
     ),
     status: v.union(v.literal("sent"), v.literal("failed")),
     senderUserId: v.optional(v.id("users")),

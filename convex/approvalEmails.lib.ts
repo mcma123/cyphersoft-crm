@@ -1,4 +1,5 @@
 import { PRODUCT_NAME } from "./brand.lib.ts";
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 // Internal approval emails that go out with the Quotes bell notifications (quote review and
 // invoice-conversion requests/outcomes). Import-free so the browser and Node tests can load it.
@@ -31,19 +32,12 @@ export type ApprovalEmailInput = {
   note?: string | null;
   /** Absolute CRM origin (e.g. https://crm.example.com) or null when not configured. */
   appUrl: string | null;
+  brand?: EmailBrand;
+  settingsUrl?: string | null;
 };
 
 const zar = (value: number) =>
   `R ${value.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 /** The CRM page each email opens; matches quoteNotificationSearch (Quotes bell navigation). */
 export function approvalPath(event: ApprovalEvent, quoteIds: readonly string[]) {
@@ -120,37 +114,19 @@ export function buildApprovalEmail(event: ApprovalEvent, input: ApprovalEmailInp
   const link = input.appUrl
     ? `${input.appUrl.replace(/\/+$/, "")}${approvalPath(event, input.quotes.map((quote) => quote.id))}`
     : null;
-  const lines = input.quotes.map((quote) => `${quote.number} · ${quote.organization} · ${zar(quote.totalZar)}`);
-
-  const text = [
-    lead,
-    "",
-    ...lines,
-    ...(note ? ["", `Note from ${input.actorName}:`, note] : []),
-    ...(link ? ["", `${action}: ${link}`] : []),
-  ].join("\n");
-
-  const rows = input.quotes
-    .map(
-      (quote) =>
-        `<tr><td style="padding:6px 12px 6px 0;font-weight:600">${escapeHtml(quote.number)}</td>` +
-        `<td style="padding:6px 12px 6px 0">${escapeHtml(quote.organization)}</td>` +
-        `<td style="padding:6px 0;text-align:right;white-space:nowrap">${escapeHtml(zar(quote.totalZar))}</td></tr>`,
-    )
-    .join("");
-  const html =
-    `<!doctype html><html lang="en"><body style="margin:0;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.6">` +
-    `<div style="max-width:600px;margin:0 auto;padding:24px"><div style="background:#ffffff;padding:24px;border-radius:12px">` +
-    `<p style="margin:0 0 16px">${escapeHtml(lead)}</p>` +
-    `<table style="border-collapse:collapse;font-size:14px;margin:0 0 16px">${rows}</table>` +
-    (note
-      ? `<p style="margin:0 0 4px;font-size:13px;color:#64748b">Note from ${escapeHtml(input.actorName)}:</p>` +
-        `<blockquote style="margin:0 0 16px;padding:8px 12px;border-left:3px solid #cbd5e1;background:#f1f5f9;white-space:pre-wrap">${escapeHtml(note)}</blockquote>`
-      : "") +
-    (link
-      ? `<p style="margin:0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0f6b57;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">${escapeHtml(action)}</a></p>`
-      : "") +
-    `</div><p style="margin:16px 0 0;text-align:center;color:#94a3b8;font-size:12px">Sent automatically by ${PRODUCT_NAME}</p></div></body></html>`;
-
-  return { subject: subject.replace(/[\r\n]+/g, " "), text, html };
+  const oneLine = subject.replace(/[\r\n]+/g, " ");
+  return renderNotificationEmail(
+    {
+      subject: oneLine,
+      preheader: lead,
+      heading: oneLine,
+      intro: [lead],
+      items: input.quotes.map((quote) => ({ title: `${quote.number} · ${quote.organization} · ${zar(quote.totalZar)}` })),
+      sections: note ? [{ paragraphs: [`Note from ${input.actorName}:\n${note}`] }] : [],
+      button: link ? { label: action, href: link } : null,
+      footerNote: `Sent automatically by ${PRODUCT_NAME} with the Quotes notifications.`,
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+    { settingsUrl: input.settingsUrl },
+  );
 }

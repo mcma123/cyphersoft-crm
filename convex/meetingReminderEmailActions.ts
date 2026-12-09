@@ -11,6 +11,8 @@ import { meetingReminderSourceRef, salespersonReminderEmail } from "./meetingRem
 import { calendarLinks, withCalendarLinks } from "./addToCalendar.lib";
 import { meetingInviteAttachment, meetingInviteUid } from "./bookingSlots.lib";
 import { loadCompanyProfileForAction } from "./companyProfileActions";
+import { notificationSettingsUrl } from "./emailLayout.lib";
+import { brandFromProfile } from "./notificationEmails.lib";
 
 function senderAddress(from: string) {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
@@ -46,8 +48,26 @@ export const sendDue = internalAction({
     const resend = apiKey ? new Resend(apiKey) : null;
     const origin = crmAppOrigin();
     const calendarUrl = origin ? `${origin}/calendar` : null;
+    const brand = brandFromProfile(profile);
+    const settingsUrl = notificationSettingsUrl(origin);
+    const optedOut = new Set(
+      await ctx.runQuery(internal.notificationEmails.isEnabledFor, {
+        userIds: due.map((item) => item.userId),
+        preference: "meetingReminders",
+      }),
+    );
 
     for (const [index, item] of due.entries()) {
+      if (optedOut.has(item.userId)) {
+        // Switched off in Settings > Notifications; the in-app pop-up still shows.
+        await ctx.runMutation(internal.meetingReminderEmails.markSent, {
+          userId: item.userId,
+          meetingId: item.meeting.id,
+          stage: item.stage,
+          startAt: item.meeting.startAt,
+        });
+        continue;
+      }
       const startMs = Date.parse(item.meeting.startAt);
       const sourceRef = meetingReminderSourceRef(String(item.userId), item.meeting.id, item.stage, startMs);
       // STANDARD: every reminder attaches the meeting's invite.ics (with or without a join link), so
@@ -65,6 +85,8 @@ export const sendDue = internalAction({
           zone: item.timeZone.replace(/_/g, " "),
           joinUrl: item.meeting.joinUrl,
           calendarUrl,
+          brand,
+          settingsUrl,
         }),
         calendarLinks({
           title: item.meeting.title,

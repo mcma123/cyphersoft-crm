@@ -1,6 +1,7 @@
-// Task due time and reminder rules shared by Convex, the browser and node tests. Import-free.
+// Task due time and reminder rules shared by Convex, the browser and node tests. Imports only the pure email layout.
 // `dueDate` stays a YYYY-MM-DD day; `dueTime` is an optional HH:mm in the workspace time zone;
 // `reminderAt` is the UTC instant the reminder fires, computed from the two and a preset.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export const TASK_REMINDER_PRESETS = [
   { minutes: 0, label: "At due time" },
@@ -106,15 +107,6 @@ export function taskReminderEmailDue(
   return taskReminderDue(task, now) && task.reminderEmailSentFor !== task.reminderAt;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 /** "Call · Mizo Melezwa Ntamnani" style headline for a task reminder. */
 export function taskReminderHeadline(task: { type: string; title: string; contactName?: string | null }) {
   const who = (task.contactName ?? "").trim();
@@ -131,27 +123,30 @@ export function taskReminderEmail(input: {
   relatedLabel?: string | null;
   due: string;
   taskUrl?: string | null;
+  brand?: EmailBrand;
+  settingsUrl?: string | null;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const headline = taskReminderHeadline(input);
   const subject = `Reminder: ${headline}${input.due ? ` at ${input.due}` : ""}`.replace(/[\r\n]+/g, " ");
-  const lines = [
-    `${firstName ? `Hi ${firstName},` : "Hi,"}`,
-    "",
-    `This is your reminder for the ${input.type.toLowerCase()} task "${input.title.trim() || input.type}".`,
-    "",
-    ...(input.due ? [`Due: ${input.due}`] : []),
-    ...(input.contactName ? [`Contact: ${input.contactName}`] : []),
-    ...(input.relatedLabel ? [`Related record: ${input.relatedLabel}`] : []),
-  ];
-  const text = [...lines, ...(input.taskUrl ? ["", `Open the task: ${input.taskUrl}`] : [])].join("\n");
-  const html = [
-    ...lines.map((line) => (line ? `<p style="margin:0 0 8px">${escapeHtml(line)}</p>` : "")),
-    ...(input.taskUrl
-      ? [
-          `<p style="margin:16px 0 0"><a href="${escapeHtml(input.taskUrl)}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open the task</a></p>`,
-        ]
-      : []),
-  ].join("\n");
-  return { subject, text, html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a">${html}</div>` };
+  return renderNotificationEmail(
+    {
+      subject,
+      preheader: `${input.title.trim() || input.type}${input.due ? `, due ${input.due}` : ""}`,
+      heading: `Reminder: ${input.title.trim() || input.type}`,
+      intro: [
+        firstName ? `Hi ${firstName},` : "Hi,",
+        `This is your reminder for the ${input.type.toLowerCase()} task "${input.title.trim() || input.type}".`,
+      ],
+      rows: [
+        ...(input.due ? [{ label: "Due", value: input.due }] : []),
+        ...(input.contactName ? [{ label: "Contact", value: input.contactName }] : []),
+        ...(input.relatedLabel ? [{ label: "Related record", value: input.relatedLabel }] : []),
+      ],
+      button: input.taskUrl ? { label: "Open the task", href: input.taskUrl } : null,
+      footerNote: "You set this reminder on the task in the CRM.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+    { settingsUrl: input.settingsUrl },
+  );
 }

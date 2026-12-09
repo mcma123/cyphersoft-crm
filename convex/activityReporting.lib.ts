@@ -83,7 +83,20 @@ export function reconcileActivityCounts(recordedTotal: number, identifiedTotal: 
 
 // Internal emails (approval requests, bucket alerts, salesperson meeting reminders) and automatic booking confirmations and
 // reminders are not counted as a person's customer emails; meeting invitations they send are.
-const INTERNAL_EMAIL_KINDS = new Set(["approval", "bucket_alert", "meeting_reminder", "task_reminder"]);
+const INTERNAL_EMAIL_KINDS = new Set([
+  "approval",
+  "bucket_alert",
+  "meeting_reminder",
+  "task_reminder",
+  "lead_assigned",
+  "task_digest",
+  "automation_approval",
+  "automation_status",
+  "social_failure",
+  "weekly_pipeline",
+  "welcome",
+  "test_email",
+]);
 
 export function isCustomerEmailSent(row: { kind: string; status: string; sourceRef: string }) {
   if (row.status !== "sent" || INTERNAL_EMAIL_KINDS.has(row.kind)) return false;

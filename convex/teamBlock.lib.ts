@@ -1,14 +1,6 @@
 // Emails telling everyone that time was blocked (or freed) for the whole team on the Calendar.
-// Import-free so Convex functions and node tests share it.
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+// Imports only the pure email layout, so Convex functions and node tests share it.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export function teamBlockEmail(input: {
   kind: "blocked" | "removed";
@@ -21,6 +13,7 @@ export function teamBlockEmail(input: {
   joinUrl?: string | null;
   crmUrl?: string | null;
   calendarAttached?: boolean;
+  brand?: EmailBrand;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
@@ -42,22 +35,24 @@ export function teamBlockEmail(input: {
   const text = [greeting, line, ...notes, input.crmUrl ? `View it in the CRM: ${input.crmUrl}` : ""]
     .filter(Boolean)
     .join("\n\n");
-  const paragraph = (value: string) => `<p style="margin:0 0 12px">${escapeHtml(value)}</p>`;
-  const link = (href: string, label: string) =>
-    `<p style="margin:0 0 12px"><a href="${escapeHtml(href)}" style="color:#2563eb">${escapeHtml(label)}</a></p>`;
-  const html =
-    paragraph(greeting) +
-    paragraph(line) +
-    (removed || !input.joinUrl ? "" : link(input.joinUrl, "Join the meeting")) +
-    (!removed && input.calendarAttached
-      ? paragraph("A calendar invitation is attached, so it shows in your calendar.")
-      : "") +
-    (input.crmUrl ? link(input.crmUrl, "View it in the CRM") : "");
-  return {
-    subject,
-    text,
-    html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827">${html}</div>`,
-  };
+  const { html } = renderNotificationEmail(
+    {
+      subject,
+      preheader: line,
+      heading: removed ? `Team time freed: ${title}` : `Team time blocked: ${title}`,
+      intro: [greeting, line],
+      rows: [
+        { label: "When", value: `${input.when} (${input.zone})` },
+        ...(!removed && input.joinUrl ? [{ label: "Join the meeting", value: input.joinUrl, href: input.joinUrl }] : []),
+      ],
+      sections:
+        !removed && input.calendarAttached ? [{ paragraphs: ["A calendar invitation is attached, so it shows in your calendar."] }] : [],
+      button: input.crmUrl ? { label: "View it in the CRM", href: input.crmUrl } : null,
+      footerNote: "Sent to the whole team when time is blocked on the CRM calendar.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+  );
+  return { subject, text, html };
 }
 
 /** Log sourceRef and Resend idempotency key: one email per person per change. */

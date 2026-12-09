@@ -1,4 +1,6 @@
-// "New leads in the bucket" email to the sales team. Import-free so node tests can load it.
+// "New leads in the bucket" email to the sales team. Imports only the pure email layout, so node
+// tests can load it.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand, type EmailItem } from "./emailLayout.lib.ts";
 
 /**
  * One lead as named in the alert (no contact details). `returningOwner` is set for an existing Lead
@@ -23,15 +25,6 @@ function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function leadLabel(lead: BucketAlertLead) {
   const name = lead.name.trim();
   const organization = lead.organization.trim();
@@ -45,6 +38,8 @@ export function buildBucketAlertEmail(input: {
   bucketTotal: number;
   bucketName: string;
   appUrl: string | null;
+  brand?: EmailBrand;
+  settingsUrl?: string | null;
 }) {
   const origin = input.appUrl ? input.appUrl.replace(/\/+$/, "") : null;
   const leadsUrl = origin ? `${origin}/leads` : null;
@@ -95,32 +90,29 @@ export function buildBucketAlertEmail(input: {
     ...(leadsUrl ? ["", `Open Leads: ${leadsUrl}`] : []),
   ].join("\n");
 
-  const htmlList = (leads: BucketAlertLead[], more: number, word: string) => {
-    const rows = leads
-      .map((lead) => {
-        const url = leadUrl(lead);
-        const label = escapeHtml(leadLabel(lead));
-        const extra = suffix(lead);
-        return (
-          `<li style="margin:0 0 6px">${url ? `<a href="${escapeHtml(url)}" style="color:#2563eb">${label}</a>` : label}` +
-          (extra ? ` <span style="color:#64748b">(${escapeHtml(extra)})</span>` : "") +
-          `</li>`
-        );
-      })
-      .join("");
-    return `<ul style="margin:0 0 12px;padding-left:20px">${rows}${more > 0 ? `<li>and ${escapeHtml(plural(more, word))}</li>` : ""}</ul>`;
-  };
-  const html = [
-    ...(count > 0 ? [`<p style="margin:0 0 12px">${escapeHtml(intro)}</p>`, htmlList(listedFresh, moreFresh, "more lead")] : []),
-    ...(returning.length > 0
-      ? [`<p style="margin:0 0 12px">${escapeHtml(returningIntro)}</p>`, htmlList(listedReturning, moreReturning, "more returning lead")]
-      : []),
-    ...outro.map((line) => `<p style="margin:0 0 12px">${escapeHtml(line)}</p>`),
-    ...(leadsUrl
-      ? [`<p style="margin:16px 0 0"><a href="${escapeHtml(leadsUrl)}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open Leads</a></p>`]
-      : []),
-  ].join("\n");
-  return { subject, text, html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a">${html}</div>` };
+  const items = (leads: BucketAlertLead[], more: number, word: string): EmailItem[] => [
+    ...leads.map((lead) => ({ title: leadLabel(lead), detail: suffix(lead) || null, href: leadUrl(lead) })),
+    ...(more > 0 ? [{ title: `and ${plural(more, word)}` }] : []),
+  ];
+  const { html } = renderNotificationEmail(
+    {
+      subject,
+      preheader: count > 0 ? intro : returningIntro,
+      heading: count > 0 ? `${plural(count, "new lead")} in the bucket` : `${plural(returning.length, "returning lead")}`,
+      sections: [
+        ...(count > 0 ? [{ paragraphs: [intro], items: items(listedFresh, moreFresh, "more lead") }] : []),
+        ...(returning.length > 0
+          ? [{ paragraphs: [returningIntro], items: items(listedReturning, moreReturning, "more returning lead") }]
+          : []),
+        { paragraphs: outro },
+      ],
+      button: leadsUrl ? { label: "Open Leads", href: leadsUrl } : null,
+      footerNote: "Sent to the sales team when new lead-form leads arrive.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+    { settingsUrl: input.settingsUrl },
+  );
+  return { subject, text, html };
 }
 
 /** A queued lead in the daily summary, with the lead form it came from. */
@@ -137,6 +129,8 @@ export function buildDailyDigestEmail(input: {
   bucketTotal: number;
   bucketName: string;
   appUrl: string | null;
+  brand?: EmailBrand;
+  settingsUrl?: string | null;
 }) {
   if (!input.leads.length) return null;
   const origin = input.appUrl ? input.appUrl.replace(/\/+$/, "") : null;
@@ -185,26 +179,23 @@ export function buildDailyDigestEmail(input: {
     ...(leadsUrl ? ["", `Open Leads: ${leadsUrl}`] : []),
   ].join("\n");
 
-  const html = [
-    ...sections.flatMap((section) => [
-      `<p style="margin:0 0 12px">${escapeHtml(section.intro)}</p>`,
-      `<ul style="margin:0 0 16px;padding-left:20px">${section.leads
-        .map((lead) => {
-          const url = leadUrl(lead);
-          const label = escapeHtml(leadLabel(lead));
-          const extra = suffix(lead);
-          return (
-            `<li style="margin:0 0 6px">${url ? `<a href="${escapeHtml(url)}" style="color:#2563eb">${label}</a>` : label}` +
-            (extra ? ` <span style="color:#64748b">(${escapeHtml(extra)})</span>` : "") +
-            `</li>`
-          );
-        })
-        .join("")}</ul>`,
-    ]),
-    ...outro.map((line) => `<p style="margin:0 0 12px">${escapeHtml(line)}</p>`),
-    ...(leadsUrl
-      ? [`<p style="margin:16px 0 0"><a href="${escapeHtml(leadsUrl)}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open Leads</a></p>`]
-      : []),
-  ].join("\n");
-  return { subject, text, html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a">${html}</div>` };
+  const { html } = renderNotificationEmail(
+    {
+      subject,
+      preheader: sections[0]?.intro,
+      heading: "Today's new leads",
+      sections: [
+        ...sections.map((section) => ({
+          paragraphs: [section.intro],
+          items: section.leads.map((lead) => ({ title: leadLabel(lead), detail: suffix(lead) || null, href: leadUrl(lead) })),
+        })),
+        { paragraphs: outro },
+      ],
+      button: leadsUrl ? { label: "Open Leads", href: leadsUrl } : null,
+      footerNote: "The daily summary of new lead-form leads for the sales team.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+    { settingsUrl: input.settingsUrl },
+  );
+  return { subject, text, html };
 }

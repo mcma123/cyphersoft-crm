@@ -33,6 +33,7 @@ export const listDue = internalQuery({
         dueDate: task.dueDate,
         dueTime: task.dueTime ?? null,
         reminderAt: task.reminderAt,
+        ownerUserId: owner._id,
         ownerName: owner.fullName,
         email: settings?.emailAddress ?? null,
       });

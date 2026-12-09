@@ -1,6 +1,7 @@
 // Adding and removing people on an existing meeting or demo (calendar.ts, calendarIntegrations.ts)
 // and mapping Google Calendar attendee changes back into the CRM (calendarSync.ts).
-// Import-free so Node tests can load it.
+// Imports only the pure email layout, so Node tests can load it.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export const MAX_MEETING_ATTENDEES = 50;
 
@@ -144,15 +145,6 @@ export function googleInstant(value?: { dateTime?: string; date?: string } | nul
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 /** "You've been added" notice for a CRM team member. `when` is the formatted local date and time. */
 export function addedToMeetingEmail(input: {
   recipientName: string;
@@ -165,6 +157,7 @@ export function addedToMeetingEmail(input: {
   googleInvite?: boolean;
   /** A calendar invitation (.ics) is attached because no Google invitation is sent. */
   calendarAttached?: boolean;
+  brand?: EmailBrand;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
@@ -185,16 +178,22 @@ export function addedToMeetingEmail(input: {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const paragraph = (value: string) => `<p style="margin:0 0 12px">${escapeHtml(value)}</p>`;
-  const link = (href: string, label: string) =>
-    `<p style="margin:0 0 12px"><a href="${escapeHtml(href)}" style="color:#2563eb">${escapeHtml(label)}</a></p>`;
-  const html =
-    paragraph(greeting) +
-    paragraph(line) +
-    (inviteLine ? paragraph(inviteLine) : "") +
-    (input.joinUrl ? link(input.joinUrl, "Join the meeting") : "") +
-    (input.crmUrl ? link(input.crmUrl, "View it in the CRM") : "");
-  return { subject, text, html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827">${html}</div>` };
+  const { html } = renderNotificationEmail(
+    {
+      subject,
+      preheader: line,
+      heading: `You've been added to ${title}`,
+      intro: [greeting, line, ...(inviteLine ? [inviteLine] : [])],
+      rows: [
+        { label: "When", value: `${input.when} (${input.zone})` },
+        ...(input.joinUrl ? [{ label: "Join the meeting", value: input.joinUrl, href: input.joinUrl }] : []),
+      ],
+      button: input.crmUrl ? { label: "View it in the CRM", href: input.crmUrl } : null,
+      footerNote: "Sent when a colleague adds you to a meeting in the CRM.",
+    },
+    input.brand ?? DEFAULT_EMAIL_BRAND,
+  );
+  return { subject, text, html };
 }
 
 /** Log sourceRef and Resend idempotency key: one notice per person per change. */

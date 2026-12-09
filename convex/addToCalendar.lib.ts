@@ -108,7 +108,10 @@ export function withCalendarLinks<T extends { text: string; html: string }>(
   const note = options?.inviteAttached ? INVITE_ATTACHED_TEXT : "";
   const block =
     addToCalendarHtml(links) + (note ? `<p style="margin:0 0 12px;color:#4b5563">${escapeHtml(note)}</p>` : "");
-  const html = /<\/body>/i.test(email.html)
+  // Branded layout (emailLayout.lib.ts): inside the card, where the layout leaves a slot.
+  const html = email.html.includes("<!--crm-extra-->")
+    ? email.html.replace("<!--crm-extra-->", `${block}<!--crm-extra-->`)
+    : /<\/body>/i.test(email.html)
     ? email.html.replace(/<\/body>/i, `${block}</body>`)
     : /<\/div>\s*$/.test(email.html)
       ? email.html.replace(/<\/div>\s*$/, `${block}</div>`)

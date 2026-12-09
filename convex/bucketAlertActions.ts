@@ -10,7 +10,7 @@ import { crmAppOrigin } from "./appUrl";
 import { bucketAlertSourceRef, buildBucketAlertEmail, buildDailyDigestEmail } from "./bucketAlerts.lib";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
-import { loadSystemSenderName } from "./companyProfileActions";
+import { loadEmailBrand, loadSystemSenderName } from "./companyProfileActions";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
@@ -149,6 +149,7 @@ export const send = internalAction({
       bucketTotal: payload.bucketTotal,
       bucketName: payload.bucketName,
       appUrl: crmAppOrigin(),
+      brand: (await loadEmailBrand(ctx)).brand,
     });
     await deliverToTeam(ctx, {
       payload,
@@ -199,6 +200,7 @@ export const sendDailyDigest = internalAction({
       bucketTotal: payload.bucketTotal,
       bucketName: payload.bucketName,
       appUrl: crmAppOrigin(),
+      brand: (await loadEmailBrand(ctx)).brand,
     });
     if (!email) return { leads: 0, sent: false };
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date());

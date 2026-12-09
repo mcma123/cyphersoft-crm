@@ -21,6 +21,9 @@ import {
   socialResultValidator,
 } from "./socialValidators";
 import { zernioConfigured } from "./zernioV2";
+import { crmAppOrigin } from "./appUrl";
+import { scheduleNotification } from "./notificationEmails";
+import { socialFailureEmail } from "./notificationEmails.lib";
 
 export function canUseSocial(user: Doc<"users">) {
   return user.status === "active" && (user.profileKey === "admin" || user.profileKey === "sales_manager");
@@ -336,6 +339,30 @@ export const applyZernioResult = internalMutation({
       lastError: failed.length ? failed.map((result) => `${result.platform}: ${result.error}`).join(" · ").slice(0, 1000) : undefined,
       updatedAt: new Date().toISOString(),
     });
+    // Tell the author once per submission when the post fails or partly fails.
+    if ((args.status === "failed" || args.status === "partial") && post.status !== args.status && failed.length) {
+      const excerpt = post.content.trim().slice(0, 140) || "Media post";
+      await scheduleNotification(ctx, {
+        kind: "social_failure",
+        userId: post.createdByUserId,
+        preference: "socialFailures",
+        content: socialFailureEmail({
+          recipientName: post.createdByName,
+          postExcerpt: excerpt.length === 140 ? `${excerpt}…` : excerpt,
+          status: args.status,
+          failures: failed.map((result) => ({
+            platform: result.platform.charAt(0).toUpperCase() + result.platform.slice(1),
+            error: result.error,
+          })),
+          postId: post._id,
+          origin: crmAppOrigin(),
+        }),
+        sourceRef: `social-${args.status}:${post._id}:${post.submitVersion}`,
+        targetType: "social_post",
+        targetId: post._id,
+        targetLabel: excerpt,
+      });
+    }
     return null;
   },
 });

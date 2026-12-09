@@ -8,7 +8,8 @@ import { crmAppOrigin } from "./appUrl";
 import { toResendSendError } from "./emailLog.lib";
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import { formatTaskDue, taskReminderEmail, taskReminderSourceRef } from "./taskSchedule.lib";
-import { loadSystemSenderName } from "./companyProfileActions";
+import { loadEmailBrand, loadSystemSenderName } from "./companyProfileActions";
+import { notificationSettingsUrl } from "./emailLayout.lib";
 
 const testMode = process.env.RESEND_TEST_MODE?.trim().toLowerCase() !== "false";
 const resendComponent = new ResendComponent(components.resend, { testMode });
@@ -34,8 +35,21 @@ export const sendDue = internalAction({
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const resend = apiKey ? new Resend(apiKey) : null;
     const origin = crmAppOrigin();
+    const { brand } = await loadEmailBrand(ctx);
+    const settingsUrl = notificationSettingsUrl(origin);
+    const optedOut = new Set(
+      await ctx.runQuery(internal.notificationEmails.isEnabledFor, {
+        userIds: due.map((item) => item.ownerUserId),
+        preference: "taskReminders",
+      }),
+    );
 
     for (const [index, item] of due.entries()) {
+      if (optedOut.has(item.ownerUserId)) {
+        // The owner switched task reminder emails off (Settings > Notifications); the in-app pop-up still shows.
+        await ctx.runMutation(internal.taskReminderEmails.markSent, { taskId: item.taskId, reminderAt: item.reminderAt });
+        continue;
+      }
       const sourceRef = taskReminderSourceRef(String(item.taskId), item.reminderAt);
       const email = taskReminderEmail({
         recipientName: item.ownerName,
@@ -45,6 +59,8 @@ export const sendDue = internalAction({
         relatedLabel: item.relatedLabel,
         due: formatTaskDue(item.dueDate, item.dueTime),
         taskUrl: origin ? `${origin}/tasks?task=${encodeURIComponent(String(item.taskId))}` : null,
+        brand,
+        settingsUrl,
       });
       const logBase = {
         kind: "task_reminder" as const,

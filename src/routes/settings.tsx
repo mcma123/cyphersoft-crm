@@ -1,4 +1,5 @@
 import { addressLinesFromText } from "../../convex/companyProfile.lib";
+import { NotificationSettingsPanel } from "@/features/notifications/ui/notification-settings-panel";
 import { DropdownSettingsPanel } from "@/features/dropdown-options/ui/dropdown-settings-panel";
 import { CompanyAiSettingsPanel, MyAiModelPanel } from "@/features/assistant/ui/ai-settings-panels";
 import { FathomConnectionPanel } from "@/features/conversations/ui/fathom-connection-panel";
@@ -249,27 +250,7 @@ function SettingsPage() {
             )}
             {active === "users" && <UserManagement />}
 
-            {active === "notifications" && (
-              <Card className="p-6">
-                <h2 className="text-base font-semibold">Notifications</h2>
-                <div className="mt-4 space-y-3">
-                  {[
-                    "New lead assigned to me",
-                    "Deal stage changed",
-                    "Task due today",
-                    "Weekly pipeline digest",
-                  ].map((notification, index) => (
-                    <div
-                      key={notification}
-                      className="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0"
-                    >
-                      <span className="text-sm">{notification}</span>
-                      <Switch defaultChecked={index < 3} />
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            )}
+            {active === "notifications" && <NotificationSettingsPanel />}
 
             {active === "security" && <SecuritySettingsPanel />}
             {active === "dropdowns" && isManager && <DropdownSettingsPanel />}

@@ -24,4 +24,9 @@ crons.interval("google meet transcripts", { minutes: 10 }, internal.meetTranscri
 // Social Media: catch publishing results a missed webhook didn't report.
 crons.interval("social post refresh", { minutes: 15 }, internal.social.dispatchRefresh, {});
 
+// Notification emails: each user's overdue tasks and tasks due today, weekdays 07:00 Johannesburg (05:00 UTC).
+crons.cron("daily task digest", "0 5 * * 1-5", internal.notificationEmailActions.sendTaskDigests, {});
+// Notification emails: last week's pipeline numbers, Mondays 07:30 Johannesburg (05:30 UTC).
+crons.cron("weekly pipeline summary", "30 5 * * 1", internal.notificationEmailActions.sendWeeklyPipeline, {});
+
 export default crons;

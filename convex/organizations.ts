@@ -1,6 +1,7 @@
 import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
+import { notifyAssignment } from "./notificationEmails";
 import { releaseDeletedDemoCalendarEvents } from "./demoMeetings";
 import type { Doc, Id } from "./_generated/dataModel";
 import { appendAdminAuditEvent, type AdminAuditEventType } from "./adminAudit.lib";
@@ -1916,6 +1917,7 @@ export const reassignOrganizations = mutation({
     const now = new Date().toISOString();
     let reassigned = 0;
     let unchanged = 0;
+    const assigned: Array<{ id: string; label: string; detail: string | null }> = [];
     for (const organizationId of organizationIds) {
       const organization = await ctx.db.get(organizationId);
       if (!organization) continue;
@@ -1946,7 +1948,9 @@ export const reassignOrganizations = mutation({
         },
       });
       reassigned += 1;
+      assigned.push({ id: organizationId, label: organization.name, detail: organization.status ?? null });
     }
+    await notifyAssignment(ctx, { owner, actor, kind: "organization", records: assigned });
 
     return { reassigned, unchanged };
   },
@@ -1963,6 +1967,7 @@ async function applyOrganizationFieldUpdate(
 ): Promise<BulkOutcomes> {
   const outcomes = new BulkOutcomes();
   let owner: Doc<"users"> | null = null;
+  const bulkAssigned: Array<{ id: string; label: string; detail: string | null }> = [];
   if (update.field === "owner") {
     await requireOrganizationAssigner(ctx);
     const ownerId = ctx.db.normalizeId("users", update.value);
@@ -2003,6 +2008,7 @@ async function applyOrganizationFieldUpdate(
           nextOwnerUserId: owner._id,
         },
       });
+      bulkAssigned.push({ id: organizationId, label: organization.name, detail: organization.status ?? null });
       outcomes.mark(organizationId, "changed");
       continue;
     }
@@ -2028,6 +2034,9 @@ async function applyOrganizationFieldUpdate(
       data: { bulk: true, changedFields: [field], previousValue: previous, nextValue: update.value },
     });
     outcomes.mark(organizationId, "changed");
+  }
+  if (owner && bulkAssigned.length) {
+    await notifyAssignment(ctx, { owner, actor, kind: "organization", records: bulkAssigned });
   }
   return outcomes;
 }

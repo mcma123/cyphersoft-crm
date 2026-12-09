@@ -267,6 +267,32 @@ This subtree contains Convex project configuration and generated artifacts for t
 
 - Contact → Lead: `leads.convertContactToLead({ contactId })` returns `{ status: created|existing|skipped, leadId?, reason? }`; `leads.convertContactsToLeads({ contactIds })` (at most 100, `uniqueBulkUpdateBatch`) returns `{ created, existing, skippedNoEmail, skippedArchived, failed }`. Both need contacts view + lead editor access, use the pure rules in `contactLead.lib.ts`, go through `canonicalizeLeadInput`, create the primary opportunity, and audit `lead.created` with `contactId`. `crm_leads.sourceContactId` links the lead to its contact.
 
+- Notification emails (2026-12-09):
+  - **Sender and layout.** Every automated CRM email (reminders, notifications, digests, approvals) uses one branded layout: `emailLayout.lib.ts` `renderNotificationEmail(content, brand, { settingsUrl })`, which returns `{ subject, html, text }`.
+    - It is pure, table-based and escapes everything. It drops non-http(s) links and leaves an `<!--crm-extra-->` slot that `withCalendarLinks` fills.
+    - The brand comes from the Company Profile through `companyProfileActions.loadEmailBrand`.
+    - The existing builders return layout HTML and keep their subjects. The bucket digests keep their exact plain text.
+    - Restyled builders: task reminder, meeting reminder, booking reminder, quote approval, bucket alerts, added to meeting, team block, demo reschedule.
+    - Production sends from `RESEND_FROM_EMAIL = Cyphersoft CRM <notifications@cypher-soft.co.za>` with `RESEND_TEST_MODE=false`. The Resend domain is `cypher-soft.co.za` (`brand.lib.ts` `DEFAULT_COMPANY_DOMAIN`).
+  - **New emails** (`notificationEmails.lib.ts` content, `notificationEmails.ts` triggers and data, `notificationEmailActions.ts` sending):
+    - **Assigned to you:** sent from `reassignLeads`, the lead and organisation bulk owner update, `reassignOrganizations`, `whatsappInbox.reassignThread` and the booking round robin `assignNextSalesperson`. One email per action lists up to 20 records. Nothing is sent when someone assigns to themselves.
+    - **Daily task digest:** cron `0 5 * * 1-5` covering overdue tasks and tasks due today, using the workspace day.
+    - **Weekly pipeline:** cron `30 5 * * 1`. Managers and admins also get a team list. Deals are matched by `ownerName`.
+    - **Automation approvals:** `submitForApproval` emails active admins and sales managers. `sendBackToDraft` and an activation through `setStatus` with `approvedByUserId` email the owner.
+    - **Social post failures:** `social.applyZernioResult` emails when the status changes to `failed` or `partial`.
+    - **Welcome:** sent the first time a user saves an address in Emails > Settings. It never contains a password.
+    - **Test email:** Settings > Notifications.
+  - **Preferences.** `user_notification_settings.prefs` holds one flag per kind; a missing key means on. Kinds: leadAssigned, taskDigest, taskReminders, meetingReminders, approvals, socialFailures, weeklyPipeline.
+    - Users edit them in Settings > Notifications (`src/features/notifications`).
+    - The task and meeting reminder senders skip users who switched them off (`notificationEmails.isEnabledFor`) and still mark the reminder as sent.
+  - **Delivery and logging.**
+    - `scheduleNotification` runs `notificationEmailActions.send` after the mutation commits.
+    - `send` checks the user, their preference, and `wasSent` (an email-log row with the same `sourceRef` already sent).
+    - It delivers through `deliverSystemEmail`, which uses the Resend component `sendEmailManually` with `idempotencyKey = sourceRef`, and retries a 429 up to 3 times.
+    - Email-log kinds: `lead_assigned`, `task_digest`, `automation_approval`, `automation_status`, `social_failure`, `weekly_pipeline`, `welcome`, `test_email`. All of them are internal, so none counts as an Activity email.
+  - **Recipient address:** `user_email_settings.emailAddress`, falling back to `users.email`.
+  - **Tests:** `npm run test:notifications`.
+
 ## Verification
 
 - `npx convex dev --once`

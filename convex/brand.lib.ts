@@ -10,7 +10,8 @@ export const PRODUCT_NAME = "Cyphersoft CRM";
 /** Default display name for automated CRM email and the Zernio webhook (`CompanyProfile.systemSenderName`). */
 export const SYSTEM_SENDER_NAME = PRODUCT_NAME;
 
-export const DEFAULT_COMPANY_DOMAIN = "cyphersoft.co.za";
+// The domain verified in Resend for CRM email (notifications@, and each salesperson's name@).
+export const DEFAULT_COMPANY_DOMAIN = "cypher-soft.co.za";
 
 export type CompanyProfile = {
   companyName: string;

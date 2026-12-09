@@ -1,5 +1,7 @@
 // Reminder emails to people who booked a meeting through a booking link (/book or /meet): one 24 hours
-// before and one 30 minutes before, to the booker only. Import-free so Node tests can load it.
+// before and one 30 minutes before, to the booker only. Imports only the pure email layout, so Node
+// tests can load it.
+import { DEFAULT_EMAIL_BRAND, renderNotificationEmail, type EmailBrand } from "./emailLayout.lib.ts";
 
 export type ReminderStage = "24h" | "30m";
 
@@ -34,15 +36,6 @@ export function dueReminderStage(input: {
   return sentFor === input.startAt ? null : stage;
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 /**
  * Subject and body of a reminder. `when` is the formatted local time, `zone` the time zone label,
  * `companyName` the live Company Profile name.
@@ -55,6 +48,7 @@ export function reminderEmail(input: {
   when: string;
   zone: string;
   joinUrl?: string | null;
+  brand?: EmailBrand;
 }) {
   const firstName = input.recipientName.trim().split(/\s+/)[0] ?? "";
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
@@ -69,12 +63,19 @@ export function reminderEmail(input: {
       ? `Reminder: your meeting with ${company}`
       : `Reminder: your meeting with ${company} starts soon`;
   const line = `please remember your meeting with ${withWhom} on ${time}.`;
-  const text = `${greeting}\n\n${line}${input.joinUrl ? `\n\nJoin with Google Meet: ${input.joinUrl}` : ""}`;
-  const html =
-    `<p style="margin:0 0 12px">${escapeHtml(greeting)}</p>` +
-    `<p style="margin:0 0 12px">${escapeHtml(line)}</p>` +
-    (input.joinUrl
-      ? `<p style="margin:0 0 12px"><a href="${escapeHtml(input.joinUrl)}" style="color:#2563eb">Join with Google Meet</a></p>`
-      : "");
-  return { subject, text, html };
+  // Sent to customers: the company's brand, no CRM notification-settings link.
+  return renderNotificationEmail(
+    {
+      subject,
+      preheader: `Your meeting with ${withWhom}, ${input.when}`,
+      heading: input.stage === "24h" ? `Your meeting with ${company}` : `Your meeting with ${company} starts soon`,
+      intro: [greeting, line],
+      rows: [
+        { label: "When", value: time },
+        ...(input.joinUrl ? [{ label: "Join with Google Meet", value: input.joinUrl, href: input.joinUrl }] : []),
+      ],
+      button: input.joinUrl ? { label: "Join the meeting", href: input.joinUrl } : null,
+    },
+    input.brand ?? { ...DEFAULT_EMAIL_BRAND, companyName: company || DEFAULT_EMAIL_BRAND.companyName, signOff: company || DEFAULT_EMAIL_BRAND.signOff },
+  );
 }
