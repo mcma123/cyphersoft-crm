@@ -42,6 +42,9 @@ export const ASSISTANT_TOOL_NAMES = [
   "get_automation",
   "save_automation",
   "change_automation_status",
+  "list_chat_channels",
+  "read_chat",
+  "send_chat_message",
 ] as const;
 
 export type AssistantToolName = (typeof ASSISTANT_TOOL_NAMES)[number];
@@ -60,6 +63,7 @@ export const WRITE_TOOLS: ReadonlySet<AssistantToolName> = new Set([
   "publish_social_post",
   "save_automation",
   "change_automation_status",
+  "send_chat_message",
 ]);
 
 /** Write tools that spend money or publish outside the CRM; their cards say so plainly. */
@@ -90,6 +94,8 @@ export type AssistantCapabilities = {
   social: boolean;
   /** Automations (automations.ts: anyone builds drafts; approvers switch on). */
   automations: boolean;
+  /** Team Messages (chat.ts: every active user; channel visibility checked per channel). */
+  messages: boolean;
 };
 
 export function assistantCapabilities(profileKey: string): AssistantCapabilities {
@@ -110,6 +116,7 @@ export function assistantCapabilities(profileKey: string): AssistantCapabilities
     conversations: KNOWN_ROLES.has(profileKey) && profileKey !== "product_stock_manager",
     social: profileKey === "admin" || profileKey === "sales_manager",
     automations: KNOWN_ROLES.has(profileKey),
+    messages: KNOWN_ROLES.has(profileKey),
   };
 }
 
@@ -151,6 +158,9 @@ const TOOL_RULES: Record<AssistantToolName, (c: AssistantCapabilities) => boolea
   save_automation: (c) => c.automations,
   // Owners send for approval and pause; only approvers switch on or send back (checked server-side).
   change_automation_status: (c) => c.automations,
+  list_chat_channels: (c) => c.messages,
+  read_chat: (c) => c.messages,
+  send_chat_message: (c) => c.messages,
 };
 
 /** The tool names this role may be given, in a stable order. Unknown roles get guidance only. */

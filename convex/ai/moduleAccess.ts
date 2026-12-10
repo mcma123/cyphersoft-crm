@@ -28,6 +28,7 @@ export const recordAction = internalMutation({
       v.literal("conversation"),
       v.literal("social"),
       v.literal("automation"),
+      v.literal("chat"),
     ),
     aggregateId: v.string(),
     detail: v.string(),

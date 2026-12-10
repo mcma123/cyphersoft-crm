@@ -45,6 +45,7 @@ export const notificationKindValidator = v.union(
   v.literal("weekly_pipeline"),
   v.literal("welcome"),
   v.literal("test_email"),
+  v.literal("chat_mention"),
 );
 
 export const preferenceValidator = v.union(

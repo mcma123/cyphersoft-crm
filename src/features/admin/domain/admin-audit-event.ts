@@ -48,6 +48,10 @@ export const adminAuditEventTypes = [
   "settings.workspace_updated",
   "settings.ai_updated",
   "assistant.action",
+  "chat.channel_created",
+  "chat.channel_archived",
+  "chat.members_added",
+  "chat.message_removed",
   "settings.security_updated",
   "settings.quote_payment_updated",
   "settings.quote_sender_updated",
@@ -116,7 +120,8 @@ export type AdminAuditAggregateType =
   | "lead_hunter"
   | "conversation"
   | "social"
-  | "automation";
+  | "automation"
+  | "chat";
 
 export type AdminAuditEvent = {
   id: string;

@@ -29,6 +29,7 @@ export const EMAIL_LOG_KINDS = [
   "weekly_pipeline",
   "welcome",
   "test_email",
+  "chat_mention",
 ] as const;
 export type EmailLogKind = (typeof EMAIL_LOG_KINDS)[number];
 
@@ -55,6 +56,7 @@ export const EMAIL_LOG_KIND_LABELS: Record<EmailLogKind, string> = {
   weekly_pipeline: "Weekly pipeline",
   welcome: "Welcome",
   test_email: "Test email",
+  chat_mention: "Team Messages mention",
 };
 
 export type EmailLogStatus = "sent" | "failed";

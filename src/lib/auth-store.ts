@@ -40,6 +40,7 @@ export type ModuleKey =
   | "conversations"
   | "social"
   | "automations"
+  | "messages"
   | "dev-work"
   | "emails"
   | "whatsapp"
@@ -88,6 +89,7 @@ const salesCore: ProfileMatrix = {
   "lead-hunter": { view: true, create: true },
   conversations: { view: true, edit: true },
   automations: { view: true, create: true, edit: true },
+  messages: { view: true, create: true, edit: true },
   emails: RW,
   whatsapp: RW,
   settings: { view: true },
@@ -109,6 +111,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
     "lead-intelligence": { view: true },
     "lead-hunter": { view: true, create: true },
     automations: { view: true, create: true, edit: true },
+    messages: { view: true, create: true, edit: true },
     emails: { view: true },
     whatsapp: { view: true },
     settings: { view: true },
@@ -138,7 +141,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
       "dashboard","organizations","organization-contacts","organogram","contacts","leads",
       "qualified-leads","deals","forecast","quotes","activity","demos","tasks",
       "calendar","products","stock","reports","dev-work",
-      "lead-intelligence","lead-hunter","conversations","social","automations","emails","whatsapp",
+      "lead-intelligence","lead-hunter","conversations","social","automations","messages","emails","whatsapp",
       "settings","admin","audit-logs",
     ].map((k) => [k, FULL]),
   ) as ProfileMatrix,

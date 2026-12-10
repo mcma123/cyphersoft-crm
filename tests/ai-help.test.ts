@@ -25,6 +25,7 @@ const everything: HelpAccess = {
   conversations: true,
   social: true,
   automations: true,
+  messages: true,
   admin: true,
 };
 const salesperson: HelpAccess = { ...everything, social: false, admin: false };
@@ -43,6 +44,7 @@ const stockManager: HelpAccess = {
   conversations: false,
   social: false,
   automations: true,
+  messages: true,
   admin: false,
 };
 
@@ -58,6 +60,9 @@ test("questions find the right article", () => {
   assert.equal(findHelpArticles("schedule a linkedin post", everything)[0]?.id, "social-post");
   assert.equal(findHelpArticles("set up a whatsapp auto reply automation", everything)[0]?.id, "build-automation");
   assert.equal(findHelpArticles("turn off notification emails", everything)[0]?.id, "notification-emails");
+  assert.equal(findHelpArticles("how do I create a private channel", everything)[0]?.id, "team-messages-channel");
+  assert.equal(findHelpArticles("send a direct message to a colleague", everything)[0]?.id, "team-messages-dm");
+  assert.equal(findHelpArticles("mention someone in a message", stockManager)[0]?.id, "team-messages-mentions");
 });
 
 test("new module articles follow the module's access", () => {
@@ -66,6 +71,8 @@ test("new module articles follow the module's access", () => {
   assert.equal(findHelpArticles("find leads with lead hunter", stockManager)[0]?.id, "lead-hunter-b2b");
   assert.equal(resolveHelpTarget("social-create", salesperson), null);
   assert.equal(resolveHelpTarget("social-create", everything)?.route, "/social");
+  assert.equal(resolveHelpTarget("messages-new-channel", stockManager)?.route, "/messages");
+  assert.equal(resolveHelpTarget("messages-new-channel", { ...everything, messages: false }), null);
 });
 
 test("articles are filtered by role", () => {

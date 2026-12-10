@@ -21,6 +21,7 @@ test("each role gets exactly the expected tools", () => {
   const conversations = ["search_conversations", "get_conversation", "update_conversation"];
   const social = ["list_social", "get_social_post", "save_social_post", "publish_social_post"];
   const automations = ["list_automations", "get_automation", "save_automation", "change_automation_status"];
+  const messages = ["list_chat_channels", "read_chat", "send_chat_message"];
   const salesTools = [
     "search_leads",
     "get_lead",
@@ -37,8 +38,8 @@ test("each role gets exactly the expected tools", () => {
     ...leadHunter,
     ...conversations,
   ];
-  const withAutomations = [...salesTools, ...automations];
-  const managerTools = [...salesTools, ...social, ...automations];
+  const withAutomations = [...salesTools, ...automations, ...messages];
+  const managerTools = [...salesTools, ...social, ...automations, ...messages];
   assert.deepEqual(allowedAssistantTools("sales_only"), withAutomations);
   assert.deepEqual(allowedAssistantTools("sales_plus_development"), withAutomations);
   // Social Media is for admins and sales managers only (social.ts canUseSocial).
@@ -53,6 +54,7 @@ test("each role gets exactly the expected tools", () => {
     "show_chart",
     ...leadHunter,
     ...automations,
+    ...messages,
   ]);
 });
 
@@ -102,6 +104,9 @@ test("tool access matches the CRM's own permission rules for every role and tool
       get_automation: true,
       save_automation: true,
       change_automation_status: true,
+      list_chat_channels: true,
+      read_chat: true,
+      send_chat_message: true,
     };
     for (const tool of ASSISTANT_TOOL_NAMES) {
       assert.equal(isToolAllowed(role, tool), expected[tool], `${role} → ${tool}`);
@@ -121,6 +126,7 @@ test("a salesperson is refused tools outside their role", () => {
   assert.equal(isToolAllowed("sales_only", "list_social"), false);
   assert.equal(isToolAllowed("product_stock_manager", "get_conversation"), false);
   assert.equal(isToolAllowed("superuser", "lead_hunter_search"), false);
+  assert.equal(isToolAllowed("superuser", "send_chat_message"), false);
 });
 
 test("every data-changing tool is a known tool, and read tools never need approval", () => {
@@ -135,6 +141,7 @@ test("every data-changing tool is a known tool, and read tools never need approv
     "save_automation",
     "save_social_post",
     "schedule_meeting",
+    "send_chat_message",
     "update_conversation",
     "update_lead",
     "update_task",

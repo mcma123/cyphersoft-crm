@@ -20,6 +20,9 @@ import {
 } from "./toolDefs";
 import {
   changeAutomationStatusTool,
+  listChatChannelsTool,
+  readChatTool,
+  sendChatMessageTool,
   getAutomationTool,
   getConversationTool,
   getSocialPostTool,
@@ -74,6 +77,9 @@ const TOOL_REGISTRY: Partial<Record<AssistantToolName, Tool>> = {
   get_automation: getAutomationTool,
   save_automation: saveAutomationTool,
   change_automation_status: changeAutomationStatusTool,
+  list_chat_channels: listChatChannelsTool,
+  read_chat: readChatTool,
+  send_chat_message: sendChatMessageTool,
 };
 
 /** The tools for one reply, filtered to the caller's role. */

@@ -96,6 +96,7 @@ const INTERNAL_EMAIL_KINDS = new Set([
   "weekly_pipeline",
   "welcome",
   "test_email",
+  "chat_mention",
 ]);
 
 export function isCustomerEmailSent(row: { kind: string; status: string; sourceRef: string }) {

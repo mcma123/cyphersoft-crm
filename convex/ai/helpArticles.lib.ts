@@ -18,6 +18,7 @@ export type HelpRequirement =
   | "conversations"
   | "social"
   | "automations"
+  | "messages"
   | "admin";
 
 export type HelpTarget = {
@@ -49,6 +50,9 @@ export const HELP_TARGETS: readonly HelpTarget[] = [
   { id: "social-create", route: "/social", label: "Create", requires: "social" },
   { id: "social-accounts", route: "/social", label: "Accounts", requires: "social" },
   { id: "automations-new", route: "/automations", label: "Automation templates", requires: "automations" },
+  { id: "messages-new-channel", route: "/messages", label: "Add channel", requires: "messages" },
+  { id: "messages-new-dm", route: "/messages", label: "New message", requires: "messages" },
+  { id: "messages-composer", route: "/messages", label: "Message box", requires: "messages" },
 ];
 
 export type HelpArticle = {
@@ -349,6 +353,57 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       "Choose the account, fill in the messages or questions, and click **Save**. It is saved switched off.",
       "Click **Send for approval**. An admin or sales manager reviews it and clicks **Switch on** or **Send back** with a note.",
       "Use **Activity** to see what it did and **Pause** to stop it.",
+    ],
+  },
+  {
+    id: "team-messages",
+    title: "Chat with your team in Team Messages",
+    keywords: ["messages", "team messages", "chat", "slack", "channel", "message the team", "thread", "reply", "react", "emoji", "share file"],
+    requires: "messages",
+    target: "messages-composer",
+    steps: [
+      "Open **Messages** in the sidebar. Everyone is in **#general**; your channels and direct messages are on the left.",
+      "Type in the message box and press **Enter** to send (**Shift+Enter** for a new line). Use **bold** with double stars and `code` with backticks.",
+      "Hover a message to **react**, **reply in thread**, **edit** or **delete** it. Replies stay in the thread panel on the right.",
+      "Click the paperclip to share files or images (up to 25 MB), or the record button to share a lead, contact or task as a card.",
+    ],
+    tip: "Bold names on the left have unread messages; a red number means someone mentioned you.",
+  },
+  {
+    id: "team-messages-dm",
+    title: "Send a direct message to a colleague",
+    keywords: ["direct message", "dm", "private message", "message someone", "group message"],
+    requires: "messages",
+    target: "messages-new-dm",
+    steps: [
+      "Open **Messages** and click **+** next to **Direct messages** (or **New message**).",
+      "Pick one person, or up to 7 for a group message, and click **Start**.",
+      "Write your message. A green dot means the person is online now.",
+    ],
+  },
+  {
+    id: "team-messages-channel",
+    title: "Create or join a channel",
+    keywords: ["create channel", "new channel", "private channel", "join channel", "browse channels", "leave channel", "archive channel"],
+    requires: "messages",
+    target: "messages-new-channel",
+    steps: [
+      "Open **Messages** and click **+** next to **Channels**.",
+      "Give it a name (lowercase, dashes for spaces), choose **Public** (anyone can join) or **Private** (invite only), and add people.",
+      "Use **Browse channels** to join public channels others created.",
+      "In a channel, click the member count to add people or leave. The creator or an admin can archive it.",
+    ],
+  },
+  {
+    id: "team-messages-mentions",
+    title: "Mention someone and control mention emails",
+    keywords: ["mention", "@mention", "notify", "tag someone", "mention email", "mute channel"],
+    requires: "messages",
+    target: "messages-composer",
+    steps: [
+      "Type **@** in the message box and pick a person. **@channel** notifies everyone in the channel.",
+      "Mentioned people see a red count on Messages and a pop-up. If they haven't read it after 10 minutes, they get an email.",
+      "Turn the emails off in **Settings > Notifications** (Team Messages mentions). Mute a busy channel from its header.",
     ],
   },
   {

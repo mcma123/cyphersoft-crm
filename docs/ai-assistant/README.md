@@ -34,9 +34,9 @@ Build checklist: [PLAN.md](PLAN.md).
 | Agent and instructions | `convex/ai/agent.ts`, `convex/ai/instructions.lib.ts` |
 | Conversations, sending, approvals | `convex/ai/threads.ts` |
 | Background reply | `convex/ai/chat.ts` (`generateReply`) |
-| Tools | `convex/ai/toolDefs.ts` (core CRM), `convex/ai/moduleToolDefs.ts` (Lead Hunter, Conversations, Social Media, Automations), registry in `convex/ai/tools.ts` |
+| Tools | `convex/ai/toolDefs.ts` (core CRM), `convex/ai/moduleToolDefs.ts` (Lead Hunter, Conversations, Social Media, Automations, Team Messages), registry in `convex/ai/tools.ts` |
 | Role → tools | `convex/ai/toolPolicy.lib.ts` |
-| Tool server functions | `convex/ai/crmTools.ts`, `convex/ai/crmEdits.ts` (search/edit tasks, edit leads), `convex/ai/readTools.ts` (read-only lookups across modules, same visibility as the screens), `convex/ai/meetingActions.ts` (Node), `convex/ai/charts.ts`, `convex/ai/help.ts`, and per module `convex/ai/leadHunterTools.ts`, `conversationTools.ts`, `socialTools.ts`, `automationTools.ts` (with `moduleAccess.ts` for tools whose work runs in actions) |
+| Tool server functions | `convex/ai/crmTools.ts`, `convex/ai/crmEdits.ts` (search/edit tasks, edit leads), `convex/ai/readTools.ts` (read-only lookups across modules, same visibility as the screens), `convex/ai/meetingActions.ts` (Node), `convex/ai/charts.ts`, `convex/ai/help.ts`, and per module `convex/ai/leadHunterTools.ts`, `conversationTools.ts`, `socialTools.ts`, `automationTools.ts`, `chatTools.ts` (with `moduleAccess.ts` for tools whose work runs in actions) |
 | Help articles and highlight targets | `convex/ai/helpArticles.lib.ts` |
 | Settings and model list | `convex/ai/settings.ts`, `convex/ai/models.ts` |
 | Voice | `convex/ai/voice.ts` |
@@ -55,7 +55,7 @@ Build checklist: [PLAN.md](PLAN.md).
 5. **Instructions are not the guard:** the prompt tells the model to respect roles, but layers 1–2 are what enforce it.
 
 **How confirmation works:**
-- Tools that change data use `needsApproval`: `create_lead`, `update_lead`, `create_task`, `update_task`, `schedule_meeting`, `lead_hunter_search`, `lead_hunter_import`, `update_conversation`, `save_social_post`, `publish_social_post`, `save_automation`, `change_automation_status`. Edits change only the fields the user asked for.
+- Tools that change data use `needsApproval`: `create_lead`, `update_lead`, `create_task`, `update_task`, `schedule_meeting`, `lead_hunter_search`, `lead_hunter_import`, `update_conversation`, `save_social_post`, `publish_social_post`, `save_automation`, `change_automation_status`, `send_chat_message`. Edits change only the fields the user asked for.
 - The chat shows a card with **Approve** / **Cancel**, which calls `threads.respondToApproval`. Only the conversation owner can answer.
 - The tool's input is stored with the request, so it can't be altered at approval time.
 - Meetings use a request key derived from the tool call, so a retry never books twice.
@@ -73,11 +73,12 @@ Build checklist: [PLAN.md](PLAN.md).
 | Conversations | `search_conversations`, `get_conversation`, `update_conversation` (link, unlink, summarise again) | Every known role except product/stock managers; everyone sees their own, managers everyone's |
 | Social Media | `list_social`, `get_social_post` (with performance), `save_social_post` (draft only), `publish_social_post` (publish, schedule, cancel, retry) | Admins and sales managers (`canUseSocial`) |
 | Automations | `list_automations` (with connected accounts), `get_automation` (with activity), `save_automation` (always saved switched off), `change_automation_status` | Everyone; switching on and sending back are for admins and sales managers |
+| Team Messages | `list_chat_channels` (unread and mention counts), `read_chat` (channel, DM or thread, optionally unread only), `send_chat_message` (channel, DM or thread reply; needs approval) | Everyone; only channels the user can see |
 
 - The modules' own code does the work: `importProspectsAsActor`, `importPlacesAsActor`, `startB2bSearchForUser`, `startMapsSearchForUser`, `linkConversationAsActor`, `reprocessConversationAsActor`, `savePostAsActor`, `publishPostForUser`, `saveAutomationForUser`, `setAutomationLiveForUser`, `submitForApprovalAsActor`, `sendBackToDraftAsActor`. The public functions the screens call wrap the same code.
 - The assistant caps paid searches lower than the pages do: 1,000 B2B results, and 200 places per term with up to 5 terms on Google Maps.
 - Connecting social accounts, Fathom API keys and editing the sales playbook stay on screen. The assistant explains them with help articles and never asks for a key in the chat.
-- Every change made through these tools writes an `assistant.action` audit event (aggregate types `lead_hunter`, `conversation`, `social`, `automation`).
+- Every change made through these tools writes an `assistant.action` audit event (aggregate types `lead_hunter`, `conversation`, `social`, `automation`, `chat`).
 
 ## Adding a tool
 

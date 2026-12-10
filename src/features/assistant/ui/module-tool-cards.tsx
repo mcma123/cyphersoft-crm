@@ -1,4 +1,4 @@
-// Chat cards for the assistant's Lead Hunter, Conversations, Social Media and Automations tools:
+// Chat cards for the assistant's Lead Hunter, Conversations, Social Media, Automations and Team Messages tools:
 // progress labels, the rows on approval cards, and result cards. Paid searches show their cost cap.
 import { Link } from "@tanstack/react-router";
 import {
@@ -7,6 +7,7 @@ import {
   Coins,
   ExternalLink,
   Megaphone,
+  MessagesSquare,
   Search,
   Send,
   UserPlus,
@@ -54,6 +55,13 @@ export const MODULE_TOOL_LABELS: Record<
   },
   list_automations: { working: "Checking automations", confirm: "", icon: Workflow },
   get_automation: { working: "Opening the automation", confirm: "", icon: Workflow },
+  list_chat_channels: { working: "Checking Team Messages", confirm: "", icon: MessagesSquare },
+  read_chat: { working: "Reading messages", confirm: "", icon: MessagesSquare },
+  send_chat_message: {
+    working: "Posting the message",
+    confirm: "Post this message as you?",
+    icon: MessagesSquare,
+  },
   save_automation: {
     working: "Saving the automation",
     confirm: "Save this automation (switched off)?",
@@ -200,6 +208,18 @@ export function moduleConfirmationRows(toolName: string, input: Obj): Row[] | nu
       return [
         ["Action", STATUS_ACTIONS[str(input.action)] ?? input.action],
         ["Note", input.note],
+      ];
+    case "send_chat_message":
+      return [
+        [
+          "To",
+          input.threadMessageId
+            ? "Thread reply"
+            : input.person
+              ? `Direct message to ${str(input.person)}`
+              : `#${str(input.channel).replace(/^#/, "")}`,
+        ],
+        ["Message", str(input.text).slice(0, 600)],
       ];
     default:
       return null;
@@ -473,6 +493,42 @@ export function ModuleResultCard({ toolName, output }: { toolName: string; outpu
         />
       );
     }
+    case "list_chat_channels": {
+      const channels = asList(output.channels);
+      const dms = asList(output.directMessages);
+      const rows = [
+        ...channels.map((row) => ({
+          key: str(row.channelId),
+          to: str(row.link),
+          title: str(row.name),
+          detail: [row.unread ? `${str(row.unread)} unread` : "", row.mentions ? `${str(row.mentions)} mentions` : ""].filter(Boolean).join(" · "),
+        })),
+        ...dms.map((row) => ({
+          key: str(row.channelId),
+          to: str(row.link),
+          title: str(row.with),
+          detail: row.unread ? `${str(row.unread)} unread` : "",
+        })),
+      ];
+      if (!rows.length) return <p className="text-xs text-muted-foreground">No channels yet.</p>;
+      return <LinkRows rows={rows} />;
+    }
+    case "read_chat": {
+      const messages = asList(output.messages);
+      return (
+        <CardShell icon={MessagesSquare} title={str(output.where) || "Messages"}>
+          <Rows rows={[["Messages read", String(messages.length)]]} />
+          {output.link ? <OpenLink to={output.link} label="Open in Messages" /> : null}
+        </CardShell>
+      );
+    }
+    case "send_chat_message":
+      return (
+        <CardShell tone="success" icon={CheckCircle2} title={`Posted in ${str(output.where)}`}>
+          <Rows rows={[["Message", str(output.text).slice(0, 300)]]} />
+          <OpenLink to={output.link} label="Open in Messages" />
+        </CardShell>
+      );
     case "get_automation":
     case "save_automation":
     case "change_automation_status": {

@@ -11,6 +11,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { useSession } from "@/lib/use-session";
 import { AskAiButton } from "@/features/assistant/ui/ask-ai-button";
+import { MessagesTopBarButton } from "@/features/messages/ui/chat-presence";
 import { useRegisterAppShell } from "@/features/assistant/ui/assistant-provider";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -47,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Badge>
               ) : null}
               {session ? <AskAiButton /> : null}
+              <MessagesTopBarButton enabled={Boolean(session) && can("messages", "view")} />
               <Button variant="ghost" size="icon" className="text-muted-foreground">
                 <HelpCircle className="h-4 w-4" />
               </Button>

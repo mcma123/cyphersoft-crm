@@ -84,6 +84,7 @@ const auditAggregateType = v.union(
   v.literal("conversation"),
   v.literal("social"),
   v.literal("automation"),
+  v.literal("chat"),
 );
 
 export default defineSchema({
@@ -223,6 +224,7 @@ export default defineSchema({
       approvals: v.optional(v.boolean()),
       socialFailures: v.optional(v.boolean()),
       weeklyPipeline: v.optional(v.boolean()),
+      chatMentions: v.optional(v.boolean()),
     }),
     updatedAt: v.string(),
   }).index("by_userId", ["userId"]),
@@ -475,6 +477,7 @@ export default defineSchema({
       v.literal("weekly_pipeline"),
       v.literal("welcome"),
       v.literal("test_email"),
+      v.literal("chat_mention"),
     ),
     status: v.union(v.literal("sent"), v.literal("failed")),
     senderUserId: v.optional(v.id("users")),
@@ -2247,4 +2250,75 @@ export default defineSchema({
     leadId: v.id("crm_leads"),
     createdAt: v.string(),
   }).index("by_automationId_and_contactKey", ["automationId", "contactKey"]),
+  // Team Messages (Slack-style chat). Rules in chat.lib.ts, functions in chat.ts.
+  chat_channels: defineTable({
+    kind: v.union(v.literal("public"), v.literal("private"), v.literal("dm")),
+    name: v.optional(v.string()),
+    topic: v.optional(v.string()),
+    description: v.optional(v.string()),
+    createdByUserId: v.id("users"),
+    dmKey: v.optional(v.string()),
+    archivedAt: v.optional(v.number()),
+    lastMessageAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_name", ["name"])
+    .index("by_dmKey", ["dmKey"])
+    .index("by_kind", ["kind"]),
+
+  chat_members: defineTable({
+    channelId: v.id("chat_channels"),
+    userId: v.id("users"),
+    role: v.union(v.literal("owner"), v.literal("member")),
+    lastReadAt: v.number(),
+    muted: v.optional(v.boolean()),
+    joinedAt: v.number(),
+  })
+    .index("by_channel", ["channelId"])
+    .index("by_user", ["userId"])
+    .index("by_channel_user", ["channelId", "userId"]),
+
+  chat_messages: defineTable({
+    channelId: v.id("chat_channels"),
+    authorUserId: v.id("users"),
+    body: v.string(),
+    parentMessageId: v.optional(v.id("chat_messages")),
+    replyCount: v.number(),
+    lastReplyAt: v.optional(v.number()),
+    replyUserIds: v.array(v.id("users")),
+    mentionUserIds: v.array(v.id("users")),
+    mentionsChannel: v.optional(v.boolean()),
+    attachments: v.array(
+      v.object({
+        storageId: v.id("_storage"),
+        name: v.string(),
+        contentType: v.optional(v.string()),
+        size: v.number(),
+      }),
+    ),
+    recordRefs: v.array(
+      v.object({
+        type: v.union(v.literal("lead"), v.literal("contact"), v.literal("task")),
+        id: v.string(),
+      }),
+    ),
+    editedAt: v.optional(v.number()),
+    deletedAt: v.optional(v.number()),
+  })
+    .index("by_channel", ["channelId"])
+    .index("by_channel_parent", ["channelId", "parentMessageId"])
+    .index("by_parent", ["parentMessageId"]),
+
+  chat_reactions: defineTable({
+    messageId: v.id("chat_messages"),
+    userId: v.id("users"),
+    emoji: v.string(),
+  })
+    .index("by_message", ["messageId"])
+    .index("by_message_user_emoji", ["messageId", "userId", "emoji"]),
+
+  user_presence: defineTable({
+    userId: v.id("users"),
+    lastSeenAt: v.number(),
+  }).index("by_userId", ["userId"]),
 });

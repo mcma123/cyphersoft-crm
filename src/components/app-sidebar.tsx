@@ -29,6 +29,7 @@ import {
   AudioLines,
   Megaphone,
   Workflow,
+  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 
@@ -64,6 +65,7 @@ const SALES: NavItem[] = [
   { title: "Tracker", url: "/tracker", icon: ClipboardList, mod: "tracker" },
   { title: "Products", url: "/products", icon: Package, mod: "products" },
   { title: "Quotes", url: "/quotes", icon: FileText, mod: "quotes" },
+  { title: "Messages", url: "/messages", icon: MessagesSquare, mod: "messages" },
   { title: "Emails", url: "/emails", icon: Mail, mod: "emails" },
   { title: "WhatsApp", url: "/whatsapp", icon: MessageCircle, mod: "whatsapp" },
   { title: "Stock Report", url: "/stock", icon: Boxes, mod: "stock" },
@@ -113,7 +115,11 @@ export function AppSidebar() {
 
   // Unread WhatsApp > Responses chats for this user (the server decides whose chats count).
   const whatsappUnread = useQuery(api.whatsappInbox.unreadTotal, can("whatsapp") ? {} : "skip") ?? 0;
-  const badges: Partial<Record<ModuleKey, number>> = { whatsapp: whatsappUnread };
+  const chatUnread = useQuery(api.chat.unreadTotal, can("messages") ? {} : "skip");
+  const badges: Partial<Record<ModuleKey, number>> = {
+    whatsapp: whatsappUnread,
+    messages: chatUnread ? chatUnread.unread + chatUnread.mentions : 0,
+  };
 
   const filter = (items: NavItem[]) => items.filter((i) => can(i.mod));
   const sales = filter(SALES);

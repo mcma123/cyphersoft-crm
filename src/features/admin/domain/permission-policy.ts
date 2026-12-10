@@ -23,6 +23,7 @@ export const adminModuleKeys = [
   "conversations",
   "social",
   "automations",
+  "messages",
   "dev-work",
   "tracker",
   "emails",

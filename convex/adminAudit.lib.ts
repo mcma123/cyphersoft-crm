@@ -72,6 +72,10 @@ export const adminAuditEventTypes = [
   "settings.workspace_updated",
   "settings.ai_updated",
   "assistant.action",
+  "chat.channel_created",
+  "chat.channel_archived",
+  "chat.members_added",
+  "chat.message_removed",
   "settings.security_updated",
   "settings.quote_payment_updated",
   "settings.quote_sender_updated",
@@ -146,7 +150,8 @@ export type AdminAuditAggregateType =
   | "lead_hunter"
   | "conversation"
   | "social"
-  | "automation";
+  | "automation"
+  | "chat";
 
 export const adminAuditEventTypeValidator = v.union(
   v.literal("auth.signin"),
@@ -218,6 +223,10 @@ export const adminAuditEventTypeValidator = v.union(
   v.literal("settings.workspace_updated"),
   v.literal("settings.ai_updated"),
   v.literal("assistant.action"),
+  v.literal("chat.channel_created"),
+  v.literal("chat.channel_archived"),
+  v.literal("chat.members_added"),
+  v.literal("chat.message_removed"),
   v.literal("settings.security_updated"),
   v.literal("settings.quote_payment_updated"),
   v.literal("settings.quote_sender_updated"),

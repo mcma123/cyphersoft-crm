@@ -31,6 +31,7 @@ export function helpAccessFor(profileKey: string): HelpAccess {
     conversations: capabilities.conversations,
     social: capabilities.social,
     automations: capabilities.automations,
+    messages: capabilities.messages,
     admin: profileKey === "admin",
   };
 }

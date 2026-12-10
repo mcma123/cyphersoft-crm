@@ -11,6 +11,7 @@ export const NOTIFICATION_PREFERENCES = [
   "approvals",
   "socialFailures",
   "weeklyPipeline",
+  "chatMentions",
 ] as const;
 export type NotificationPreference = (typeof NOTIFICATION_PREFERENCES)[number];
 export type NotificationPreferences = Record<NotificationPreference, boolean>;
@@ -46,6 +47,10 @@ export const NOTIFICATION_PREFERENCE_INFO: Record<
   weeklyPipeline: {
     label: "Weekly pipeline summary",
     description: "Monday mornings: your week in numbers.",
+  },
+  chatMentions: {
+    label: "Team Messages mentions",
+    description: "When someone @mentions you or sends you a direct message you haven't read for 10 minutes.",
   },
 };
 
@@ -464,4 +469,32 @@ export function previousWeekLabel(now: Date) {
   const fmt = (d: Date, withYear: boolean) =>
     `${d.getUTCDate()} ${months[d.getUTCMonth()]}${withYear ? ` ${d.getUTCFullYear()}` : ""}`;
   return `${fmt(start, false)} – ${fmt(end, true)}`;
+}
+
+export function chatMentionEmail(input: {
+  recipientName: string;
+  authorName: string;
+  where: string;
+  isDirect: boolean;
+  preview: string;
+  path: string;
+  origin: string | null;
+}): NotificationEmailContent {
+  const subject = input.isDirect
+    ? `${input.authorName} sent you a message`
+    : `${input.authorName} mentioned you in ${input.where}`;
+  return {
+    subject,
+    preheader: input.preview,
+    heading: input.isDirect ? "You have a new direct message" : "You were mentioned in Team Messages",
+    intro: [
+      greeting(input.recipientName),
+      input.isDirect
+        ? `${input.authorName} sent you a message in Team Messages that you haven't read yet.`
+        : `${input.authorName} mentioned you in ${input.where} and you haven't read it yet.`,
+    ],
+    sections: [{ paragraphs: [`"${input.preview}"`] }],
+    button: input.origin ? { label: "Open in CRM", href: `${input.origin}${input.path}` } : null,
+    footerNote: "Turn these emails off in Settings > Notifications (Team Messages mentions).",
+  };
 }

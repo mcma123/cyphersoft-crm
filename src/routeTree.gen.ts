@@ -22,6 +22,7 @@ import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as OrganogramRouteImport } from './routes/organogram'
 import { Route as OrganizationsRouteImport } from './routes/organizations'
+import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as LeadIntelligenceRouteImport } from './routes/lead-intelligence'
@@ -113,6 +114,11 @@ const OrganogramRoute = OrganogramRouteImport.update({
 const OrganizationsRoute = OrganizationsRouteImport.update({
   id: '/organizations',
   path: '/organizations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -358,6 +366,7 @@ export interface FileRoutesById {
   '/lead-intelligence': typeof LeadIntelligenceRoute
   '/leads': typeof LeadsRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -402,6 +411,7 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/messages'
     | '/organizations'
     | '/organogram'
     | '/privacy-policy'
@@ -444,6 +454,7 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/messages'
     | '/organizations'
     | '/organogram'
     | '/privacy-policy'
@@ -486,6 +497,7 @@ export interface FileRouteTypes {
     | '/lead-intelligence'
     | '/leads'
     | '/login'
+    | '/messages'
     | '/organizations'
     | '/organogram'
     | '/privacy-policy'
@@ -529,6 +541,7 @@ export interface RootRouteChildren {
   LeadIntelligenceRoute: typeof LeadIntelligenceRoute
   LeadsRoute: typeof LeadsRoute
   LoginRoute: typeof LoginRoute
+  MessagesRoute: typeof MessagesRoute
   OrganizationsRoute: typeof OrganizationsRoute
   OrganogramRoute: typeof OrganogramRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
@@ -641,6 +654,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations'
       fullPath: '/organizations'
       preLoaderRoute: typeof OrganizationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -866,6 +886,7 @@ const rootRouteChildren: RootRouteChildren = {
   LeadIntelligenceRoute: LeadIntelligenceRoute,
   LeadsRoute: LeadsRoute,
   LoginRoute: LoginRoute,
+  MessagesRoute: MessagesRoute,
   OrganizationsRoute: OrganizationsRoute,
   OrganogramRoute: OrganogramRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
