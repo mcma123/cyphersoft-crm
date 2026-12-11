@@ -10,6 +10,7 @@ import {
 } from "../../../../convex/forecastSort.lib";
 import type { ForecastProbability } from "../domain/forecast";
 import { bulkUpdateSummary, runBulkUpdateInBatches } from "../../../../convex/bulkUpdate.lib";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export function useForecastPage(enabled = true) {
   const { can, isLoading: isSessionLoading } = useSession();
@@ -230,7 +231,7 @@ export function useForecastPage(enabled = true) {
       return true;
     } catch (error) {
       toast.error("Import failed", {
-        description: error instanceof Error ? error.message : "Unable to import this record.",
+        description: readableErrorMessage(error, "Unable to import this record."),
       });
       return false;
     }
@@ -294,7 +295,7 @@ export function useForecastPage(enabled = true) {
       return true;
     } catch (error) {
       toast.error("Opportunities were not removed", {
-        description: error instanceof Error ? error.message : "Bulk removal failed.",
+        description: readableErrorMessage(error, "Bulk removal failed."),
       });
       return false;
     } finally {
@@ -338,7 +339,7 @@ export function useForecastPage(enabled = true) {
       return true;
     } catch (error) {
       toast.error("Quotes were not sent for approval", {
-        description: error instanceof Error ? error.message : "Sending for approval failed.",
+        description: readableErrorMessage(error, "Sending for approval failed."),
       });
       return false;
     } finally {
@@ -363,7 +364,7 @@ export function useForecastPage(enabled = true) {
       return true;
     } catch (error) {
       toast.error("Loss reason was not updated", {
-        description: error instanceof Error ? error.message : "Updating the loss reason failed.",
+        description: readableErrorMessage(error, "Updating the loss reason failed."),
       });
       return false;
     } finally {
@@ -389,7 +390,7 @@ export function useForecastPage(enabled = true) {
       return true;
     } catch (error) {
       toast.error("Imported Lead opportunities were not removed", {
-        description: error instanceof Error ? error.message : "Bulk removal failed.",
+        description: readableErrorMessage(error, "Bulk removal failed."),
       });
       return false;
     } finally {
@@ -419,7 +420,7 @@ export function useForecastPage(enabled = true) {
       setSelectedIds(new Set());
     } catch (error) {
       toast.error("Campaign not sent", {
-        description: error instanceof Error ? error.message : "Email sending failed.",
+        description: readableErrorMessage(error, "Email sending failed."),
       });
     } finally {
       setIsSendingCampaign(false);

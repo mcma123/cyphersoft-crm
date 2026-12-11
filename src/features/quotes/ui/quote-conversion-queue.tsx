@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCurrency } from "@/core/utils/money";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export type ConversionQueueRow = {
   id: string;
@@ -38,7 +39,7 @@ function errorMessage(error: unknown, fallback: string) {
   if (error && typeof error === "object" && "data" in error && typeof error.data === "string") {
     return error.data;
   }
-  return error instanceof Error ? error.message : fallback;
+  return readableErrorMessage(error, fallback);
 }
 
 // Sales Manager/Admin queue of salesperson "Convert to invoice" requests. Approving creates an

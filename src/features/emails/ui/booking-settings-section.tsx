@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -30,7 +31,7 @@ function fromTime(value: string) {
 function errorMessage(error: unknown) {
   const data = (error as { data?: unknown })?.data;
   if (typeof data === "string") return data;
-  return error instanceof Error ? error.message : "Please try again.";
+  return readableErrorMessage(error, "Please try again.");
 }
 
 /** Emails → Settings: booking-link readiness for the viewer, and the automatic booking email. */

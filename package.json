@@ -152,6 +152,7 @@
     "test:email-document": "node --test --experimental-strip-types tests/email-document.test.ts tests/email-document-persistence.test.mjs",
     "test:email-storage": "node --test --experimental-strip-types tests/email-storage-url.test.ts",
     "test:email-templates": "node --test --experimental-strip-types tests/email-templates.test.ts",
+    "test:readable-error-message": "node --test --experimental-strip-types tests/readable-error-message.test.ts",
     "test:email-log": "node --test --experimental-strip-types tests/email-log.test.ts",
     "test:calendar-integrations": "node --test --experimental-strip-types tests/calendar-integrations.test.ts",
     "test:calendar-month-range": "node --test --experimental-strip-types tests/calendar-month-range.test.ts",

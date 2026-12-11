@@ -23,6 +23,7 @@ import {
 import { defaultMapping } from "./use-whatsapp-send";
 import { useWhatsAppInbox, type InboxFilter } from "./use-whatsapp-inbox";
 import { useWhatsAppTemplates, type WhatsAppTemplateOption } from "./use-whatsapp-templates";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 const RECORD_LINK: Record<string, (id: string) => string> = {
   lead: (id) => `/leads?lead=${id}`,
@@ -31,7 +32,7 @@ const RECORD_LINK: Record<string, (id: string) => string> = {
   organization: (id) => `/organizations?organization=${id}`,
 };
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const errorText = (error: unknown) => readableErrorMessage(error, "Something went wrong. Please try again.");
 
 function listTime(value: string, now: number) {
   const date = new Date(value);

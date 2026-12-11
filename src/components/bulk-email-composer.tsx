@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "convex/react";
 import { AlertTriangle, BookmarkPlus, CheckCircle2, FileText, Loader2, Paperclip, Send, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -20,8 +22,11 @@ import {
   BULK_EMAIL_VARIABLES,
   MAX_BULK_EMAIL_MESSAGE_LENGTH,
   MAX_EMAIL_ATTACHMENTS,
+  usesBookingLink,
   validateEmailAttachmentSet,
 } from "../../convex/bulkEmail.lib";
+import { api } from "../../convex/_generated/api";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export type BulkEmailPreview = {
   senderEmail: string | null;
@@ -113,6 +118,8 @@ function plural(count: number, noun: string) {
  * Presentation-only bulk email composer: recipient preview, optional template picker, subject,
  * message with merge fields, price list and file attachments, and the delivery result.
  * State resets when the component remounts; unsent uploads are discarded on unmount.
+ * Its one server read: when the message uses {{booking_link}}, it checks the sender's Google booking
+ * permission (bookingLinks.getMyBookingLinkReadiness) and blocks Send with a warning if it is missing.
  */
 export function BulkEmailComposer({
   sourceNoun,
@@ -198,11 +205,17 @@ export function BulkEmailComposer({
     ...(preview?.suppressed ?? []),
   ];
   const tooMany = preview ? recipientCount > preview.maxRecipients : false;
+  // {{booking_link}} needs the sender's Google Calendar with booking permission; without it the
+  // server refuses the whole send, so say so here instead of after pressing Send.
+  const needsBookingLink = usesBookingLink(subject, message, messageDocument);
+  const bookingReadiness = useQuery(api.bookingLinks.getMyBookingLinkReadiness, needsBookingLink ? {} : "skip");
+  const bookingLinkBlocked = needsBookingLink && bookingReadiness?.googleReady === false;
   const canSend =
     Boolean(preview?.senderEmail) &&
     recipientCount > 0 &&
     !tooMany &&
     !attachmentError &&
+    !bookingLinkBlocked &&
     Boolean(message.trim()) && message.trim().length <= MAX_BULK_EMAIL_MESSAGE_LENGTH &&
     !isUploading &&
     !isSending;
@@ -220,7 +233,7 @@ export function BulkEmailComposer({
         setUploads((current) => [...current, uploaded]);
       }
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "The file could not be uploaded.");
+      setError(readableErrorMessage(uploadError, "The file could not be uploaded."));
     } finally {
       setIsUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -243,7 +256,7 @@ export function BulkEmailComposer({
         }),
       );
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "The emails could not be sent.");
+      setError(readableErrorMessage(sendError, "The emails could not be sent."));
     } finally {
       setIsSending(false);
     }
@@ -514,6 +527,20 @@ export function BulkEmailComposer({
           </Button>
           {attachmentError ? <p className="text-xs text-destructive">{attachmentError}</p> : null}
         </div>
+
+        {bookingLinkBlocked ? (
+          <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              Your message uses {"{{booking_link}}"}, which needs your Google Calendar connected with booking
+              permission. Connect it in{" "}
+              <Link to="/calendar" className="font-medium underline underline-offset-2">
+                Calendar → Integrations
+              </Link>
+              , or remove the booking link to send now.
+            </p>
+          </div>
+        ) : null}
 
         {error ? (
           <p className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-sm text-destructive">

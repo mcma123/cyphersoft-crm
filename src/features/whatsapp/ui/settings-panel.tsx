@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "../../../../convex/_generated/api";
 import { formatWhatsAppNumber } from "../../../../convex/whatsapp.lib";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 type Account = { accountId: string; label: string; phoneNumber: string | null; profileId: string | null };
 
@@ -26,7 +27,7 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   );
 }
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => readableErrorMessage(error, "Something went wrong. Please try again.");
 
 /** WhatsApp > Settings: the Zernio connection, the sending number, delivery updates, and opt-outs. */
 export function WhatsAppSettingsPanel() {

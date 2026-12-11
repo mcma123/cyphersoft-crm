@@ -35,6 +35,7 @@ import {
   parseRecipientEmails,
   recipientListError,
 } from "../../../../convex/quoteEmailRecipients.lib";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export type DocumentEmailTarget = {
   kind: "quote" | "invoice";
@@ -64,7 +65,7 @@ function defaultMessage(target: DocumentEmailTarget) {
 const NO_TEMPLATE = "__none__";
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "The email could not be sent.";
+  return readableErrorMessage(error, "The email could not be sent.");
 }
 
 export function QuoteEmailDialog({

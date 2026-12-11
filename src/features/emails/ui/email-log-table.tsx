@@ -16,6 +16,7 @@ import type { EmailLogExportFormat } from "../infrastructure/export-email-log";
 import { EmailLogDetailSheet } from "./email-log-detail-sheet";
 import { EmailLogRecordLinkView, EmailStatusBadge, formatEmailDateTime } from "./email-log-cells";
 import { useEmailLog, useEmailLogExport, type EmailLogRow } from "./use-email-reports";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 type Props = {
   filters: EmailReportFilters;
@@ -44,7 +45,7 @@ export function EmailLogTable({ filters, onTabChange, rangeError }: Props) {
           : `Exported ${result.count.toLocaleString()} email${result.count === 1 ? "" : "s"}.`,
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The export failed.");
+      toast.error(readableErrorMessage(error, "The export failed."));
     } finally {
       setExporting(null);
     }

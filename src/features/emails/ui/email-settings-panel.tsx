@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Failed to save email settings.";
+  return readableErrorMessage(error, "Failed to save email settings.");
 }
 
 export function EmailSettingsPanel() {

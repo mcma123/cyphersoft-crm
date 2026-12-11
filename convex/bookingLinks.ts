@@ -96,6 +96,20 @@ async function googleConnection(ctx: QueryCtx | MutationCtx, userId: Id<"users">
     .unique();
 }
 
+/**
+ * Whether the signed-in user can send {{booking_link}} emails right now. The email composer uses it
+ * to warn before Send, since a send without booking permission is refused before any email goes out.
+ */
+export const getMyBookingLinkReadiness = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ googleReady: v.boolean() })),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    return { googleReady: isBookingReadyConnection(await googleConnection(ctx, userId)) };
+  },
+});
+
 async function hasSender(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
   return Boolean(
     await ctx.db.query("user_email_settings").withIndex("by_userId", (index) => index.eq("userId", userId)).unique(),

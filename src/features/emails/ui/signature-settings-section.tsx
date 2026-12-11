@@ -26,9 +26,10 @@ import { Switch } from "@/components/ui/switch";
 import { signatureDisplayWidth } from "../../../../convex/emailSignature.lib";
 import { SignaturePad, type SignaturePadHandle } from "./signature-pad";
 import { imageFileToSignaturePng, useEmailSignature } from "./use-email-signature";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+  return readableErrorMessage(error, fallback);
 }
 
 /** Self-service email signature: draw or upload an image, preview, remove, and the on/off switch. */

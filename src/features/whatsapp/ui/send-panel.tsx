@@ -33,6 +33,7 @@ import {
 } from "../../../../convex/whatsapp.lib";
 import { useWhatsAppSend } from "./use-whatsapp-send";
 import { useWhatsAppTemplates } from "./use-whatsapp-templates";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 function StepHeading({ step, title, children }: { step: number; title: string; children?: React.ReactNode }) {
   return (
@@ -89,7 +90,7 @@ function FollowUpTasks({ sendId, count, onDone }: { sendId: string; count: numbe
             setCreated(true);
             toast.success(result.alreadyCreated ? "Follow-up tasks already exist." : `${result.created} follow-up tasks created.`);
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not create the tasks.");
+            toast.error(readableErrorMessage(error, "Could not create the tasks."));
           } finally {
             setBusy(false);
           }
@@ -151,7 +152,7 @@ export function WhatsAppSendPanel() {
       const result = await send.send();
       if (result.status === "sending") toast.success("Sending in the background. Progress shows below.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send.");
+      toast.error(readableErrorMessage(error, "Could not send."));
     } finally {
       setBusy(false);
     }

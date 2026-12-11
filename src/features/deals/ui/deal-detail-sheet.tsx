@@ -41,6 +41,7 @@ import { DEMO_TYPES } from "@/features/demos/domain/demo";
 import { getLeadWhatsAppUrl } from "@/features/leads/domain";
 import { DealEmailDialog } from "./deal-email-dialog";
 import { useDealActivityHistory } from "./use-deals-page";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 const emptyCounts = { callsMade: "0", demosGiven: "0" };
 const emptyDemoBooking = { scheduledDate: "", scheduledTime: "", type: "Online", productLabel: "" };
@@ -175,7 +176,7 @@ export function DealDetailSheet({
     } catch (error) {
       toast.error("Activity not saved", {
         description:
-          error instanceof Error ? error.message : "The deal activity could not be saved.",
+          readableErrorMessage(error, "The deal activity could not be saved."),
       });
     } finally {
       setIsSaving(false);
@@ -465,7 +466,7 @@ export function DealDetailSheet({
                               );
                             } catch (error) {
                               toast.error(
-                                error instanceof Error ? error.message : "Could not retry email.",
+                                readableErrorMessage(error, "Could not retry email."),
                               );
                             } finally {
                               setRetryingDemoId(null);
@@ -647,7 +648,7 @@ function DealInformationEditor({
       toast.success("Deal updated", { description: `${values.name.trim()} was updated.` });
     } catch (error) {
       toast.error("Update failed", {
-        description: error instanceof Error ? error.message : "The deal could not be updated.",
+        description: readableErrorMessage(error, "The deal could not be updated."),
       });
     } finally {
       setIsSaving(false);

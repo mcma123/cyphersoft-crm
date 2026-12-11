@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import type { WhatsAppTemplate } from "../../../../convex/whatsapp.lib";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export type WhatsAppTemplateOption = WhatsAppTemplate & { sendable: boolean };
 
@@ -25,7 +26,7 @@ export function useWhatsAppTemplates() {
     try {
       setTemplates((await listTemplates({})) as WhatsAppTemplateOption[]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load templates from Zernio.");
+      setError(readableErrorMessage(caught, "Could not load templates from Zernio."));
       setTemplates([]);
     } finally {
       setLoading(false);

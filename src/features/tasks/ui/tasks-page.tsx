@@ -388,7 +388,7 @@ export function TasksPage() {
       offerFollowUps([taskId], sources);
     } catch (error) {
       toast.error("Task not completed", {
-        description: error instanceof Error ? error.message : "Failed to complete the task.",
+        description: readableErrorMessage(error, "Failed to complete the task."),
       });
     }
   }
@@ -425,7 +425,7 @@ export function TasksPage() {
       offerFollowUps(result.completedTaskIds);
     } catch (error) {
       toast.error("Update failed", {
-        description: error instanceof Error ? error.message : "Failed to update selected tasks.",
+        description: readableErrorMessage(error, "Failed to update selected tasks."),
       });
     } finally {
       setIsUpdatingState(false);
@@ -445,7 +445,7 @@ export function TasksPage() {
       offerFollowUps(result.completedTaskIds);
     } catch (error) {
       toast.error("Update failed", {
-        description: error instanceof Error ? error.message : "Failed to update the emailed tasks.",
+        description: readableErrorMessage(error, "Failed to update the emailed tasks."),
       });
       throw error;
     }
@@ -909,7 +909,7 @@ export function TasksPage() {
                 } catch (error) {
                   toast.error("Delete failed", {
                     description:
-                      error instanceof Error ? error.message : "Failed to delete the task.",
+                      readableErrorMessage(error, "Failed to delete the task."),
                   });
                 }
               }}
@@ -953,7 +953,7 @@ export function TasksPage() {
                 } catch (error) {
                   toast.error("Delete failed", {
                     description:
-                      error instanceof Error ? error.message : "Failed to delete selected tasks.",
+                      readableErrorMessage(error, "Failed to delete selected tasks."),
                   });
                 }
               }}

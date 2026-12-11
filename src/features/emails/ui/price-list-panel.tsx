@@ -4,9 +4,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatFileSize, useEmailAttachments } from "@/hooks/use-email-attachments";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "The price list could not be updated.";
+  return readableErrorMessage(error, "The price list could not be updated.");
 }
 
 export function PriceListPanel() {

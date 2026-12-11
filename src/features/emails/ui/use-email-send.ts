@@ -22,6 +22,7 @@ import { useBulkEmailTemplates } from "@/hooks/use-bulk-email-templates";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useEmailAttachments } from "@/hooks/use-email-attachments";
 import { useSession } from "@/lib/use-session";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export const RECIPIENT_MODULE_OPTIONS: Array<{
   value: EmailRecipientModule;
@@ -191,7 +192,7 @@ export function useEmailSend() {
         setSelectAllNotice(`${matching.skipped} without an email address could not be selected.`);
       }
     } catch (error) {
-      setSelectAllNotice(error instanceof Error ? error.message : "Could not select all matches.");
+      setSelectAllNotice(readableErrorMessage(error, "Could not select all matches."));
     } finally {
       setSelectingAll(false);
     }

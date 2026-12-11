@@ -21,6 +21,7 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSession } from "@/lib/use-session";
 import type { WhatsAppTemplateOption } from "./use-whatsapp-templates";
+import { readableErrorMessage } from "@/lib/archive-error-toast";
 
 export const WHATSAPP_MODULE_OPTIONS: Array<{
   value: WhatsAppRecipientModule;
@@ -192,7 +193,7 @@ export function useWhatsAppSend() {
         );
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not select all matches.");
+      setNotice(readableErrorMessage(error, "Could not select all matches."));
     } finally {
       setSelectingAll(false);
     }
