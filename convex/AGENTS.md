@@ -8,6 +8,8 @@ This subtree contains Convex project configuration and generated artifacts for t
 
 ## Local Contracts
 
+- Leads blank filters use optional `operator: "isBlank"` with `value: ""` in `crm_lead_views` and Lead list requests. Match blank filters after indexed predicates so whitespace-only text and an empty Lead notes array behave consistently in pages, selected IDs, and view counts.
+
 - Do not hand-edit `convex/_generated/*`.
 - Keep real secrets out of this subtree.
 - Backend credentials belong in `.env.local`, not in Convex source files.

@@ -1,4 +1,4 @@
-import { leadFilterColumns, type LeadFilter, type LeadFilterColumn } from "./filter-leads.ts";
+import { leadFilterColumns, leadListFilterableColumns, type LeadFilter, type LeadFilterColumn, type LeadFilterField } from "./filter-leads.ts";
 import {
   DEFAULT_LEAD_PAGE_SIZE,
   LEAD_PAGE_SIZE_OPTIONS,
@@ -24,6 +24,7 @@ export type LeadViewConfiguration = {
 
 export const allLeadViewColumns = leadFilterColumns.map((column) => column.key);
 const validColumns = new Set<LeadFilterColumn>(allLeadViewColumns);
+const validFilterFields = new Set<LeadFilterField>(leadListFilterableColumns.map((column) => column.key));
 
 export function createDefaultLeadViewConfiguration(): LeadViewConfiguration {
   return {
@@ -48,13 +49,20 @@ export function normalizeLeadViewConfiguration(
   const filters = Array.isArray(value.filters)
     ? value.filters
         .filter((filter): filter is LeadFilter => {
-          if (!filter || !validColumns.has(filter.column) || !filter.value?.trim()) return false;
+          if (!filter || !validFilterFields.has(filter.column)) return false;
+          if (filter.operator === "isBlank") {
+            if (filter.value !== "") return false;
+          } else if (filter.operator || filter.column === "notes" || !filter.value?.trim()) return false;
           if (seenFilters.has(savedViewFilterKey(filter))) return false;
           seenFilters.add(savedViewFilterKey(filter));
           return true;
         })
         .slice(0, 25)
-        .map((filter) => ({ column: filter.column, value: filter.value.trim() }))
+        .map((filter) => ({
+          column: filter.column,
+          value: filter.operator === "isBlank" ? "" : filter.value.trim(),
+          ...(filter.operator === "isBlank" ? { operator: "isBlank" as const } : {}),
+        }))
     : defaults.filters;
 
   const visibleColumns = Array.isArray(value.visibleColumns)

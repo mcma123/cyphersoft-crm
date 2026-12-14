@@ -8,6 +8,8 @@ This slice owns lead pipeline behavior and lead-to-deal conversion wiring.
 
 ## Local Contracts
 
+- Leads row filters support an explicit `isBlank` operator (missing or whitespace-only text; zero is a value). `notes` is filter-only and means no Lead note entries. Keep page results, Select All IDs, and saved-view counts aligned when changing filter behavior.
+
 - Route files should delegate lead persistence and conversion behavior into this slice.
 - Lead-to-deal conversion must create persisted deal records, not only local UI state.
 - Every active Lead owns one durable primary `crm_deals` opportunity. Manual classification may move either direction; email, WhatsApp, logged calls, quote delivery/approval, and payment automation may only advance it.

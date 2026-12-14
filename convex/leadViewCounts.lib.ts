@@ -1,6 +1,7 @@
 type LeadViewCountFilter = {
   column: string;
   value: string;
+  operator?: "isBlank";
 };
 
 type LeadCountRecord = Record<string, unknown>;
@@ -11,8 +12,38 @@ function normalizeSearchValue(value: unknown) {
     .toLocaleLowerCase();
 }
 
+/** Blank means no effective value; zero and false remain values. */
+export function matchesLeadBlankFilter(lead: LeadCountRecord, column: string) {
+  if (column === "notes") return !Array.isArray(lead.notes) || lead.notes.length === 0;
+  if (column === "region") return !normalizeSearchValue(lead.state) && !normalizeSearchValue(lead.organizationRegion);
+  if (column === "tag") {
+    return !normalizeSearchValue(lead.tag) &&
+      (!Array.isArray(lead.followUpTags) || lead.followUpTags.length === 0);
+  }
+  if (column === "productInterested") {
+    return !normalizeSearchValue(lead.productInterested) &&
+      (!Array.isArray(lead.productsInterested) || lead.productsInterested.every((value) => !normalizeSearchValue(value)));
+  }
+  const effective: Record<string, unknown> = {
+    leadOwner: lead.leadOwner || lead.ownerName,
+    firstName: lead.firstName || (typeof lead.name === "string" ? lead.name.trim().split(/\s+/)[0] : undefined),
+    lastName: lead.lastName || (typeof lead.name === "string" ? lead.name.trim().split(/\s+/).slice(1).join(" ") : undefined),
+    leadSource: lead.leadSource || lead.source,
+    leadStatus: lead.leadStatus || lead.status,
+    contactName: lead.contactName || lead.name,
+    annualRevenue: lead.annualRevenue ?? lead.value,
+    rating: lead.rating || lead.score,
+    dataSource: lead.dataSource || "Legacy CRM",
+    numberOfTimesContacted: lead.numberOfTimesContacted ??
+      (Array.isArray(lead.notes) ? lead.notes.length : 0),
+  };
+  const value = Object.prototype.hasOwnProperty.call(effective, column) ? effective[column] : lead[column];
+  return value === null || value === undefined || (typeof value === "string" && !value.trim());
+}
+
 // Mirrors the exact-value filters of leads.listLeadsPage on stored `crm_leads` documents.
 export function matchesLeadExactFilter(lead: LeadCountRecord, filter: LeadViewCountFilter) {
+  if (filter.operator === "isBlank") return matchesLeadBlankFilter(lead, filter.column);
   const value = filter.value.trim();
   switch (filter.column) {
     case "leadOwner":

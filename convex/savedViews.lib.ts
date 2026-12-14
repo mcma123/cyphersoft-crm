@@ -105,8 +105,8 @@ export function sameSavedViewConfiguration(left: SavedViewConfiguration, right: 
  * Dedupe key for a view filter: the column, except Region (which may hold several values) is keyed
  * by column and value, ignoring case. Used by every module's client normalizer.
  */
-export function savedViewFilterKey(filter: { column: string; value: string }) {
+export function savedViewFilterKey(filter: { column: string; value: string; operator?: "isBlank" }) {
   return REPEATABLE_VIEW_FILTER_COLUMNS.includes(filter.column)
-    ? `${filter.column}|${filter.value.trim().toLowerCase()}`
+    ? `${filter.column}|${filter.operator === "isBlank" ? "(blank)" : filter.value.trim().toLowerCase()}`
     : filter.column;
 }

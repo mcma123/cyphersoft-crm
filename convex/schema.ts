@@ -1891,6 +1891,7 @@ export default defineSchema({
       v.object({
         column: v.string(),
         value: v.string(),
+        operator: v.optional(v.literal("isBlank")),
       }),
     ),
     searchText: v.string(),

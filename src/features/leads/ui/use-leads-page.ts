@@ -3,7 +3,7 @@ import { runBulkUpdateInBatches, type BulkFieldUpdate } from "../../../../convex
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../../convex/_generated/api";
-import type { LeadFilter, LeadFilterColumn } from "@/features/leads/application/filter-leads";
+import type { LeadFilter, LeadFilterField } from "@/features/leads/application/filter-leads";
 import {
   DEFAULT_LEAD_PAGE_SIZE,
   LEAD_PAGE_SIZE_OPTIONS,
@@ -368,8 +368,8 @@ export function useAssignableLeadOwners(enabled: boolean) {
   };
 }
 
-export function useLeadFilterOptions(column: LeadFilterColumn, enabled: boolean) {
-  return useQuery(api.leads.listLeadFilterOptions, enabled ? { column } : "skip");
+export function useLeadFilterOptions(column: LeadFilterField, enabled: boolean) {
+  return useQuery(api.leads.listLeadFilterOptions, enabled && column !== "notes" ? { column } : "skip");
 }
 
 export function useSelectableLeadIds(

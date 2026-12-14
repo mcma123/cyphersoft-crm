@@ -16,9 +16,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   leadFilterColumns,
-  leadFilterableColumns,
+  leadListFilterableColumns,
   type LeadFilter,
   type LeadFilterColumn,
+  type LeadFilterField,
 } from "@/features/leads/application/filter-leads";
 import { formatProbability } from "../../../../convex/leadProbability.lib";
 import { formatFollowUpOption } from "../../../../convex/leadFollowUp.lib";
@@ -33,13 +34,16 @@ type LeadsFilterPopoverProps = {
   onResetVisibleColumns: () => void;
 };
 
-function columnLabel(column: LeadFilterColumn) {
-  return leadFilterColumns.find((option) => option.key === column)?.label ?? column;
+const BLANK_OPTION = "__lead_blank_option__";
+
+function columnLabel(column: LeadFilterField) {
+  return leadListFilterableColumns.find((option) => option.key === column)?.label ?? column;
 }
 
 // Probability is stored as a number ("10") and shown as "10% · Contacted"; Next follow-up is a
 // date ("2026-10-23") or "none", shown as "Thu 23 Oct 2026" / "No follow-up".
-function valueLabel(column: LeadFilterColumn, value: string) {
+function valueLabel(column: LeadFilterField, value: string, operator?: "isBlank") {
+  if (operator === "isBlank") return "(blank)";
   if (column === "probability") return formatProbability(value);
   if (column === "nextFollowUp") return formatFollowUpOption(value);
   return value;
@@ -53,14 +57,24 @@ export function LeadsFilterPopover({
   onResetVisibleColumns,
 }: LeadsFilterPopoverProps) {
   const [open, setOpen] = useState(false);
-  const [column, setColumn] = useState<LeadFilterColumn>("leadOwner");
+  const [column, setColumn] = useState<LeadFilterField>("leadOwner");
   const [value, setValue] = useState("");
   const options = useLeadFilterOptions(column, open);
+  const selectableOptions = column === "notes" ? [BLANK_OPTION] : [BLANK_OPTION, ...(options ?? [])];
 
   function addFilter() {
     if (!value) return;
-    onFiltersChange([...filters.filter((filter) => filter.column !== column), { column, value }]);
+    onFiltersChange([
+      ...filters.filter((filter) => filter.column !== column),
+      value === BLANK_OPTION ? { column, value: "", operator: "isBlank" } : { column, value },
+    ]);
     setValue("");
+  }
+
+  function addBlankRegionFilter() {
+    onFiltersChange([...filters.filter((filter) => filter.column !== "region"), {
+      column: "region", value: "", operator: "isBlank",
+    }]);
   }
 
   function toggleColumn(columnKey: LeadFilterColumn, checked: boolean) {
@@ -113,7 +127,7 @@ export function LeadsFilterPopover({
               <Select
                 value={column}
                 onValueChange={(next) => {
-                  setColumn(next as LeadFilterColumn);
+                  setColumn(next as LeadFilterField);
                   setValue("");
                 }}
               >
@@ -121,7 +135,7 @@ export function LeadsFilterPopover({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {leadFilterableColumns.map((option) => (
+                  {leadListFilterableColumns.map((option) => (
                     <SelectItem key={option.key} value={option.key}>
                       {option.label}
                     </SelectItem>
@@ -136,7 +150,7 @@ export function LeadsFilterPopover({
                   // Regions are many free values typed different ways ("Vaal", "Vaal Triangle"): tick
                   // any number; a lead in any ticked region matches. Applied as soon as it is ticked.
                   <MultiSearchSelect
-                    values={regionValues(filters)}
+                    values={regionValues(filters.filter((filter) => filter.operator !== "isBlank"))}
                     onChange={(regions) => onFiltersChange(withRegionValues(filters, regions))}
                     options={options}
                     placeholder="Type a region…"
@@ -148,22 +162,22 @@ export function LeadsFilterPopover({
                     className="w-full flex-1"
                   />
                 ) : (
-                  <Select value={value} onValueChange={setValue} disabled={!options?.length}>
+                  <Select value={value} onValueChange={setValue}>
                     <SelectTrigger aria-label="Filter value" data-testid="leads-filter-value">
-                      {options === undefined ? (
+                      {options === undefined && column !== "notes" && !value ? (
                         <span className="flex items-center gap-2 text-muted-foreground">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading values…
                         </span>
                       ) : (
                         <SelectValue
-                          placeholder={options.length ? "Select a value" : "No values available"}
+                          placeholder="Select a value"
                         />
                       )}
                     </SelectTrigger>
                     <SelectContent>
-                      {(options ?? []).map((option) => (
+                      {selectableOptions.map((option) => (
                         <SelectItem key={option} value={option}>
-                          {valueLabel(column, option)}
+                          {option === BLANK_OPTION ? "(blank)" : valueLabel(column, option)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -181,6 +195,11 @@ export function LeadsFilterPopover({
                   </Button>
                 )}
               </div>
+              {column === "region" ? (
+                <Button type="button" size="sm" variant="outline" onClick={addBlankRegionFilter}>
+                  (blank)
+                </Button>
+              ) : null}
             </div>
             {filters.length > 0 ? (
               <div className="space-y-2 border-t pt-3">
@@ -203,7 +222,7 @@ export function LeadsFilterPopover({
                     >
                       <span className="min-w-0 truncate">
                         <span className="font-medium">{columnLabel(filter.column)}:</span>{" "}
-                        {valueLabel(filter.column, filter.value)}
+                        {valueLabel(filter.column, filter.value, filter.operator)}
                       </span>
                       <Button
                         type="button"

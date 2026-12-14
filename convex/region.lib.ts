@@ -57,15 +57,15 @@ export function matchesFilterGroups<F extends { column: string }>(
  * Keeps the first entry per column, except repeatable columns (Region), which keep every distinct
  * value (ignoring case and surrounding spaces). Empty values are dropped.
  */
-export function dedupeRepeatableFilters<F extends { column: string; value: string }>(
+export function dedupeRepeatableFilters<F extends { column: string; value: string; operator?: "isBlank" }>(
   filters: readonly F[],
   repeatable: readonly string[] = REPEATABLE_FILTER_COLUMNS,
 ) {
   const seen = new Set<string>();
   return filters.filter((filter) => {
-    if (!filter.value.trim()) return false;
+    if (!filter.value.trim() && !(filter.operator === "isBlank" && filter.value === "")) return false;
     const key = repeatable.includes(filter.column)
-      ? `${filter.column}\u0000${filter.value.trim().toLowerCase()}`
+      ? `${filter.column}\u0000${filter.operator === "isBlank" ? "(blank)" : filter.value.trim().toLowerCase()}`
       : filter.column;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -75,7 +75,7 @@ export function dedupeRepeatableFilters<F extends { column: string; value: strin
 
 /** True when a filter list repeats a column that may not repeat, or repeats a value. */
 export function hasInvalidRepeatedFilters(
-  filters: ReadonlyArray<{ column: string; value: string }>,
+  filters: ReadonlyArray<{ column: string; value: string; operator?: "isBlank" }>,
   repeatable: readonly string[] = REPEATABLE_FILTER_COLUMNS,
 ) {
   return dedupeRepeatableFilters(filters, repeatable).length !== filters.length;

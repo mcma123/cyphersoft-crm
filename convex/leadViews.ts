@@ -26,6 +26,7 @@ const leadFilterColumnValidator = v.union(
   v.literal("phone"),
   v.literal("mobile"),
   v.literal("email"),
+  v.literal("notes"),
   v.literal("leadSource"),
   v.literal("leadStatus"),
   v.literal("industry"),
@@ -53,6 +54,7 @@ const leadFilterColumnValidator = v.union(
 const leadFilterValidator = v.object({
   column: leadFilterColumnValidator,
   value: v.string(),
+  operator: v.optional(v.literal("isBlank")),
 });
 const displayModeValidator = v.union(v.literal("table"), v.literal("kanban"));
 const pageSizeValidator = v.union(v.literal(30), v.literal(50), v.literal(100));
@@ -92,7 +94,9 @@ function validateConfiguration(configuration: LeadViewConfiguration) {
     throw new ConvexError("A lead view cannot contain more than 25 filters.");
   }
   for (const filter of configuration.filters) {
-    if (!filter.value.trim()) throw new ConvexError("Lead view filters cannot be empty.");
+    if (filter.operator === "isBlank" ? filter.value !== "" : !filter.value.trim() || filter.column === "notes") {
+      throw new ConvexError("Lead view filters need a valid value.");
+    }
   }
   // Only Region may repeat (several regions; any matches).
   if (hasInvalidRepeatedFilters(configuration.filters)) {
@@ -107,10 +111,14 @@ function validateConfiguration(configuration: LeadViewConfiguration) {
   if (new Set(configuration.visibleColumns).size !== configuration.visibleColumns.length) {
     throw new ConvexError("Lead view columns cannot be duplicated.");
   }
+  if (configuration.visibleColumns.includes("notes")) {
+    throw new ConvexError("Lead notes can only be used as a filter.");
+  }
   return {
     filters: configuration.filters.map((filter) => ({
       column: filter.column,
-      value: filter.value.trim(),
+      value: filter.operator === "isBlank" ? "" : filter.value.trim(),
+      ...(filter.operator === "isBlank" ? { operator: "isBlank" as const } : {}),
     })),
     searchText: configuration.searchText.trim(),
     displayMode: configuration.displayMode,

@@ -57,6 +57,7 @@ import {
 } from "./leadOwnership.lib";
 import { canActorDeleteLead, canDeleteOwnedLeads, canViewLeads } from "./leadAccess.lib";
 import { searchLeads } from "./leadSearch.lib";
+import { matchesLeadBlankFilter } from "./leadViewCounts.lib";
 import { LEAD_SORT_OPTIONS, leadSortAccessors } from "./leadSort.lib";
 import { DEFAULT_LIST_SORT, normalizeListSort, sameListSort, sortRecords } from "./listSort.lib";
 import { setLeadRecordsArchived } from "./leadArchive.lib";
@@ -183,6 +184,7 @@ const leadFilterColumnValidator = v.union(
   v.literal("phone"),
   v.literal("mobile"),
   v.literal("email"),
+  v.literal("notes"),
   v.literal("leadSource"),
   v.literal("leadStatus"),
   v.literal("industry"),
@@ -216,6 +218,7 @@ const leadFilterColumnValidator = v.union(
 const leadFilterValidator = v.object({
   column: leadFilterColumnValidator,
   value: v.string(),
+  operator: v.optional(v.literal("isBlank")),
 });
 
 type LeadFilterColumn =
@@ -229,6 +232,7 @@ type LeadFilterColumn =
   | "phone"
   | "mobile"
   | "email"
+  | "notes"
   | "leadSource"
   | "leadStatus"
   | "industry"
@@ -1364,11 +1368,17 @@ async function loadDerivedFields(
     emailFollowUp: emailFollowUps.get(String(lead._id)) ?? "",
     whatsAppFollowUp: whatsAppFollowUps.get(String(lead._id)) ?? "",
   });
-  const matches = (lead: Doc<"crm_leads">, filters: ReadonlyArray<{ column: string; value: string }>) => {
+  const matches = (lead: Doc<"crm_leads">, filters: ReadonlyArray<{ column: string; value: string; operator?: "isBlank" }>) => {
     const fields = fieldsFor(lead);
     // A repeated Region matches when any of its values does; every other column must match.
     return matchesFilterGroups(filters, (filter) => {
       const value = filter.value.trim();
+      if (filter.operator === "isBlank") {
+        return matchesLeadBlankFilter({
+          ...lead, ...fields, organizationRegion: fields.region,
+          followUpTags: taskTags.get(String(lead._id)),
+        }, filter.column);
+      }
       if (filter.column === "probability") return fields.probability === Number(value);
       if (filter.column === "nextFollowUp") return matchesNextFollowUp(fields.nextFollowUp, value);
       if (filter.column === "tag") return matchesLeadTag(lead.tag, taskTags.get(String(lead._id)), value);
@@ -1401,7 +1411,9 @@ export const listLeadsPage = query({
     }
 
     // Only Region may repeat (any of its values matches).
-    if (hasInvalidRepeatedFilters(args.filters) || args.filters.some((filter) => !filter.value.trim())) {
+    if (hasInvalidRepeatedFilters(args.filters) || args.filters.some((filter) =>
+      filter.operator === "isBlank" ? filter.value !== "" : !filter.value.trim() || filter.column === "notes"
+    )) {
       throw new ConvexError("Lead filters must use unique columns and non-empty values.");
     }
     const addedRange = await resolveAddedRange(ctx, args.addedPeriod);
@@ -1416,7 +1428,7 @@ export const listLeadsPage = query({
             ? q.neq(q.field("archivedAt"), undefined)
             : q.eq(q.field("archivedAt"), undefined),
           ...leadPeriodClauses(q, periodFieldForSort(sort.key), addedRange),
-          ...args.filters.filter((filter) => !DERIVED_LEAD_COLUMNS.has(filter.column)).map((filter) => {
+          ...args.filters.filter((filter) => !filter.operator && !DERIVED_LEAD_COLUMNS.has(filter.column)).map((filter) => {
             const value = filter.value.trim();
             switch (filter.column) {
               case "leadOwner":
@@ -1451,7 +1463,7 @@ export const listLeadsPage = query({
       );
 
     const search = args.search?.trim() ?? "";
-    const derivedFilters = args.filters.filter((filter) => DERIVED_LEAD_COLUMNS.has(filter.column));
+    const derivedFilters = args.filters.filter((filter) => filter.operator === "isBlank" || DERIVED_LEAD_COLUMNS.has(filter.column));
     if (search || !isDefaultSort || derivedFilters.length) {
       // Search, non-default sorts, and derived-column filters (probability, next follow-up live on
       // other records) read the filtered set and page with numeric offset cursors.
@@ -1524,7 +1536,9 @@ export const listLeadIds = query({
     }
 
     // Only Region may repeat (any of its values matches).
-    if (hasInvalidRepeatedFilters(args.filters) || args.filters.some((filter) => !filter.value.trim())) {
+    if (hasInvalidRepeatedFilters(args.filters) || args.filters.some((filter) =>
+      filter.operator === "isBlank" ? filter.value !== "" : !filter.value.trim() || filter.column === "notes"
+    )) {
       throw new ConvexError("Lead filters must use unique columns and non-empty values.");
     }
     const addedRange = await resolveAddedRange(ctx, args.addedPeriod);
@@ -1539,7 +1553,7 @@ export const listLeadIds = query({
             ? q.neq(q.field("archivedAt"), undefined)
             : q.eq(q.field("archivedAt"), undefined),
           ...leadPeriodClauses(q, periodFieldForSort(sort.key), addedRange),
-          ...args.filters.filter((filter) => !DERIVED_LEAD_COLUMNS.has(filter.column)).map((filter) => {
+          ...args.filters.filter((filter) => !filter.operator && !DERIVED_LEAD_COLUMNS.has(filter.column)).map((filter) => {
             const value = filter.value.trim();
             switch (filter.column) {
               case "leadOwner":
@@ -1574,7 +1588,7 @@ export const listLeadIds = query({
       )
       .collect();
 
-    const derivedFilters = args.filters.filter((filter) => DERIVED_LEAD_COLUMNS.has(filter.column));
+    const derivedFilters = args.filters.filter((filter) => filter.operator === "isBlank" || DERIVED_LEAD_COLUMNS.has(filter.column));
     const derived = derivedFilters.length
       ? await loadDerivedFields(ctx, leads, {
           probability: derivedFilters.some((filter) => filter.column === "probability"),
@@ -1627,6 +1641,7 @@ export const listLeadFilterOptions = query({
   args: { column: leadFilterColumnValidator },
   handler: async (ctx, args) => {
     await requireLeadViewer(ctx);
+    if (args.column === "notes") return [];
     // The full ladder, so a stage can be chosen before any lead has reached it.
     if (args.column === "probability") return [...PROBABILITY_FILTER_VALUES];
     if (args.column === "emailFollowUp") return [...EMAIL_FOLLOW_UP_VALUES];

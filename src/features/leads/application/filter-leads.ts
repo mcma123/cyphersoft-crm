@@ -41,12 +41,14 @@ export const leadFilterColumns = [
 ] as const;
 
 export type LeadFilterColumn = (typeof leadFilterColumns)[number]["key"];
+export type LeadFilterField = LeadFilterColumn | "notes";
 
 /** Columns shown in the table but not offered as filters (exact-value matching on a timestamp is useless). */
 export const LEAD_DISPLAY_ONLY_COLUMNS: ReadonlySet<LeadFilterColumn> = new Set<LeadFilterColumn>(["receivedAt"]);
 
 /** The columns offered in filter pickers (Leads filters, Emails > Send lead filters). */
 export const leadFilterableColumns = leadFilterColumns.filter((column) => !LEAD_DISPLAY_ONLY_COLUMNS.has(column.key));
+export const leadListFilterableColumns = [...leadFilterableColumns, { key: "notes", label: "Lead notes" }] as const;
 
 /** "26 Oct 2026, 10:12" in South African time; "-" when blank or unreadable. */
 export function formatLeadReceived(value: string | null | undefined, timeZone = "Africa/Johannesburg") {
@@ -64,8 +66,9 @@ export function formatLeadReceived(value: string | null | undefined, timeZone = 
 }
 
 export type LeadFilter = {
-  column: LeadFilterColumn;
+  column: LeadFilterField;
   value: string;
+  operator?: "isBlank";
 };
 
 function normalizeFilterValue(value: unknown) {
@@ -76,7 +79,7 @@ function normalizeFilterValue(value: unknown) {
   return String(value).trim().toLocaleLowerCase();
 }
 
-export function filterLeads<T extends Record<LeadFilterColumn, unknown>>(
+export function filterLeads<T extends Partial<Record<LeadFilterField, unknown>>>(
   leads: readonly T[],
   filters: readonly LeadFilter[],
 ) {
@@ -85,8 +88,12 @@ export function filterLeads<T extends Record<LeadFilterColumn, unknown>>(
   }
 
   return leads.filter((lead) =>
-    filters.every(
-      (filter) => normalizeFilterValue(lead[filter.column]) === normalizeFilterValue(filter.value),
+    filters.every((filter) =>
+      filter.operator === "isBlank"
+        ? (filter.column === "notes" && Array.isArray(lead.notes)
+            ? lead.notes.length === 0
+            : normalizeFilterValue(lead[filter.column]) === "")
+        : normalizeFilterValue(lead[filter.column]) === normalizeFilterValue(filter.value),
     ),
   );
 }
