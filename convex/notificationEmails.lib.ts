@@ -2,6 +2,7 @@
 // failures, weekly pipeline, welcome, test). Pure: each builder returns NotificationEmailContent that
 // emailLayout.lib.ts renders. No Convex imports, so the tests can run them.
 import type { EmailBrand, EmailItem, NotificationEmailContent } from "./emailLayout.lib.ts";
+import { change, type WeeklyDigestFigures } from "./ownerPortal.lib.ts";
 
 export const NOTIFICATION_PREFERENCES = [
   "leadAssigned",
@@ -12,6 +13,7 @@ export const NOTIFICATION_PREFERENCES = [
   "socialFailures",
   "weeklyPipeline",
   "chatMentions",
+  "ownerDigest",
 ] as const;
 export type NotificationPreference = (typeof NOTIFICATION_PREFERENCES)[number];
 export type NotificationPreferences = Record<NotificationPreference, boolean>;
@@ -52,7 +54,14 @@ export const NOTIFICATION_PREFERENCE_INFO: Record<
     label: "Team Messages mentions",
     description: "When someone @mentions you or sends you a direct message you haven't read for 10 minutes.",
   },
+  ownerDigest: {
+    label: "Weekly owner digest",
+    description: "Admins only. Monday mornings: the business in numbers and what needs attention.",
+  },
 };
+
+/** Preferences only admins see (the others don't get those emails). */
+export const ADMIN_ONLY_PREFERENCES: ReadonlySet<NotificationPreference> = new Set(["ownerDigest"]);
 
 export function defaultNotificationPreferences(): NotificationPreferences {
   return Object.fromEntries(
@@ -382,6 +391,72 @@ export function weeklyPipelineEmail(input: {
       : [],
     button: input.origin ? { label: "Open the dashboard", href: `${input.origin}/` } : null,
     footerNote: "Sent every Monday morning.",
+  };
+}
+
+function versus(current: number, previous: number, money: boolean) {
+  const shown = money ? formatRand(current) : String(current);
+  const delta = change(current, previous);
+  if (delta === null) return previous === 0 && current > 0 ? `${shown} (new)` : shown;
+  const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "•";
+  return `${shown} (${arrow} ${Math.abs(Math.round(delta * 100))}% vs the week before)`;
+}
+
+/** Monday email for admins (owners): last week against the week before, and what needs attention. */
+export function ownerDigestEmail(input: {
+  recipientName: string;
+  weekLabel: string;
+  figures: WeeklyDigestFigures;
+  origin: string | null;
+}): NotificationEmailContent {
+  const { current: c, previous: p, balances, revenueTarget, attention } = input.figures;
+  const rows = [
+    { label: "Revenue invoiced", value: versus(c.revenue, p.revenue, true) },
+    { label: "Cash collected", value: versus(c.cash, p.cash, true) },
+    { label: "New leads", value: versus(c.newLeads, p.newLeads, false) },
+    { label: "Deals won", value: `${versus(c.dealsWon, p.dealsWon, false)} · ${formatRand(c.dealsWonValue)}` },
+    { label: "Quotes sent", value: `${versus(c.quotesSent, p.quotesSent, false)} · ${formatRand(c.quotesSentValue)}` },
+    { label: "Open pipeline", value: `${balances.openDealCount} deals · ${formatRand(balances.openPipelineValue)}` },
+    {
+      label: "Money owed to you",
+      value: `${formatRand(balances.outstandingZar)}${balances.overdueZar > 0 ? ` (${formatRand(balances.overdueZar)} overdue)` : ""}`,
+    },
+  ];
+  if (revenueTarget) {
+    const status =
+      revenueTarget.status === "achieved"
+        ? "target reached"
+        : revenueTarget.status === "on_pace"
+          ? "on pace"
+          : `behind pace by ${formatRand(revenueTarget.gap)}`;
+    rows.push({
+      label: "This month vs target",
+      value: `${formatRand(revenueTarget.actual)} of ${formatRand(revenueTarget.target)} (${status})`,
+    });
+  }
+  const items: EmailItem[] = attention.slice(0, 5).map((group) => ({
+    title: `${group.label}: ${group.total}`,
+    detail: group.items
+      .slice(0, 3)
+      .map((item) => item.title)
+      .join(" · "),
+    tone: group.kind === "overdue_invoice" ? ("danger" as const) : ("warning" as const),
+  }));
+  return {
+    subject: `Your business last week (${input.weekLabel}): ${formatRand(c.revenue)} invoiced, ${plural(c.dealsWon, "deal")} won`,
+    preheader: `${formatRand(c.cash)} collected, ${plural(c.newLeads, "new lead")}, ${formatRand(balances.overdueZar)} overdue.`,
+    heading: `Your business: ${input.weekLabel}`,
+    intro: [greeting(input.recipientName), "Here's how the business did last week."],
+    rows,
+    sections: [
+      {
+        heading: "Needs your attention",
+        items,
+        emptyText: "Nothing needs your attention right now.",
+      },
+    ],
+    button: input.origin ? { label: "Open the Owner Portal", href: `${input.origin}/owner` } : null,
+    footerNote: "Sent to admins every Monday morning. Turn it off in Settings > Notifications.",
   };
 }
 

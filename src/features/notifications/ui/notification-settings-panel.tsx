@@ -5,6 +5,7 @@ import { LoaderCircle, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import {
+  ADMIN_ONLY_PREFERENCES,
   NOTIFICATION_PREFERENCES,
   NOTIFICATION_PREFERENCE_INFO,
   type NotificationPreference,
@@ -92,7 +93,9 @@ export function NotificationSettingsPanel() {
             <LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" /> Loading…
           </p>
         ) : (
-          NOTIFICATION_PREFERENCES.map((preference) => {
+          NOTIFICATION_PREFERENCES.filter(
+            (preference) => settings?.isAdmin || !ADMIN_ONLY_PREFERENCES.has(preference),
+          ).map((preference) => {
             const info = NOTIFICATION_PREFERENCE_INFO[preference];
             const id = `notification-${preference}`;
             return (

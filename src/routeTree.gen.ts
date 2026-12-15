@@ -20,6 +20,7 @@ import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as QuotesRouteImport } from './routes/quotes'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as OrganogramRouteImport } from './routes/organogram'
 import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -104,6 +105,11 @@ const ProductsRoute = ProductsRouteImport.update({
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   id: '/privacy-policy',
   path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganogramRoute = OrganogramRouteImport.update({
@@ -282,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
+  '/owner': typeof OwnerRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
+  '/owner': typeof OwnerRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
@@ -369,6 +377,7 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/organizations': typeof OrganizationsRoute
   '/organogram': typeof OrganogramRoute
+  '/owner': typeof OwnerRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/products': typeof ProductsRoute
   '/quotes': typeof QuotesRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/organizations'
     | '/organogram'
+    | '/owner'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
@@ -457,6 +467,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/organizations'
     | '/organogram'
+    | '/owner'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
@@ -500,6 +511,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/organizations'
     | '/organogram'
+    | '/owner'
     | '/privacy-policy'
     | '/products'
     | '/quotes'
@@ -544,6 +556,7 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   OrganizationsRoute: typeof OrganizationsRoute
   OrganogramRoute: typeof OrganogramRoute
+  OwnerRoute: typeof OwnerRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ProductsRoute: typeof ProductsRoute
   QuotesRoute: typeof QuotesRoute
@@ -640,6 +653,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy-policy'
       fullPath: '/privacy-policy'
       preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organogram': {
@@ -889,6 +909,7 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   OrganizationsRoute: OrganizationsRoute,
   OrganogramRoute: OrganogramRoute,
+  OwnerRoute: OwnerRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   ProductsRoute: ProductsRoute,
   QuotesRoute: QuotesRoute,

@@ -46,7 +46,8 @@ export type ModuleKey =
   | "whatsapp"
   | "settings"
   | "admin"
-  | "audit-logs";
+  | "audit-logs"
+  | "owner";
 
 export type Action =
   | "view"
@@ -142,7 +143,7 @@ export const PERMISSIONS: Record<Profile, ProfileMatrix> = {
       "qualified-leads","deals","forecast","quotes","activity","demos","tasks",
       "calendar","products","stock","reports","dev-work",
       "lead-intelligence","lead-hunter","conversations","social","automations","messages","emails","whatsapp",
-      "settings","admin","audit-logs",
+      "settings","admin","audit-logs","owner",
     ].map((k) => [k, FULL]),
   ) as ProfileMatrix,
 };

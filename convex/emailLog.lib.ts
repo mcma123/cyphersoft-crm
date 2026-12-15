@@ -30,6 +30,8 @@ export const EMAIL_LOG_KINDS = [
   "welcome",
   "test_email",
   "chat_mention",
+  // Weekly owner digest (Owner Portal).
+  "owner_digest",
 ] as const;
 export type EmailLogKind = (typeof EMAIL_LOG_KINDS)[number];
 
@@ -57,6 +59,7 @@ export const EMAIL_LOG_KIND_LABELS: Record<EmailLogKind, string> = {
   welcome: "Welcome",
   test_email: "Test email",
   chat_mention: "Team Messages mention",
+  owner_digest: "Weekly owner digest",
 };
 
 export type EmailLogStatus = "sent" | "failed";

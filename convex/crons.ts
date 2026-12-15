@@ -28,5 +28,10 @@ crons.interval("social post refresh", { minutes: 15 }, internal.social.dispatchR
 crons.cron("daily task digest", "0 5 * * 1-5", internal.notificationEmailActions.sendTaskDigests, {});
 // Notification emails: last week's pipeline numbers, Mondays 07:30 Johannesburg (05:30 UTC).
 crons.cron("weekly pipeline summary", "30 5 * * 1", internal.notificationEmailActions.sendWeeklyPipeline, {});
+// Owner Portal: the weekly owner digest for admins, Mondays 07:45 Johannesburg (05:45 UTC).
+crons.cron("weekly owner digest", "45 5 * * 1", internal.notificationEmailActions.sendOwnerDigest, {});
+// Owner Portal: the day's closing pipeline and money-owed balances, so trends keep the real history
+// (23:30 Johannesburg, 21:30 UTC, so the snapshot is stamped with the day it describes).
+crons.daily("owner portal snapshot", { hourUTC: 21, minuteUTC: 30 }, internal.ownerPortal.writeDailySnapshot, {});
 
 export default crons;

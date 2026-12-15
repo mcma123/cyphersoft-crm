@@ -225,6 +225,7 @@ export default defineSchema({
       socialFailures: v.optional(v.boolean()),
       weeklyPipeline: v.optional(v.boolean()),
       chatMentions: v.optional(v.boolean()),
+      ownerDigest: v.optional(v.boolean()),
     }),
     updatedAt: v.string(),
   }).index("by_userId", ["userId"]),
@@ -478,6 +479,7 @@ export default defineSchema({
       v.literal("welcome"),
       v.literal("test_email"),
       v.literal("chat_mention"),
+      v.literal("owner_digest"),
     ),
     status: v.union(v.literal("sent"), v.literal("failed")),
     senderUserId: v.optional(v.id("users")),
@@ -1806,6 +1808,35 @@ export default defineSchema({
     createdAt: v.string(),
     updatedAt: v.string(),
   }).index("by_userId", ["userId"]),
+
+  // Owner Portal (convex/ownerPortal.ts): nightly balances that can't be rebuilt from records later.
+  owner_metric_snapshots: defineTable({
+    dayKey: v.string(),
+    openPipelineValue: v.number(),
+    openDealCount: v.number(),
+    outstandingZar: v.number(),
+    overdueZar: v.number(),
+    stockValueZar: v.number(),
+    createdAt: v.string(),
+  }).index("by_dayKey", ["dayKey"]),
+
+  // Owner Portal monthly targets ("YYYY-MM").
+  owner_targets: defineTable({
+    monthKey: v.string(),
+    revenueZar: v.optional(v.number()),
+    newLeads: v.optional(v.number()),
+    dealsWon: v.optional(v.number()),
+    updatedAt: v.string(),
+    updatedByUserId: v.id("users"),
+  }).index("by_monthKey", ["monthKey"]),
+
+  // Owner Portal AI summary, cached per period ("preset:YYYY-MM-DD").
+  owner_ai_summaries: defineTable({
+    periodKey: v.string(),
+    text: v.string(),
+    modelId: v.string(),
+    generatedAt: v.string(),
+  }).index("by_periodKey", ["periodKey"]),
 
   crm_reports_dashboard_preferences: defineTable({
     userId: v.id("users"),

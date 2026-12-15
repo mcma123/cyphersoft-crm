@@ -31,6 +31,7 @@ export const adminModuleKeys = [
   "settings",
   "admin",
   "audit-logs",
+  "owner",
 ] as const;
 
 export type AdminModuleKey = (typeof adminModuleKeys)[number];

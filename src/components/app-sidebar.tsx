@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import {
   LayoutDashboard,
+  Crown,
   Users,
   Target,
   Handshake,
@@ -55,6 +56,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 type NavItem = { title: string; url: string; icon: LucideIcon; mod: ModuleKey };
 
 const SALES: NavItem[] = [
+  { title: "Owner Portal", url: "/owner", icon: Crown, mod: "owner" },
   { title: "Dashboard", url: "/", icon: LayoutDashboard, mod: "dashboard" },
   { title: "Deals (Kanban)", url: "/deals", icon: Handshake, mod: "deals" },
   { title: "Forecast", url: "/forecast", icon: Crosshair, mod: "forecast" },

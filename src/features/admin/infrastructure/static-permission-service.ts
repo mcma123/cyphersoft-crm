@@ -142,6 +142,7 @@ const policies: Record<AdminProfileKey, PermissionPolicy> = {
           "settings",
           "admin",
           "audit-logs",
+          "owner",
         ].map((moduleKey) => [moduleKey, FULL]),
       ) as ModulePermissionMap),
       // Admins can edit the sales manager's Tracker (set priorities, remove or add tasks).

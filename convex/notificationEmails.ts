@@ -76,7 +76,11 @@ export const getMyNotificationSettings = query({
     if (!userId) return null;
     const user = await ctx.db.get(userId);
     if (!user || user.status !== "active") return null;
-    return { prefs: await savedPreferences(ctx, userId), email: await recipientEmail(ctx, user) };
+    return {
+      prefs: await savedPreferences(ctx, userId),
+      email: await recipientEmail(ctx, user),
+      isAdmin: user.profileKey === "admin",
+    };
   },
 });
 

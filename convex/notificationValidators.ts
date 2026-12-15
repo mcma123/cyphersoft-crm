@@ -46,6 +46,7 @@ export const notificationKindValidator = v.union(
   v.literal("welcome"),
   v.literal("test_email"),
   v.literal("chat_mention"),
+  v.literal("owner_digest"),
 );
 
 export const preferenceValidator = v.union(

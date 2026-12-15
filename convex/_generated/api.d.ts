@@ -147,6 +147,8 @@ import type * as organizationManagementValidators from "../organizationManagemen
 import type * as organizationRegions from "../organizationRegions.js";
 import type * as organizations from "../organizations.js";
 import type * as ownerConsolidation from "../ownerConsolidation.js";
+import type * as ownerPortal from "../ownerPortal.js";
+import type * as ownerPortalActions from "../ownerPortalActions.js";
 import type * as products from "../products.js";
 import type * as proformaRule from "../proformaRule.js";
 import type * as quickbooksInvoiceImport from "../quickbooksInvoiceImport.js";
@@ -323,6 +325,8 @@ declare const fullApi: ApiFromModules<{
   organizationRegions: typeof organizationRegions;
   organizations: typeof organizations;
   ownerConsolidation: typeof ownerConsolidation;
+  ownerPortal: typeof ownerPortal;
+  ownerPortalActions: typeof ownerPortalActions;
   products: typeof products;
   proformaRule: typeof proformaRule;
   quickbooksInvoiceImport: typeof quickbooksInvoiceImport;

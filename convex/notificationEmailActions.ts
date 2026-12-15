@@ -22,6 +22,7 @@ import { classifyEmailError, toResendSendError, type EmailLogKind } from "./emai
 import { emailFailureFields, logEmailAttempt } from "./emailLogRecord";
 import {
   dayLabel,
+  ownerDigestEmail,
   previousWeekLabel,
   taskDigestEmail,
   testNotificationEmail,
@@ -305,6 +306,53 @@ export const sendWeeklyPipeline = internalAction({
       await wait(SEND_INTERVAL_MS);
     }
     console.log(`Weekly pipeline: ${JSON.stringify(result)}`);
+    return result;
+  },
+});
+
+/** Monday owner digest: the business last week, for every active admin who hasn't turned it off. */
+export const sendOwnerDigest = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ sent: number; skipped: number; failed: number }> => {
+    const result = { sent: 0, skipped: 0, failed: 0 };
+    const input = await ctx.runQuery(internal.ownerPortal.digestInput, {});
+    if (!input) return result;
+    const { brand, senderName } = await loadEmailBrand(ctx);
+    const origin = crmAppOrigin();
+    const weekLabel = previousWeekLabel(new Date(`${input.todayKey}T12:00:00.000Z`));
+    for (const userId of input.adminIds) {
+      const recipient = await ctx.runQuery(internal.notificationEmails.getRecipient, { userId });
+      if (!recipient?.email || !recipient.prefs.ownerDigest) {
+        result.skipped += 1;
+        continue;
+      }
+      const sourceRef = `owner-digest:${userId}:${input.todayKey}`;
+      if (await ctx.runQuery(internal.notificationEmails.wasSent, { sourceRef })) {
+        result.skipped += 1;
+        continue;
+      }
+      const content = ownerDigestEmail({
+        recipientName: recipient.fullName,
+        weekLabel,
+        figures: input.figures,
+        origin,
+      });
+      const outcome = await deliverSystemEmail(ctx, {
+        kind: "owner_digest",
+        to: recipient.email,
+        toName: recipient.fullName,
+        rendered: render(content, brand),
+        sourceRef,
+        senderName,
+        targetType: "user",
+        targetId: userId,
+        targetLabel: recipient.fullName,
+      });
+      if (outcome === "sent") result.sent += 1;
+      else result.failed += 1;
+      await wait(SEND_INTERVAL_MS);
+    }
+    console.log(`Owner digest: ${JSON.stringify(result)}`);
     return result;
   },
 });
